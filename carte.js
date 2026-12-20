@@ -17,7 +17,8 @@
   const PAR_CASE = 8;                       // points tirés par case et par jour
   const ECART_ROUTE = 15;                   // mètres : pas de créature plus près d'une route ou d'un rail
   const SAISON = 's1';
-  const OVERPASS = 'https://overpass-api.de/api/interpreter';
+  // Serveurs Overpass gratuits, essayés dans l'ordre si le précédent ne répond pas
+  const OVERPASS = ['https://overpass-api.de/api/interpreter', 'https://overpass.private.coffee/api/interpreter', 'https://maps.mail.ru/osm/tools/overpass/api/interpreter', 'https://overpass.kumi.systems/api/interpreter'];
 
   // ---------- Géométrie ----------
   const RAD = Math.PI / 180;
@@ -55,19 +56,17 @@
   function voisines(i, j) { const l = []; for (let a = -1; a <= 1; a++) for (let b = -1; b <= 1; b++) l.push({ i: i + a, j: j + b }); return l; }
 
   // ---------- Données OpenStreetMap ----------
+  // Requête courte (zone commune en tête) : moins lourde pour le service gratuit Overpass
   function requete(i, j) {
     const s = bornes(i - 1, j - 1), n = bornes(i + 1, j + 1);
     const bb = [s.sud - MARGE, s.ouest - MARGE, n.nord + MARGE, n.est + MARGE].map(v => v.toFixed(5)).join(',');
-    return '[out:json][timeout:25];(' +
-      `way["natural"~"^(water|wood|scrub|heath|wetland|grassland)$"](${bb});` +
-      `relation["natural"~"^(water|wood)$"](${bb});` +
-      `way["landuse"~"^(forest|meadow|farmland|orchard|vineyard|grass|recreation_ground|allotments)$"](${bb});` +
-      `relation["landuse"="forest"](${bb});` +
-      `way["leisure"~"^(park|garden|nature_reserve|pitch|playground)$"](${bb});` +
-      `relation["leisure"="park"](${bb});` +
-      `way["waterway"~"^(river|stream|canal|riverbank)$"](${bb});` +
-      `way["highway"~"^(motorway|trunk|primary|secondary|tertiary|unclassified|residential|living_street|service|motorway_link|trunk_link|primary_link|secondary_link)$"](${bb});` +
-      `way["railway"~"^(rail|light_rail|tram|subway)$"](${bb});` +
+    return '[out:json][timeout:25][bbox:' + bb + '];(' +
+      'way[natural~"^(water|wood|scrub|heath|wetland|grassland)$"];rel[natural~"^(water|wood)$"];' +
+      'way[landuse~"^(forest|meadow|farmland|orchard|vineyard|grass|recreation_ground|allotments)$"];rel[landuse=forest];' +
+      'way[leisure~"^(park|garden|nature_reserve|pitch|playground)$"];rel[leisure=park];' +
+      'way[waterway~"^(river|stream|canal|riverbank)$"];' +
+      'way[highway~"^(motorway|trunk|primary|secondary|tertiary|unclassified|residential|living_street|service)"];' +
+      'way[railway~"^(rail|light_rail|tram|subway)$"];' +
       ');out geom;';
   }
 

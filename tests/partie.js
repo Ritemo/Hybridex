@@ -4,6 +4,8 @@ const P = require('../partie.js');
 const H = require('../core.js');
 const X = require('../croisement.js');
 const G = require('../genetique.js');
+const C = require('../contenu.js');
+const O = require('../objectifs.js');
 
 let n = 0;
 function test(nom, f) { f(); n++; console.log('ok  ' + nom); }
@@ -25,24 +27,52 @@ test('les créatures de départ diffèrent d\'un joueur à l\'autre', () => {
   assert.notStrictEqual(a.creatures[1].code, b.creatures[1].code);
 });
 
-test('croisement : l\'œuf éclot après 4 h, pas avant', () => {
+test('croisement : l\'œuf éclot au bout de sa durée, pas avant', () => {
   let p = P.completer(H.nouveauProfil('mathieu', T0, X.graine('a')));
   const r = P.lancer(p, 'c2', 'c3', T0, X.graine('x'));
   assert.ok(!r.erreur); p = r.profil;
   assert.strictEqual(p.croisements, 1);
-  assert.ok(P.eclore(p, 0, T0 + 3 * 3600e3).erreur);
-  const e = P.eclore(p, 0, T0 + 4 * 3600e3);
+  const fin = p.incubateurs[0].fin;
+  assert.ok(fin - T0 >= 5 * 60e3 && fin - T0 <= 61 * 60e3, 'durée ' + (fin - T0) / 60e3 + ' min');
+  assert.ok(P.eclore(p, 0, fin - 1000).erreur);
+  const e = P.eclore(p, 0, fin);
   assert.ok(!e.erreur);
   assert.strictEqual(e.profil.creatures.length, 4);
   assert.deepStrictEqual(e.creature.parents, ['c2', 'c3']);
   assert.strictEqual(e.profil.incubateurs[0], null);
 });
 
-test('mode rapide : 1 minute', () => {
+test('mode test : éclosion instantanée', () => {
   let p = P.completer(H.nouveauProfil('mathieu', T0, X.graine('a')));
   p.reglages.rapide = true;
   p = P.lancer(p, 'c1', 'c2', T0, X.graine('y')).profil;
-  assert.ok(!P.eclore(p, 0, T0 + 60e3).erreur);
+  assert.ok(!P.eclore(p, 0, T0).erreur);
+});
+
+test('durée : rapide entre créatures proches, plus longue entre créatures très différentes', () => {
+  const p = P.completer(H.nouveauProfil('mathieu', T0));
+  const a = C.FONDATRICES[0].code;
+  assert.strictEqual(P.ecart(a, a), 0);
+  assert.strictEqual(P.duree(p, a, a), 5 * 60e3);
+  const loin = P.duree(p, C.FONDATRICES.find(f => f.nom === 'Cornebrûle').code, C.FONDATRICES.find(f => f.nom === 'Hydrocauda').code);
+  assert.ok(loin > 30 * 60e3 && loin <= 61 * 60e3, loin / 60e3 + ' min');
+});
+
+test('premier œuf : 28 chiffres tapés au hasard deviennent la première bestiole', () => {
+  let p = P.completer(H.nouveauProfil('priam', T0));
+  assert.ok(P.doitChoisirOeuf(p));
+  assert.ok(P.choisirOeuf(p, '1234').erreur);
+  const r = P.choisirOeuf(p, '12 34 56 78 90 12 34 56 78 90 12 34 56 78');
+  p = r.profil;
+  assert.strictEqual(p.oeuf, '1234567890123456789012345678');
+  assert.strictEqual(p.creatures[0].code, p.oeuf);
+  assert.ok(!P.doitChoisirOeuf(p));
+  assert.ok(p.especes.indexOf(G.lire(p.oeuf).espece.cle) >= 0);
+});
+
+test('premier œuf : plus proposé une fois la partie commencée', () => {
+  let p = P.completer(H.nouveauProfil('priam', T0)); p.croisements = 1;
+  assert.ok(!P.doitChoisirOeuf(p));
 });
 
 test('3 incubateurs au maximum, deux parents différents', () => {
@@ -56,7 +86,7 @@ test('l\'incubation continue appli fermée : seule l\'heure compte', () => {
   let p = P.completer(H.nouveauProfil('priam', T0, X.graine('c')));
   p = P.lancer(p, 'c2', 'c3', T0, X.graine('v')).profil;
   const relu = JSON.parse(JSON.stringify(p)); // comme après un rechargement
-  assert.ok(!P.eclore(relu, 0, T0 + 5 * 3600e3).erreur);
+  assert.ok(!P.eclore(relu, 0, T0 + 2 * 3600e3).erreur);
 });
 
 test('Cornebrûle × Hydrocauda : les ailes finissent par s\'inscrire au carnet', () => {
@@ -64,7 +94,7 @@ test('Cornebrûle × Hydrocauda : les ailes finissent par s\'inscrire au carnet'
   const rand = X.graine('carnet');
   for (let k = 0; k < 60 && !trouve; k++) {
     p = P.lancer(p, 'c2', 'c3', t, rand).profil;
-    t += 4 * 3600e3;
+    t += 2 * 3600e3;
     const e = P.eclore(p, 0, t); p = e.profil;
     if (e.nouvelles.indexOf('ailes') >= 0) trouve = true;
   }
@@ -100,8 +130,6 @@ test('une partie ancienne (ticket #1) est complétée sans perdre son œuf', () 
   assert.ok(G.lire(p.creatures[1].code));
 });
 
-const C = require('../contenu.js');
-const O = require('../objectifs.js');
 const JOUR = '2026-12-21', T1 = Date.parse('2026-12-21T10:00:00Z');
 const sauvage = (nom, id) => ({ id: id || 'x', biome: C.FONDATRICES.find(f => f.nom === nom).biome, code: C.FONDATRICES.find(f => f.nom === nom).code });
 
@@ -205,7 +233,7 @@ test('4e incubateur : utilisable pendant le bonus', () => {
   let p = P.completer(H.nouveauProfil('priam', T0)); p.incubateurBonus = T1 + 3600e3;
   for (let k = 0; k < 4; k++) { const r = P.lancer(p, 'c1', 'c2', T1, X.graine('q' + k)); assert.ok(!r.erreur, 'œuf ' + k); p = r.profil; }
   assert.ok(P.lancer(p, 'c1', 'c2', T1, X.graine('q5')).erreur);
-  const e = P.eclore(p, 3, T1 + 5 * 3600e3);
+  const e = P.eclore(p, 3, T1 + 2 * 3600e3);
   assert.ok(!e.erreur);
   assert.strictEqual(e.profil.incubateurs.length, 3); // bonus fini : le 4e disparaît une fois vidé
 });

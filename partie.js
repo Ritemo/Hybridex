@@ -12,8 +12,7 @@
   const O = () => enNode ? require('./objectifs.js') : racine.Objectifs;
 
   const NB_INCUBATEURS = 3;
-  const DUREE = 4 * 3600 * 1000;      // 4 heures
-  const DUREE_RAPIDE = 60 * 1000;     // 1 minute, pour tester
+  const MINUTE = 60 * 1000;
   const BONUS_INCUBATEUR = 24 * 3600 * 1000;
   const VOLANTS = ['vol', 'plané', 'lévitation'];
   const copie = p => JSON.parse(JSON.stringify(p));
@@ -55,7 +54,20 @@
     return p;
   }
 
-  const duree = p => (p.reglages && p.reglages.rapide) ? DUREE_RAPIDE : DUREE;
+  // Durée d'incubation : 5 min, plus 4 min par gène qui diffère vraiment entre les parents (de 5 min à 1 h environ).
+  // Deux créatures proches éclosent vite, deux créatures très différentes prennent leur temps. Mode test : instantané.
+  function ecart(codeA, codeB) {
+    let n = 0;
+    for (let i = 0; i < 28; i += 2) {
+      const a = +codeA.slice(i, i + 2), b = +codeB.slice(i, i + 2), g = i / 2;
+      if (g <= 7 ? (a === 0) !== (b === 0) || Math.floor(a / 10) !== Math.floor(b / 10) || (g === 7 && G().element(a) !== G().element(b)) : Math.abs(a - b) >= 15) n++;
+    }
+    return n;
+  }
+  function duree(p, codeA, codeB) {
+    if (p.reglages && p.reglages.rapide) return 0;
+    return (5 + 4 * (codeA && codeB ? ecart(codeA, codeB) : 14)) * MINUTE;
+  }
   const creature = (p, id) => p.creatures.find(c => c.id === id);
   const nbIncubateurs = (p, maintenant) => NB_INCUBATEURS + ((p.incubateurBonus || 0) > maintenant ? 1 : 0);
 
@@ -95,7 +107,7 @@
     const k = p.incubateurs.findIndex((x, i) => !x && i < nb);
     if (k < 0) return { erreur: 'Tous les incubateurs sont occupés.' };
     const r = X().croiser(a.code, b.code, rand);
-    p.incubateurs[k] = { parents: [idA, idB], code: r.code, mutation: r.mutation, debut: maintenant, fin: maintenant + duree(p), pretDe: a.pretDe || b.pretDe || null };
+    p.incubateurs[k] = { parents: [idA, idB], code: r.code, mutation: r.mutation, debut: maintenant, fin: maintenant + duree(p, a.code, b.code), pretDe: a.pretDe || b.pretDe || null };
     // Un génome prêté ne sert qu'une fois
     p.prets = p.prets.filter(x => 'pret:' + x.id !== idA && 'pret:' + x.id !== idB);
     p.croisements++;
@@ -244,6 +256,22 @@
     return { profil: p, recompense: o.recompense };
   }
 
+  // Premier œuf : le joueur tape 28 chiffres au hasard, ils deviennent le code de sa première bestiole
+  function doitChoisirOeuf(profil) {
+    const p = completer(profil);
+    return !p.oeufChoisi && p.croisements === 0 && p.creatures.length <= 3;
+  }
+  function choisirOeuf(profil, code) {
+    const propre = String(code || '').replace(/\D/g, '');
+    if (propre.length !== 28) return { erreur: 'Il faut 28 chiffres.' };
+    const p = completer(profil);
+    p.oeuf = propre; p.oeufChoisi = true;
+    const c = p.creatures.find(x => x.origine === 'oeuf');
+    if (c) c.code = propre;
+    p.especes = [];
+    return { profil: completer(p), creature: c };
+  }
+
   // Nom donné à une espèce nouvelle (en local ; la sauvegarde commune le partage avec les autres)
   function nommerEspece(profil, cle, nom) {
     const p = completer(profil);
@@ -253,7 +281,7 @@
   }
 
   const api = { completer, lancer, eclore, noter, indices, renommer, duree, nbIncubateurs, dejaVue, capturer, rater, rencontresDuJour, rencontre, consommer,
-    choisirEquipe, resultatCombat, appliquerEchange, recevoirPret, objectifsDeLaSemaine, reclamer, nommerEspece, NB_INCUBATEURS, DUREE, DUREE_RAPIDE };
+    choisirEquipe, resultatCombat, appliquerEchange, recevoirPret, objectifsDeLaSemaine, reclamer, nommerEspece, doitChoisirOeuf, choisirOeuf, ecart, NB_INCUBATEURS, MINUTE };
   if (enNode) module.exports = api;
   else racine.Partie = api;
 })(typeof self !== 'undefined' ? self : this);

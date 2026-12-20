@@ -3,7 +3,7 @@
   'use strict';
   const H = window.Hybridex, S = window.Sync, G = window.Genetique, C = window.Contenu;
   const X = window.Croisement, D = window.Dessin, P = window.Partie, K = window.Carte, B = window.Combat, O = window.Objectifs;
-  const VERSION_APPLI = '1.0.0';
+  const VERSION_APPLI = '1.1.0';
   const COULEURS = { mathieu: '#b6f23c', priam: '#39d0ff', marion: '#ff5fa2' };
   const $ = id => document.getElementById(id);
 
@@ -83,8 +83,38 @@
     selection = [];
     $('choix').classList.remove('visible');
     toutAfficher();
-    synchroniser();
+    synchroniser().then(proposerPremierOeuf);
   }
+
+  // ---------- Premier œuf : 28 chiffres tapés au hasard ----------
+  function proposerPremierOeuf() {
+    if (!profil || !P.doitChoisirOeuf(profil)) { $('premier').classList.remove('visible'); return; }
+    $('saisie-oeuf').value = ''; majApercuOeuf();
+    $('premier').classList.add('visible');
+  }
+  function majApercuOeuf() {
+    const chiffres = $('saisie-oeuf').value.replace(/\D/g, '').slice(0, 28);
+    const n = chiffres.length, z = $('apercu-oeuf');
+    $('compte-oeuf').textContent = n + ' / 28'; $('compte-oeuf').classList.toggle('plein', n === 28);
+    $('naitre').disabled = n !== 28;
+    z.innerHTML = '';
+    if (n === 28) { z.append(svgEl(chiffres, 'oeuf'), el('p', 'nom-espece', G.lire(chiffres).espece.nom)); }
+  }
+  $('saisie-oeuf').addEventListener('input', e => {
+    const chiffres = e.target.value.replace(/\D/g, '').slice(0, 28);
+    const joli = espace(chiffres);
+    if (e.target.value !== joli) e.target.value = joli;
+    majApercuOeuf();
+  });
+  $('naitre').addEventListener('click', () => {
+    const r = P.choisirOeuf(profil, $('saisie-oeuf').value);
+    if (r.erreur) { toast(r.erreur); return; }
+    enregistrerPartie(r.profil); vibrer(20);
+    $('premier').classList.remove('visible');
+    toutAfficher();
+    const t = el('div'); t.append(el('p', 'revelation', 'Voici ta première bestiole !'));
+    montrerCreature(profil.creatures.find(c => c.origine === 'oeuf'), t);
+  });
 
   // ---------- Sauvegarde commune ----------
   async function synchroniser() {
@@ -253,7 +283,8 @@
     const nb = P.nbIncubateurs(profil, Date.now());
     const libre = profil.incubateurs.length < nb || profil.incubateurs.some((x, i) => !x && i < nb);
     $('lancer').disabled = !libre;
-    $('lancer').textContent = libre ? 'Lancer l\'incubation (' + (profil.reglages.rapide ? '1 min' : '4 h') + ')' : 'Incubateurs pleins';
+    const ms = P.duree(profil, a.code, b.code), min = Math.round(ms / 60000);
+    $('lancer').textContent = !libre ? 'Incubateurs pleins' : profil.reglages.rapide ? 'Faire éclore tout de suite (mode test)' : 'Lancer l\'incubation (' + (min >= 60 ? '1 h' : min + ' min') + ')';
   }
 
   function lancerIncubation() {
@@ -262,6 +293,7 @@
     enregistrerPartie(r.profil);
     selection = [];
     vibrer(12);
+    if (profil.reglages.rapide) { afficherLabo(); faireEclore(r.incubateur); return; } // mode test : instantané
     toast('Œuf placé dans l\'incubateur ' + (r.incubateur + 1));
     demanderNotifications();
     afficherLabo();
@@ -345,7 +377,7 @@
     if ($('ecran-labo').classList.contains('actif')) afficherIncubateurs();
   }
 
-  // ---------- Analyseur et galerie ----------
+  // ---------- Analyseur de génome ----------
   function analyser(code, montrer) {
     const propre = String(code || '').replace(/\D/g, '');
     const z = $('fiche-labo'), msg = $('msg-saisie');
@@ -356,15 +388,6 @@
     z.append(portrait, fiche(G.lire(propre)));
     try { localStorage.setItem('hbx_analyse', propre); } catch (e) { /* rien */ }
     if (montrer) portrait.scrollIntoView({ behavior: reduit() ? 'auto' : 'smooth', block: 'start' });
-  }
-  function galerie() {
-    const z = $('galerie'); z.innerHTML = '';
-    for (let i = 0; i < 50; i++) {
-      const c = H.genomeAleatoire(), v = el('button', 'vignette');
-      v.append(svgEl(c, 'g' + i), el('div', '', G.lire(c).espece.nom));
-      v.addEventListener('click', () => montrerCreature({ code: c }));
-      z.append(v);
-    }
   }
 
 
@@ -809,21 +832,32 @@
     try { json = JSON.parse(localStorage.getItem(cle) || 'null'); } catch (e) { json = null; }
     if (!json) {
       $('biome-ici').textContent = 'Lecture des biomes…';
-      try {
-        const r = await fetch(K.OVERPASS, { method: 'POST', body: 'data=' + encodeURIComponent(K.requete(c.i, c.j)), headers: { 'Content-Type': 'application/x-www-form-urlencoded' } });
-        if (!r.ok) throw new Error(r.status);
-        json = await r.json();
-        nettoyerCacheOsm();
-        try { localStorage.setItem(cle, JSON.stringify(json)); } catch (e) { /* place insuffisante : pas grave */ }
-      } catch (e) {
-        donnees = null; $('biome-ici').textContent = 'Biomes indisponibles : nouvel essai dans 1 min';
+      const erreurs = [];
+      for (const serveur of K.OVERPASS) {
+        try {
+          const arret = new AbortController(), minuterie = setTimeout(() => arret.abort(), 30000);
+          const r = await fetch(serveur, { method: 'POST', body: 'data=' + encodeURIComponent(K.requete(c.i, c.j)), headers: { 'Content-Type': 'application/x-www-form-urlencoded' }, signal: arret.signal });
+          clearTimeout(minuterie);
+          if (!r.ok) throw new Error('erreur ' + r.status);
+          const j = await r.json();
+          if (!j || !Array.isArray(j.elements)) throw new Error('réponse vide');
+          if (j.remark && /runtime error|timed out/i.test(j.remark)) throw new Error('trop lent');
+          json = j; break;
+        } catch (e) { erreurs.push(new URL(serveur).hostname.split('.').slice(-2, -1)[0] + ' : ' + (e.name === 'AbortError' ? 'trop lent' : e.message === 'Failed to fetch' ? 'injoignable' : e.message)); }
+      }
+      if (!json) {
+        donnees = null; derniereErreurCarte = erreurs.join(' · ');
+        $('biome-ici').textContent = 'Biomes indisponibles. Touche pour réessayer';
         setTimeout(() => { if (caseCourante === c && !donnees) chargerZone(c).then(majBandeau); }, 60000);
         return;
       }
+      nettoyerCacheOsm();
+      try { localStorage.setItem(cle, JSON.stringify(json)); } catch (e) { /* place insuffisante : pas grave */ }
     }
     donnees = K.lireOsm(json);
     dessinerApparitions();
   }
+  let derniereErreurCarte = '';
   function nettoyerCacheOsm() {
     const jour = K.jourParis();
     try { Object.keys(localStorage).filter(k => k.indexOf('hbx_osm_') === 0 && k.slice(-10) !== jour).forEach(k => localStorage.removeItem(k)); } catch (e) { /* rien */ }
@@ -997,21 +1031,23 @@
   $('combat-jour').addEventListener('click', () => { const jour = jourIci(); lancerCombat(B.adversairesDuJour(jour, joueur, equipeCodes('equipe')), null); });
   $('avis-bouton').addEventListener('click', () => { avisCarte(''); arreterSuivi(); ouvrirCarte(); });
   $('bouton-canape').addEventListener('click', () => { if (profil) modeCanape(); });
+  $('biome-ici').addEventListener('click', () => {
+    if (donnees || !caseCourante) return;
+    if (derniereErreurCarte) toast('OpenStreetMap ne répond pas (' + derniereErreurCarte + '). Nouvel essai…');
+    chargerZone(caseCourante).then(majBandeau);
+  });
   $('avis-canape').addEventListener('click', () => { if (profil) modeCanape(); });
   $('pseudo').addEventListener('input', e => {
     const v = e.target.value.trim().slice(0, 24);
     if (!v || v === profil.pseudo) return;
     enregistrer({ pseudo: v }); $('puce-nom').textContent = v; majEtat(S.etat());
   });
-  $('rapide').addEventListener('change', e => { enregistrer({ reglages: Object.assign({}, profil.reglages, { rapide: e.target.checked }) }); toast(e.target.checked ? 'Incubation en 1 minute (les œufs déjà lancés gardent leur durée)' : 'Incubation normale : 4 h'); });
+  $('rapide').addEventListener('change', e => { enregistrer({ reglages: Object.assign({}, profil.reglages, { rapide: e.target.checked }) }); toast(e.target.checked ? 'Mode test : les œufs éclosent tout de suite' : 'Incubation normale : de 5 min à 1 h selon les parents'); });
   $('saisie').addEventListener('input', e => analyser(e.target.value));
   $('mon-oeuf').addEventListener('click', () => {
     const oeuf = profil.creatures.find(c => c.origine === 'oeuf') || { code: profil.oeuf };
-    $('saisie').value = espace(oeuf.code); analyser(oeuf.code, true); toast('Ton œuf : ' + G.lire(oeuf.code).espece.nom);
+    $('saisie').value = espace(oeuf.code); analyser(oeuf.code, true); toast('Ton premier œuf : ' + G.lire(oeuf.code).espece.nom);
   });
-  $('hasard').addEventListener('click', () => { const c = H.genomeAleatoire(); $('saisie').value = espace(c); analyser(c, true); });
-  $('pli-galerie').addEventListener('toggle', e => { if (e.target.open && !$('galerie').children.length) galerie(); });
-  $('nouvelle-galerie').addEventListener('click', galerie);
   document.addEventListener('visibilitychange', () => {
     if (document.hidden || !profil) return;
     synchroniser(); surveillerOeufs();

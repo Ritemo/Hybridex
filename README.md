@@ -22,14 +22,16 @@ Téléphone ou ordinateur                Google Drive de Mathieu
 - Le script de sauvegarde permet de retrouver **la même partie** sur le téléphone et sur l'ordinateur. Chaque joueur a sa clé secrète et sa partie.
 - Quand deux appareils ne sont pas d'accord, c'est la modification la plus récente qui gagne. Un appareil neuf, ou qu'on vient de relier, reprend toujours la partie déjà enregistrée : il ne l'écrase jamais.
 
-## Ce que fait l'appli (version 1.0)
+## Ce que fait l'appli (version 1.1)
+
+- **Au premier lancement** : chaque joueur tape 28 chiffres au hasard, qui deviennent le code génétique de sa première bestiole.
 
 - **Carte** : la carte OpenStreetMap, ta position et les créatures autour de toi. Elles dépendent du lieu (parc, forêt, eau, ville, champ), du jour et de l'heure : les nocturnes ne sortent que la nuit. Deux joueurs au même endroit le même jour voient les mêmes créatures, et aucune n'apparaît sur une route ou une voie ferrée. Pour capturer : être à moins de 40 m, à l'arrêt, puis toucher l'écran quand l'anneau rose recouvre le cercle vert (3 essais, plus dur avec une créature farouche). Raté, elle s'enfuit pour la journée.
 - **Mode canapé** (bouton jaune sur la carte) : 3 à 5 rencontres par jour dans le biome de ton choix, sans bouger. Un appât donne une rencontre peu commune ou rare.
-- **Labo** : touche deux créatures pour voir ce qu'elles peuvent transmettre, gène par gène, puis lance l'incubation (3 incubateurs, 4 h). L'œuf éclot même appli fermée. Le premier qui crée une espèce nouvelle lui donne son nom. En bas : l'analyseur de génome et une galerie de 50 génomes.
+- **Labo** : touche deux créatures pour voir ce qu'elles peuvent transmettre, gène par gène, puis lance l'incubation (3 incubateurs). La durée dépend des parents : 5 min pour deux créatures proches, jusqu'à 1 h pour deux créatures très différentes. L'œuf éclot même appli fermée. Le premier qui crée une espèce nouvelle lui donne son nom. En bas : l'analyseur de génome.
 - **Bestiaire** : les 40 fondatrices (en silhouette tant qu'on ne les a pas), les espèces nouvelles créées au labo et l'arbre de lignée.
 - **Combats** : ton équipe de 3 contre 3, au tour par tour (Feu bat Plante, Plante bat Eau, Eau bat Feu ; le plus rapide joue en premier ; les volants esquivent). Un combat du jour contre l'ordi (la première victoire rapporte un appât) et les « ombres » des autres joueurs : leur équipe de défense, jouée par l'ordi.
-- **Carnet** : la saison (8 semaines), les 3 objectifs de la semaine et le contrat (récompenses : indices, appâts, 4e incubateur pendant 24 h), les échanges 1 contre 1 et les prêts pour reproduction, les synergies découvertes et les indices. Réglage « Incubation rapide » pour tester en 1 minute.
+- **Carnet** : la saison (8 semaines), les 3 objectifs de la semaine et le contrat (récompenses : indices, appâts, 4e incubateur pendant 24 h), les échanges 1 contre 1 et les prêts pour reproduction, les synergies découvertes et les indices. Réglage « Mode test » : les œufs éclosent tout de suite.
 
 Les échanges, les prêts, les ombres et les noms d'espèces passent par la sauvegarde commune : il faut l'avoir installée et reliée (voir plus bas).
 
@@ -81,7 +83,7 @@ Pour vérifier : changer son nom de généticien sur le téléphone, puis ouvrir
 - **« Échanges indisponibles » ou « Ombres indisponibles »** : le script de sauvegarde est encore en version 1. Le mettre à jour (voir Gestes courants).
 - **Les tests ont échoué** (alerte ntfy ou croix rouge dans l'onglet *Actions*) : la dernière modification a cassé le noyau du jeu. L'appli déjà installée continue de marcher.
 - **L'appli ne se met pas à jour sur le téléphone** : la fermer complètement et la rouvrir, deux fois si besoin. Les développeurs doivent changer `VERSION` dans `sw.js` et le `?v=` des scripts dans `index.html` à chaque modification.
-- **« Biomes indisponibles »** sur la carte : le service gratuit Overpass est surchargé. L'appli réessaie toute seule au bout d'une minute.
+- **« Biomes indisponibles »** sur la carte : les serveurs gratuits d'OpenStreetMap (Overpass) ne répondent pas. L'appli en essaie quatre, puis réessaie toute seule au bout d'une minute. Toucher le bandeau relance tout de suite et affiche la cause (par exemple « erreur 429 » : serveur surchargé). En attendant, le mode canapé fonctionne. Sans ces données, aucune créature n'est posée sur la carte : c'est ce qui garantit qu'aucune n'apparaît sur une route.
 - **La carte reste vide** : autoriser la localisation pour Chrome dans les réglages du téléphone.
 
 ### 4. Objectifs du lundi par notification (facultatif)

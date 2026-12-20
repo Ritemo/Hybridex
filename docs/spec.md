@@ -32,6 +32,10 @@ Les stories sont regroupées par écran ; « joueur » désigne Mathieu, Priam o
 6. En tant que joueur, je veux que la capture ne se lance qu’à l’arrêt, afin de ne pas jouer en marchant.
 7. En tant que joueur, je veux que ma position ne quitte jamais mon téléphone, afin de protéger ma vie privée.
 
+**Premier œuf**
+
+- En tant que nouveau joueur, je veux taper 28 chiffres au hasard pour faire naître ma première bestiole, afin qu’elle soit vraiment la mienne.
+
 **Capture**
 
 8. En tant que joueur, je veux un mini-jeu de capture court et simple, afin qu’attraper reste un moment de jeu sans frustration.
@@ -42,7 +46,7 @@ Les stories sont regroupées par écran ; « joueur » désigne Mathieu, Priam o
 10. En tant que joueur, je veux choisir deux parents et lancer un croisement dans un des 3 incubateurs, afin de créer une nouvelle créature.
 11. En tant que joueur, je veux voir avant le croisement quels gènes peuvent être transmis, afin de viser un résultat.
 12. En tant que joueur, je veux une petite chance de mutation, afin d’avoir des surprises.
-13. En tant que joueur, je veux une incubation de quelques heures et une notification à l’éclosion, afin de revenir au bon moment.
+13. En tant que joueur, je veux une incubation de 5 min à 1 h selon les parents, et une notification à l’éclosion, afin de revenir au bon moment.
 14. En tant que joueur, je veux découvrir des synergies cachées et les voir notées dans mon carnet, afin de sentir que je perce les secrets du jeu.
 15. En tant que joueur, je veux des indices vagues qui se débloquent peu à peu, afin d’être guidé sans qu’on fasse le travail à ma place.
 
@@ -108,7 +112,7 @@ Une espèce reste définie par 3 gènes structurels : corps, tête et élément,
 - Les gènes chiffrés (rythme, tempérament, taille, force, vitalité, vitesse) valent la moyenne des parents, plus ou moins 5, entre 00 et 99.
 - Mutation : 5 % de chance par croisement qu’un chiffre bouge de 1 à 3 crans.
 - Avant de valider, le labo montre pour chaque gène les deux valeurs possibles et leurs chances.
-- 3 incubateurs au maximum, 4 heures d’incubation (réglable), puis une notification à l’éclosion.
+- 3 incubateurs au maximum. Durée d’incubation selon l’écart entre les parents : 5 min, plus 4 min par gène qui diffère (jusqu’à 1 h environ), puis une notification à l’éclosion. Mode test : éclosion instantanée.
 - Pas de monnaie, pas d’énergie, rien de payant.
 
 ### Synergies cachées
@@ -212,7 +216,7 @@ L’arbre se lit de gauche à droite, des fondatrices capturées vers les hybrid
 
 - Nom du jeu et du dépôt GitHub
 - Liste des 10 formes de corps, de tête et de queue, et des 20 synergies de la saison 1
-- Durée d’incubation (4 h proposées) à ajuster après les premiers essais
+- Durée d’incubation (de 5 min à 1 h selon les parents) à ajuster après les premiers essais
 - Charge des données OSM : vérifier que le service gratuit tient une requête par jour et par joueur
 
 **Risques**

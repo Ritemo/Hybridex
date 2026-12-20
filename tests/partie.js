@@ -8,6 +8,13 @@ const C = require('../contenu.js');
 const O = require('../objectifs.js');
 
 let n = 0;
+// Ajoute des créatures fraîches (capturées) pour pouvoir croiser plusieurs fois
+let compteur = 0;
+function renforts(p, noms) {
+  const ids = [];
+  noms.forEach(nom => { const f = C.FONDATRICES.find(x => x.nom === nom); const r = P.capturer(p, { id: 'r' + (compteur++), biome: f.biome, code: f.code }, '2026-12-20', T0); p = r.profil; ids.push(r.creature.id); });
+  return { p, ids };
+}
 function test(nom, f) { f(); n++; console.log('ok  ' + nom); }
 const T0 = Date.UTC(2026, 11, 20, 12);
 
@@ -76,9 +83,9 @@ test('premier œuf : plus proposé une fois la partie commencée', () => {
 });
 
 test('3 incubateurs au maximum, deux parents différents', () => {
-  let p = P.completer(H.nouveauProfil('marion', T0, X.graine('b')));
-  for (let k = 0; k < 3; k++) p = P.lancer(p, 'c1', 'c2', T0, X.graine('z' + k)).profil;
-  assert.ok(P.lancer(p, 'c2', 'c3', T0, X.graine('w')).erreur);
+  let { p, ids } = renforts(P.completer(H.nouveauProfil('marion', T0, X.graine('b'))), ['Mulotin', 'Rataupe', 'Lapinard', 'Taupinel', 'Mulotin', 'Rataupe', 'Lapinard', 'Taupinel']);
+  for (let k = 0; k < 3; k++) { const r = P.lancer(p, ids[2 * k], ids[2 * k + 1], T0, X.graine('z' + k)); assert.ok(!r.erreur, r.erreur); p = r.profil; }
+  assert.ok(P.lancer(p, ids[6], ids[7], T0, X.graine('w')).erreur);
   assert.ok(P.lancer(P.completer(H.nouveauProfil('marion', T0)), 'c1', 'c1', T0).erreur);
 });
 
@@ -93,7 +100,8 @@ test('Cornebrûle × Hydrocauda : les ailes finissent par s\'inscrire au carnet'
   let p = P.completer(H.nouveauProfil('mathieu', T0, X.graine('d'))), t = T0, trouve = false;
   const rand = X.graine('carnet');
   for (let k = 0; k < 60 && !trouve; k++) {
-    p = P.lancer(p, 'c2', 'c3', t, rand).profil;
+    const r = renforts(p, ['Cornebrûle', 'Hydrocauda']); p = r.p;
+    p = P.lancer(p, r.ids[0], r.ids[1], t, rand).profil;
     t += 2 * 3600e3;
     const e = P.eclore(p, 0, t); p = e.profil;
     if (e.nouvelles.indexOf('ailes') >= 0) trouve = true;
@@ -139,7 +147,7 @@ test('capture : la créature rejoint la collection et peut aller au labo', () =>
   assert.ok(!r.erreur); p = r.profil;
   assert.strictEqual(p.creatures.length, 4);
   assert.strictEqual(r.creature.origine, 'capture');
-  assert.ok(!P.lancer(p, r.creature.id, 'c2', T1, X.graine('l')).erreur);
+  assert.ok(!P.lancer(p, r.creature.id, 'c3', T1, X.graine('l')).erreur); // Lapinard (Plante) avec Hydrocauda (Eau)
   assert.ok(P.capturer(p, sauvage('Lapinard', 'a1'), JOUR, T1).erreur, 'pas deux fois la même');
   assert.strictEqual(p.semaine.captures, 1);
   assert.deepStrictEqual(p.semaine.biomes, ['champ']);
@@ -230,9 +238,10 @@ test('objectifs : récompense une seule fois, seulement quand c\'est fait', () =
 });
 
 test('4e incubateur : utilisable pendant le bonus', () => {
-  let p = P.completer(H.nouveauProfil('priam', T0)); p.incubateurBonus = T1 + 3600e3;
-  for (let k = 0; k < 4; k++) { const r = P.lancer(p, 'c1', 'c2', T1, X.graine('q' + k)); assert.ok(!r.erreur, 'œuf ' + k); p = r.profil; }
-  assert.ok(P.lancer(p, 'c1', 'c2', T1, X.graine('q5')).erreur);
+  let { p, ids } = renforts(P.completer(H.nouveauProfil('priam', T0)), ['Mulotin', 'Rataupe', 'Lapinard', 'Taupinel', 'Mulotin', 'Rataupe', 'Lapinard', 'Taupinel', 'Mulotin', 'Rataupe']);
+  p.incubateurBonus = T1 + 3600e3;
+  for (let k = 0; k < 4; k++) { const r = P.lancer(p, ids[2 * k], ids[2 * k + 1], T1, X.graine('q' + k)); assert.ok(!r.erreur, 'œuf ' + k + ' ' + r.erreur); p = r.profil; }
+  assert.ok(P.lancer(p, ids[8], ids[9], T1, X.graine('q5')).erreur);
   const e = P.eclore(p, 3, T1 + 2 * 3600e3);
   assert.ok(!e.erreur);
   assert.strictEqual(e.profil.incubateurs.length, 3); // bonus fini : le 4e disparaît une fois vidé
@@ -249,6 +258,76 @@ test('une créature obtenue cette semaine compte pour les espèces et les record
   assert.ok(r.nouvelleEspece);
   assert.strictEqual(r.profil.semaine.especes.length, 1);
   assert.ok(r.profil.semaine.meilleur.vitesse >= 80);
+});
+
+test('un parent ne se croise qu\'une fois mais reste dans la collection', () => {
+  let p = P.completer(H.nouveauProfil('priam', T0));
+  p = P.lancer(p, 'c2', 'c3', T0, X.graine('u')).profil;
+  assert.ok(p.creatures.find(c => c.id === 'c2').utilisee);
+  assert.ok(P.lancer(p, 'c2', 'c1', T0, X.graine('u2')).erreur);
+  assert.strictEqual(p.creatures.length, 3);
+  assert.deepStrictEqual(P.disponibles(p).map(c => c.id), ['c1']);
+  assert.deepStrictEqual(P.choisirEquipe(p, 'equipe', ['c2']).equipe, ['c2']); // toujours utilisable en combat
+});
+
+test('niveaux : 1 pour le sauvage, parent le plus élevé + 1 pour l\'enfant', () => {
+  let p = P.completer(H.nouveauProfil('priam', T0));
+  assert.ok(p.creatures.every(c => c.niveau === 1));
+  p = P.lancer(p, 'c2', 'c3', T0, X.graine('n1')).profil;
+  let e = P.eclore(p, 0, T0 + 2 * 3600e3); p = e.profil;
+  assert.strictEqual(e.creature.niveau, 2);
+  p = P.lancer(p, e.creature.id, 'c1', T0, X.graine('n2')).profil; // niveau 2 avec niveau 1
+  e = P.eclore(p, 0, T0 + 4 * 3600e3);
+  assert.strictEqual(e.creature.niveau, 3);
+});
+
+test('une espèce nouvelle créée au labo entre au registre (pas les fondatrices)', () => {
+  let p = P.completer(H.nouveauProfil('priam', T0)), trouve = null;
+  for (let k = 0; k < 30 && !trouve; k++) {
+    const r = renforts(p, ['Mulotin', 'Ronceline']); p = r.p;
+    p = P.lancer(p, r.ids[0], r.ids[1], T0, X.graine('reg' + k)).profil;
+    const e = P.eclore(p, 0, T0 + 2 * 3600e3); p = e.profil;
+    if (e.nouvelleEspece && !P.estFondatrice(e.nouvelleEspece)) trouve = e.nouvelleEspece;
+  }
+  assert.ok(trouve && p.creees[trouve] && p.creees[trouve].niveau === 2);
+  Object.keys(p.creees).forEach(k => assert.ok(!P.estFondatrice(k)));
+});
+
+test('combinaison impossible : Feu × Plante, sauf avec une Cendre fertile (consommée)', () => {
+  let { p, ids } = renforts(P.completer(H.nouveauProfil('priam', T0)), ['Matouflet', 'Lapinard', 'Matouflet', 'Lapinard']);
+  const r = P.lancer(p, ids[0], ids[1], T0, X.graine('fp'), { heure: 12, biome: null });
+  assert.ok(r.erreur && /Cendre fertile/.test(r.erreur), r.erreur);
+  p.objets.cendre = 1;
+  const r2 = P.lancer(p, ids[0], ids[1], T0, X.graine('fp'), { heure: 12, biome: null });
+  assert.ok(!r2.erreur); assert.strictEqual(r2.profil.objets.cendre, 0); assert.strictEqual(r2.compat.par, 'objet');
+  assert.ok(P.lancer(r2.profil, ids[2], ids[3], T0, X.graine('fp'), { heure: 12 }).erreur);
+});
+
+test('combinaison impossible : ciel × abysses, seulement la nuit', () => {
+  const p0 = P.completer(H.nouveauProfil('priam', T0));
+  const volant = C.FONDATRICES.find(f => f.nom === 'Ramureau').code, plongeur = C.FONDATRICES.find(f => f.nom === 'Méduselle').code;
+  assert.ok(!P.compatibilite(p0, volant, plongeur, { heure: 14 }).ok);
+  assert.ok(P.compatibilite(p0, plongeur, volant, { heure: 23 }).ok);
+  assert.strictEqual(P.compatibilite(p0, volant, plongeur, { heure: 3 }).par, 'moment');
+});
+
+test('combinaison impossible : fouisseur × nageur, seulement au bord de l\'eau', () => {
+  const p0 = P.completer(H.nouveauProfil('priam', T0));
+  const fouisseur = C.FONDATRICES.find(f => f.nom === 'Fouillerot').code, nageur = C.FONDATRICES.find(f => f.nom === 'Hydrocauda').code;
+  assert.ok(!P.compatibilite(p0, fouisseur, nageur, { heure: 12, biome: 'foret' }).ok);
+  assert.strictEqual(P.compatibilite(p0, fouisseur, nageur, { heure: 12, biome: 'eau' }).par, 'lieu');
+});
+
+test('le croisement de départ reste possible', () => {
+  const p0 = P.completer(H.nouveauProfil('mathieu', T0));
+  assert.ok(P.compatibilite(p0, p0.creatures[1].code, p0.creatures[2].code, { heure: 12 }).ok);
+});
+
+test('objets : environ une capture sur cinq en donne un', () => {
+  let p = P.completer(H.nouveauProfil('marion', T0)), objets = 0;
+  for (let k = 0; k < 500; k++) { const r = P.capturer(p, { id: 'o' + k, biome: 'parc', code: C.FONDATRICES[0].code }, '2026-12-20', T0); p = r.profil; if (r.objet) objets++; }
+  assert.ok(objets > 60 && objets < 140, objets + ' objets');
+  assert.strictEqual(Object.values(p.objets).reduce((a, b) => a + b, 0), objets);
 });
 
 console.log(n + ' tests réussis');

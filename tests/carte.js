@@ -76,6 +76,20 @@ test('les rares sont rares', () => {
   assert.ok(compte[1] > compte[2] && compte[2] > compte[3] && compte[3] > 0, JSON.stringify(compte));
 });
 
+test('les espèces créées par les joueurs vivent aussi dans la nature', () => {
+  const creees = [{ cle: '4-4-feu', code: '4247230000815215556430685477', niveau: 2 }, { cle: '1-5-eau', code: '1554258300544450303045405550', niveau: 3 }];
+  let hybrides = 0, total = 0;
+  for (let d = 1; d <= 28; d++) {
+    const date = '2027-03-' + String(d).padStart(2, '0');
+    const a = K.apparitions(c0.i, c0.j, date, donnees, creees);
+    assert.deepStrictEqual(a, K.apparitions(c0.i, c0.j, date, donnees, creees.slice().reverse())); // même résultat pour tous
+    a.forEach(x => { total++; if (x.cle) { hybrides++; assert.strictEqual(K.biomeHybride(x.code), x.biome); assert.ok(x.niveau >= 2); } });
+  }
+  assert.ok(hybrides > 0 && hybrides < total / 3, hybrides + ' sur ' + total);
+  // sans espèce créée, rien ne change
+  assert.deepStrictEqual(K.apparitions(c0.i, c0.j, '2027-03-01', donnees, []), K.apparitions(c0.i, c0.j, '2027-03-01', donnees));
+});
+
 test('rythme : diurne le jour, nocturne la nuit', () => {
   const diurne = C.FONDATRICES.find(f => f.nom === 'Ramureau').code, nocturne = C.FONDATRICES.find(f => f.nom === 'Hiboulin').code;
   const crepu = C.FONDATRICES.find(f => f.nom === 'Mousseron').code;

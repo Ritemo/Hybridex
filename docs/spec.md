@@ -190,6 +190,14 @@ Ces maquettes de principe montrent l’organisation et non le style final : les 
 
 L’arbre se lit de gauche à droite, des fondatrices capturées vers les hybrides créés. Toucher une créature affiche son génome et ses deux parents. Les noms sont des exemples.
 
+## Ajouts de la version 1.2
+
+- **Parents utilisés une seule fois** : après un croisement, les deux parents restent dans la collection (bestiaire, combats, échanges) mais ne peuvent plus être croisés.
+- **Niveaux** : 1 pour une créature sauvage, de départ ou capturée ; niveau du parent le plus élevé + 1 pour un enfant. Tous les niveaux se croisent entre eux.
+- **Combinaisons impossibles** sauf condition : Feu × Plante (objet Cendre fertile), volante × plongeuse (moment : la nuit, 22 h à 6 h), minuscule × colossale (objet Potion d'harmonie), fouisseuse × nageuse ou plongeuse (lieu : biome Eau, position vérifiée avec la carte). Objets gagnés en capturant (environ 1 sur 5) et avec les objectifs de la semaine ; un objet est consommé par le croisement qu'il débloque.
+- **Mutations graduées** (toujours 5 % des croisements) : légère (60 %), effacement d'un caractère (15 %), inversion de deux aptitudes (15 %), doublon : une aptitude +25 et une autre -15 (10 %).
+- **Espèces créées dans la nature** : registre partagé des espèces nouvelles créées au labo ; environ une créature sauvage sur cinq peut appartenir à l'une d'elles, dans le biome qui lui correspond (eau pour les nageurs et l'élément Eau, champ pour les herbivores, sinon forêt, parc ou ville selon l'élément).
+
 ## Critères de validation
 
 - **Génome déterministe** : un même code de 28 chiffres donne le même dessin, le même nom et les mêmes stats sur deux téléphones.

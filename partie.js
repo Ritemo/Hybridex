@@ -51,6 +51,17 @@
     p.objectifsReclames = p.objectifsReclames || {};
     p.combats = p.combats || { victoires: 0, defaites: 0, jourGagne: '' };
     p.nomsEspeces = p.nomsEspeces || {};
+    p.creees = p.creees || {};
+    p.objets = p.objets || {}; // espèces nouvelles créées par ce joueur : { cle: { code, niveau } }
+    // Niveau : 1 pour une créature sauvage ou de départ, niveau du parent le plus élevé + 1 pour un enfant
+    const parId = {}; p.creatures.forEach(c => { parId[c.id] = c; });
+    const niveau = (c, garde) => {
+      if (c.niveau) return c.niveau;
+      if (!c.parents || garde > 50) return c.niveau = 1;
+      const ps = c.parents.map(id => parId[id]).filter(Boolean);
+      return c.niveau = 1 + Math.max.apply(null, ps.map(x => niveau(x, garde + 1)).concat([1]));
+    };
+    p.creatures.forEach(c => niveau(c, 0));
     return p;
   }
 
@@ -69,6 +80,12 @@
     return (5 + 4 * (codeA && codeB ? ecart(codeA, codeB) : 14)) * MINUTE;
   }
   const creature = (p, id) => p.creatures.find(c => c.id === id);
+  let clesFondatrices = null;
+  function estFondatrice(cle) {
+    if (!clesFondatrices) clesFondatrices = C().FONDATRICES.map(f => G().lire(f.code, { synergies: false }).espece.cle);
+    return clesFondatrices.indexOf(cle) >= 0;
+  }
+  const disponibles = p => completer(p).creatures.filter(c => !c.utilisee);
   const nbIncubateurs = (p, maintenant) => NB_INCUBATEURS + ((p.incubateurBonus || 0) > maintenant ? 1 : 0);
 
   // ---------- Résumé de la semaine (pour les objectifs) ----------
@@ -92,8 +109,48 @@
   function nouvelId(p) { const id = 'c' + p.prochain; p.prochain++; return id; }
 
   // ---------- Incubateurs ----------
+  // ---------- Combinaisons impossibles ----------
+  function remplit(f, cond) {
+    if (cond.element && f.element !== cond.element) return false;
+    if (cond.locomotion && cond.locomotion.indexOf(f.locomotion.exprime) < 0) return false;
+    if (cond.tailleMax !== undefined && f.aptitudes.taille > cond.tailleMax) return false;
+    if (cond.tailleMin !== undefined && f.aptitudes.taille < cond.tailleMin) return false;
+    return true;
+  }
+  function moment(nom, heure) { const m = C().MOMENTS[nom]; return m.de > m.a ? (heure >= m.de || heure < m.a) : (heure >= m.de && heure < m.a); }
+  // contexte : { heure (Paris), biome (où se trouve le joueur, ou null) }.
+  // Renvoie { ok: true } ; { ok: true, regle, par: 'objet'|'moment'|'lieu', objet } (débloqué) ; ou { ok: false, regle, manque }
+  function compatibilite(profil, codeA, codeB, contexte) {
+    const p = completer(profil), fa = G().lire(codeA), fb = G().lire(codeB);
+    contexte = contexte || {};
+    for (const r of C().INCOMPATIBILITES) {
+      if (!((remplit(fa, r.a) && remplit(fb, r.b)) || (remplit(fb, r.a) && remplit(fa, r.b)))) continue;
+      if (r.sauf.objet) {
+        if ((p.objets[r.sauf.objet] || 0) > 0) return { ok: true, regle: r, par: 'objet', objet: r.sauf.objet };
+        return { ok: false, regle: r, manque: 'Il faut l\'objet ' + C().OBJETS[r.sauf.objet].nom + '.' };
+      }
+      if (r.sauf.moment) {
+        if (moment(r.sauf.moment, contexte.heure)) return { ok: true, regle: r, par: 'moment' };
+        return { ok: false, regle: r, manque: 'Possible seulement ' + C().MOMENTS[r.sauf.moment].nom + '.' };
+      }
+      if (r.sauf.lieu) {
+        if (contexte.biome === r.sauf.lieu) return { ok: true, regle: r, par: 'lieu' };
+        return { ok: false, regle: r, manque: 'Possible seulement si tu te trouves en zone ' + C().BIOMES[r.sauf.lieu].nom + ' (vérifié avec la carte).' };
+      }
+    }
+    return { ok: true };
+  }
+  // Objet gagné : la plupart des captures n'en donnent pas (environ 1 sur 5)
+  function gagnerObjet(p, graine) {
+    const r = X().graine('objet:' + graine)();
+    if (r >= 0.2) return null;
+    const ids = Object.keys(C().OBJETS), id = ids[Math.floor(r / 0.2 * ids.length) % ids.length];
+    p.objets[id] = (p.objets[id] || 0) + 1;
+    return id;
+  }
+
   // Lance un croisement dans le premier incubateur libre. Un parent peut être un génome prêté ('pret:<id>').
-  function lancer(profil, idA, idB, maintenant, rand) {
+  function lancer(profil, idA, idB, maintenant, rand, contexte) {
     const p = completer(profil);
     if (idA === idB) return { erreur: 'Il faut deux créatures différentes.' };
     const parent = id => {
@@ -102,16 +159,23 @@
     };
     const a = parent(idA), b = parent(idB);
     if (!a || !b) return { erreur: 'Créature introuvable.' };
+    if (a.utilisee || b.utilisee) return { erreur: 'Une créature ne se croise qu\'une fois.' };
+    const compat = compatibilite(p, a.code, b.code, contexte || { heure: 12, biome: null });
+    if (!compat.ok) return { erreur: compat.regle.nom + ' : ' + compat.manque, compat };
+    if (compat.par === 'objet') p.objets[compat.objet]--; // l'objet est utilisé
     const nb = nbIncubateurs(p, maintenant);
     while (p.incubateurs.length < nb) p.incubateurs.push(null);
     const k = p.incubateurs.findIndex((x, i) => !x && i < nb);
     if (k < 0) return { erreur: 'Tous les incubateurs sont occupés.' };
     const r = X().croiser(a.code, b.code, rand);
-    p.incubateurs[k] = { parents: [idA, idB], code: r.code, mutation: r.mutation, debut: maintenant, fin: maintenant + duree(p, a.code, b.code), pretDe: a.pretDe || b.pretDe || null };
+    p.incubateurs[k] = { parents: [idA, idB], code: r.code, mutation: r.mutation, debut: maintenant, fin: maintenant + duree(p, a.code, b.code), pretDe: a.pretDe || b.pretDe || null,
+      niveau: 1 + Math.max(a.niveau || 1, b.niveau || 1) };
+    // Les parents restent dans la collection (bestiaire, combats, échanges) mais ne peuvent plus être croisés
+    [a, b].forEach(x => { if (!x.pretDe) x.utilisee = true; });
     // Un génome prêté ne sert qu'une fois
     p.prets = p.prets.filter(x => 'pret:' + x.id !== idA && 'pret:' + x.id !== idB);
     p.croisements++;
-    return { profil: p, incubateur: k };
+    return { profil: p, incubateur: k, compat };
   }
 
   // Fait éclore l'œuf d'un incubateur s'il est prêt. Renvoie { profil, creature, nouvelles, nouvelleEspece } ou { erreur }.
@@ -120,8 +184,11 @@
     if (!oeuf) return { erreur: 'Incubateur vide.' };
     if (maintenant < oeuf.fin) return { erreur: 'L\'œuf n\'est pas encore prêt.' };
     const avant = p.especes.length;
-    const c = { id: nouvelId(p), code: oeuf.code, origine: 'croisement', parents: oeuf.parents, pretDe: oeuf.pretDe || null, mutation: oeuf.mutation || null, ne: maintenant, surnom: '' };
+    const c = { id: nouvelId(p), code: oeuf.code, origine: 'croisement', parents: oeuf.parents, pretDe: oeuf.pretDe || null, mutation: oeuf.mutation || null, ne: maintenant, surnom: '', niveau: oeuf.niveau || 2 };
     const nouvelles = obtenir(p, c, maintenant);
+    // Espèce jamais vue et qui n'est pas une fondatrice : elle entre au registre et pourra vivre dans la nature
+    const cle = G().lire(c.code).espece.cle;
+    if (p.especes.length > avant && !estFondatrice(cle) && !p.creees[cle]) p.creees[cle] = { code: c.code, niveau: c.niveau };
     p.incubateurs[k] = null;
     if (k >= NB_INCUBATEURS && nbIncubateurs(p, maintenant) <= k) p.incubateurs.splice(k, 1); // le 4e incubateur disparaît une fois vidé
     suivre(p, maintenant).eclosions++;
@@ -160,10 +227,11 @@
     if (dejaVue(p, a.id, jour)) return { erreur: 'Cette créature n\'est plus là.' };
     marquer(p, a.id, jour);
     const avant = p.especes.length;
-    const c = { id: nouvelId(p), code: a.code, origine: 'capture', biome: a.biome, parents: null, ne: maintenant, surnom: '' };
+    const c = { id: nouvelId(p), code: a.code, origine: 'capture', biome: a.biome, parents: null, ne: maintenant, surnom: '', niveau: a.niveau || 1 };
     const nouvelles = obtenir(p, c, maintenant);
     const s = suivre(p, maintenant); s.captures++; if (s.biomes.indexOf(a.biome) < 0) s.biomes.push(a.biome);
-    return { profil: p, creature: c, nouvelles, nouvelleEspece: p.especes.length > avant ? G().lire(c.code).espece.cle : null };
+    const objet = gagnerObjet(p, p.joueur + ':' + a.id);
+    return { profil: p, creature: c, nouvelles, objet, nouvelleEspece: p.especes.length > avant ? G().lire(c.code).espece.cle : null };
   }
   // Capture ratée : la créature s'enfuit pour la journée
   function rater(profil, a, jour) { const p = completer(profil); marquer(p, a.id, jour); return p; }
@@ -223,7 +291,7 @@
     p.echangesAppliques.push(ech.id);
     const donne = moi === ech.de ? ech.donne : ech.demande, recu = moi === ech.de ? ech.demande : ech.donne;
     retirer(p, donne.id);
-    const c = { id: nouvelId(p), code: recu.code, origine: 'echange', de: moi === ech.de ? ech.a : ech.de, parents: null, ne: maintenant, surnom: recu.surnom || '' };
+    const c = { id: nouvelId(p), code: recu.code, origine: 'echange', de: moi === ech.de ? ech.a : ech.de, parents: null, ne: maintenant, surnom: recu.surnom || '', niveau: recu.niveau || 1 };
     const nouvelles = obtenir(p, c, maintenant);
     return { profil: p, applique: true, creature: c, nouvelles };
   }
@@ -252,8 +320,10 @@
     p.objectifsReclames = { [semaine.cle]: (p.objectifsReclames[semaine.cle] || []).concat([id]) }; // on ne garde que la semaine en cours
     if (o.recompense === 'indice') p.indicesBonus++;
     if (o.recompense === 'appat') p.appats++;
+    let objet = null;
+    if (o.recompense === 'objet') { const ids = Object.keys(C().OBJETS); objet = ids[Math.floor(X().graine(semaine.cle + id + p.joueur)() * ids.length)]; p.objets[objet] = (p.objets[objet] || 0) + 1; }
     if (o.recompense === 'incubateur') p.incubateurBonus = maintenant + BONUS_INCUBATEUR;
-    return { profil: p, recompense: o.recompense };
+    return { profil: p, recompense: o.recompense, objet };
   }
 
   // Premier œuf : le joueur tape 28 chiffres au hasard, ils deviennent le code de sa première bestiole
@@ -281,7 +351,7 @@
   }
 
   const api = { completer, lancer, eclore, noter, indices, renommer, duree, nbIncubateurs, dejaVue, capturer, rater, rencontresDuJour, rencontre, consommer,
-    choisirEquipe, resultatCombat, appliquerEchange, recevoirPret, objectifsDeLaSemaine, reclamer, nommerEspece, doitChoisirOeuf, choisirOeuf, ecart, NB_INCUBATEURS, MINUTE };
+    choisirEquipe, resultatCombat, appliquerEchange, recevoirPret, objectifsDeLaSemaine, reclamer, nommerEspece, doitChoisirOeuf, choisirOeuf, ecart, estFondatrice, disponibles, compatibilite, NB_INCUBATEURS, MINUTE };
   if (enNode) module.exports = api;
   else racine.Partie = api;
 })(typeof self !== 'undefined' ? self : this);

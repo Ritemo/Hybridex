@@ -121,8 +121,19 @@
     for (let k = 0; k < liste.length; k++) { r -= poids[k]; if (r < 0) return liste[k]; }
     return liste[liste.length - 1];
   }
-  // Créatures d'une case pour un jour donné (date : 'AAAA-MM-JJ', heure de Paris)
-  function apparitions(i, j, date, d) {
+  // Biome où vit une espèce créée au labo : l'eau pour les nageurs, sinon selon son élément et son régime
+  function biomeHybride(code) {
+    const f = G().lire(code);
+    if (['nage', 'plongée'].indexOf(f.locomotion.exprime) >= 0 || f.element === 'Eau') return 'eau';
+    if (['herbivore', 'frugivore'].indexOf(f.regime) >= 0) return 'champ';
+    return { Plante: 'foret', Feu: 'parc', Neutre: 'ville' }[f.element] || 'ville';
+  }
+  const PART_HYBRIDES = 0.2; // une créature sur cinq peut être une espèce créée par un joueur, si le biome en a
+
+  // Créatures d'une case pour un jour donné (date : 'AAAA-MM-JJ', heure de Paris).
+  // creees : espèces créées par les joueurs [{ cle, code, niveau, nom }], les mêmes pour tous grâce à la sauvegarde commune
+  function apparitions(i, j, date, d, creees) {
+    const liste = (creees || []).slice().sort((x, y) => x.cle < y.cle ? -1 : 1).map(x => Object.assign({ biome: biomeHybride(x.code) }, x));
     const rand = X().graine(SAISON + ':' + date + ':' + i + ':' + j);
     const b = bornes(i, j), out = [];
     for (let k = 0; k < PAR_CASE; k++) {
@@ -130,9 +141,16 @@
       const graineCreature = rand(); // toujours tiré, même si le point est écarté (les suivants ne bougent pas)
       if (tropPresDUneVoie(p, d)) continue;
       const biome = biomeDe(p, d);
+      const ici = liste.filter(x => x.biome === biome), r2 = X().graine('h' + graineCreature);
+      if (ici.length && r2() < PART_HYBRIDES) {
+        const h = ici[Math.floor(r2() * ici.length)];
+        const code = X().individu({ code: h.code }, X().graine('i' + graineCreature));
+        out.push({ id: date + ':' + i + ':' + j + ':' + k, lat: p[0], lng: p[1], biome, espece: h.nom || G().lire(h.code).espece.nom, fondatrice: null, cle: h.cle, rarete: 3, niveau: h.niveau || 2, code });
+        continue;
+      }
       const espece = tirerEspece(biome, X().graine(String(graineCreature)));
       const code = X().individu(espece, X().graine('i' + graineCreature));
-      out.push({ id: date + ':' + i + ':' + j + ':' + k, lat: p[0], lng: p[1], biome, espece: espece.nom, fondatrice: espece.id, rarete: espece.rarete, code });
+      out.push({ id: date + ':' + i + ':' + j + ':' + k, lat: p[0], lng: p[1], biome, espece: espece.nom, fondatrice: espece.id, rarete: espece.rarete, niveau: 1, code });
     }
     return out;
   }
@@ -155,7 +173,7 @@
     return +p.find(x => x.type === 'hour').value;
   }
 
-  const api = { PAS_LAT, PAS_LNG, OVERPASS, ECART_ROUTE, distance, distanceLigne, dansPolygone, caseDe, bornes, voisines, requete, lireOsm, biomeDe, tropPresDUneVoie, apparitions, sortie, jourParis, heureParis };
+  const api = { biomeHybride, PAS_LAT, PAS_LNG, OVERPASS, ECART_ROUTE, distance, distanceLigne, dansPolygone, caseDe, bornes, voisines, requete, lireOsm, biomeDe, tropPresDUneVoie, apparitions, sortie, jourParis, heureParis };
   if (enNode) module.exports = api;
   else racine.Carte = api;
 })(typeof self !== 'undefined' ? self : this);

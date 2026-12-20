@@ -42,7 +42,7 @@ const bete = (id, code) => ({ id, code: code || '4247030000815215556430685477', 
 test('version et joueurs sans clé', () => {
   const m = monde();
   const r = m.get({ version: '1' });
-  assert.strictEqual(r.version, 2);
+  assert.strictEqual(r.version, 3);
   assert.deepStrictEqual(r.joueurs, ['mathieu', 'priam', 'marion']);
 });
 
@@ -122,6 +122,16 @@ test('noms d\'espèces : le premier gagne', () => {
   assert.strictEqual(noms['4-4-feu'].nom, 'Dragonou');
   assert.strictEqual(noms['4-4-feu'].par, 'priam');
   assert.strictEqual(m.post({ joueur: 'priam', cle: 'kp', nommer: { cle: 'n\'importe quoi', nom: 'x' } }).erreur, 'nom');
+});
+
+test('registre des espèces créées : la première fait foi, visible de tous', () => {
+  const m = monde();
+  m.post({ joueur: 'priam', cle: 'kp', creer: { cle: '4-4-feu', code: '4247230000815215556430685477', niveau: 2 } });
+  m.post({ joueur: 'marion', cle: 'kn', creer: { cle: '4-4-feu', code: '1111111111111111111111111111', niveau: 5 } });
+  const e = m.get({ joueur: 'mathieu', cle: 'km', especes: '1' }).especes;
+  assert.strictEqual(e['4-4-feu'].par, 'priam');
+  assert.strictEqual(e['4-4-feu'].code, '4247230000815215556430685477');
+  assert.strictEqual(m.post({ joueur: 'priam', cle: 'kp', creer: { cle: '4-4-feu', code: '12' } }).erreur, 'espece');
 });
 
 console.log(n + ' tests réussis');

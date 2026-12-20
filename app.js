@@ -3,7 +3,7 @@
   'use strict';
   const H = window.Hybridex, S = window.Sync, G = window.Genetique, C = window.Contenu;
   const X = window.Croisement, D = window.Dessin, P = window.Partie, K = window.Carte, B = window.Combat, O = window.Objectifs;
-  const VERSION_APPLI = '1.1.0';
+  const VERSION_APPLI = '1.2.0';
   const COULEURS = { mathieu: '#b6f23c', priam: '#39d0ff', marion: '#ff5fa2' };
   const $ = id => document.getElementById(id);
 
@@ -29,6 +29,13 @@
   // Une créature qui porte une synergie garde son nom latin, qui la distingue (Pyrocornis alatus).
   const NOM_COMMUN = {};
   C.FONDATRICES.forEach(f => { NOM_COMMUN[G.lire(f.code, { synergies: false }).espece.cle] = f.nom; });
+  let especesPartagees = {};
+  try { especesPartagees = JSON.parse(localStorage.getItem('hbx_especes') || '{}'); } catch (e) { especesPartagees = {}; }
+  // Espèces créées au labo (par tous les joueurs si la sauvegarde commune est reliée) : elles vivent aussi dans la nature
+  function especesCreees() {
+    const toutes = Object.assign({}, (profil && profil.creees) || {}, especesPartagees);
+    return Object.keys(toutes).map(cle => ({ cle, code: toutes[cle].code, niveau: toutes[cle].niveau || 2, nom: nomEspece(cle) }));
+  }
   let nomsPartages = {};
   try { nomsPartages = JSON.parse(localStorage.getItem('hbx_noms') || '{}'); } catch (e) { nomsPartages = {}; }
   const nomEspece = cle => (nomsPartages[cle] && nomsPartages[cle].nom) || (profil && profil.nomsEspeces && profil.nomsEspeces[cle]) || null;
@@ -218,7 +225,8 @@
     ouvrirModale(f => {
       if (entete) f.append(entete);
       const portrait = svgEl(c.code, 'p'); portrait.setAttribute('class', 'portrait'); f.append(portrait);
-      if (c.mutation) f.append(el('p', 'mutation', 'Mutation : ' + c.mutation.gene + ' (' + c.mutation.avant + ' → ' + c.mutation.apres + ')'));
+      if (c.niveau || c.utilisee) f.append(el('p', 'mutation', (c.niveau ? 'Niveau ' + c.niveau : '') + (c.utilisee ? ' · déjà croisée' : '')));
+      if (c.mutation) f.append(el('p', 'mutation grav-' + (c.mutation.type || 'legere'), c.mutation.texte || ('Mutation : ' + c.mutation.gene + ' (' + c.mutation.avant + ' → ' + c.mutation.apres + ')')));
       if (c.id) {
         const carte = el('div', 'carte'); carte.append(el('p', 'etiquette', 'Surnom'));
         const i = el('input'); i.maxLength = 20; i.value = c.surnom || ''; i.placeholder = nomDe(c.code); i.setAttribute('aria-label', 'Surnom');
@@ -234,16 +242,24 @@
     });
   }
 
+  // Où est le joueur ? Connu seulement si la carte a trouvé sa position récemment (15 min)
+  function biomeConnu() {
+    if (!position || !donnees || Date.now() - (heurePosition || 0) > 15 * 60 * 1000) return null;
+    return K.biomeDe(position, donnees);
+  }
+  const contexte = () => ({ heure: K.heureParis(), biome: biomeConnu() });
+
   // ---------- Labo ----------
   let selection = [];
   function afficherLabo() {
     const r = $('mes-creatures'), defile = r.scrollLeft; r.innerHTML = '';
     const prets = (profil.prets || []).map(x => ({ id: 'pret:' + x.id, code: x.code, surnom: x.surnom, pretDe: x.de }));
-    prets.concat(profil.creatures.slice().reverse()).forEach(c => {
+    prets.concat(profil.creatures.slice().reverse().filter(c => !c.utilisee)).forEach(c => {
       const b = el('button', 'bestiole' + (c.pretDe ? ' pret' : ''));
       const k = selection.indexOf(c.id);
       if (k === 0) b.classList.add('a'); if (k === 1) b.classList.add('b');
       b.append(el('span', 'lettre', k === 0 ? 'A' : 'B'), svgEl(c.code, c.id.replace(/\W/g, '')), el('div', 'n', c.pretDe ? 'Prêt de ' + nomJoueur(c.pretDe) : nomDe(c.code, c.surnom)));
+      if (c.niveau) b.append(el('span', 'niveau', 'Niv. ' + c.niveau));
       b.addEventListener('click', () => {
         const i = selection.indexOf(c.id);
         if (i >= 0) selection.splice(i, 1); else { if (selection.length === 2) selection.shift(); selection.push(c.id); }
@@ -252,6 +268,9 @@
       r.append(b);
     });
     r.scrollLeft = defile; // la rangée garde sa position quand on choisit une créature
+    const usees = profil.creatures.filter(c => c.utilisee).length;
+    $('deja-croisees').textContent = usees ? H.compter(usees, 'créature déjà croisée', 'créatures déjà croisées') + ' : elles restent dans ton bestiaire et tes combats, mais ne se croisent plus.' : '';
+    if (!r.children.length) r.append(el('p', 'info', 'Plus de créature à croiser : capture-en de nouvelles sur la carte ou en mode canapé.'));
     $('aide-labo').textContent = selection.length === 0 ? 'Touche deux créatures pour les croiser.' : selection.length === 1 ? 'Choisis le deuxième parent.' : 'Voici ce que tes deux créatures peuvent transmettre. Touche un parent pour voir sa fiche.';
     afficherCroisement();
     afficherIncubateurs();
@@ -271,7 +290,7 @@
       const tr = el('tr'), td = el('td');
       tr.append(el('td', '', g.libelle));
       if (g.type === 'chiffre') td.textContent = 'entre ' + g.min + ' et ' + g.max;
-      else if (g.pA === 1) td.textContent = G.decrire(i, g.a);
+      else if (g.pA === 1 || G.decrire(i, g.a) === G.decrire(i, g.b)) td.textContent = G.decrire(i, g.a) + (g.pA === 1 ? '' : ' (nuances différentes)');
       else {
         const pa = el('div', 'pa'), pb = el('div', 'pb');
         pa.append(el('span', 'pct', Math.round(g.pA * 100) + ' % '), document.createTextNode(G.decrire(i, g.a)));
@@ -282,17 +301,25 @@
     });
     const nb = P.nbIncubateurs(profil, Date.now());
     const libre = profil.incubateurs.length < nb || profil.incubateurs.some((x, i) => !x && i < nb);
-    $('lancer').disabled = !libre;
+    const compat = P.compatibilite(profil, a.code, b.code, contexte()), avis = $('avis-compat');
+    avis.className = 'avis-compat'; avis.textContent = '';
+    if (compat.regle) {
+      avis.classList.add(compat.ok ? 'debloque' : 'bloque');
+      const deblocage = compat.par === 'objet' ? 'débloqué avec ta ' + C.OBJETS[compat.objet].nom + ' (elle sera utilisée)' : compat.par === 'moment' ? 'débloqué : c\'est le bon moment' : compat.par === 'lieu' ? 'débloqué : tu es au bon endroit' : compat.manque;
+      avis.append(el('div', 't', (compat.ok ? '✓ ' : '✕ ') + compat.regle.nom), el('div', 's', compat.ok ? deblocage.charAt(0).toUpperCase() + deblocage.slice(1) + '.' : deblocage));
+    }
+    $('lancer').disabled = !libre || !compat.ok;
     const ms = P.duree(profil, a.code, b.code), min = Math.round(ms / 60000);
-    $('lancer').textContent = !libre ? 'Incubateurs pleins' : profil.reglages.rapide ? 'Faire éclore tout de suite (mode test)' : 'Lancer l\'incubation (' + (min >= 60 ? '1 h' : min + ' min') + ')';
+    $('lancer').textContent = !compat.ok ? 'Combinaison impossible pour l\'instant' : !libre ? 'Incubateurs pleins' : profil.reglages.rapide ? 'Faire éclore tout de suite (mode test)' : 'Lancer l\'incubation (' + (min >= 60 ? '1 h' : min + ' min') + ')';
   }
 
   function lancerIncubation() {
-    const r = P.lancer(profil, selection[0], selection[1], Date.now());
+    const r = P.lancer(profil, selection[0], selection[1], Date.now(), undefined, contexte());
     if (r.erreur) { $('msg-lancer').textContent = r.erreur; return; }
     enregistrerPartie(r.profil);
     selection = [];
     vibrer(12);
+    if (r.compat && r.compat.par === 'objet') toast(C.OBJETS[r.compat.objet].nom + ' utilisée');
     if (profil.reglages.rapide) { afficherLabo(); faireEclore(r.incubateur); return; } // mode test : instantané
     toast('Œuf placé dans l\'incubateur ' + (r.incubateur + 1));
     demanderNotifications();
@@ -334,6 +361,8 @@
     entete.append(el('p', 'revelation', 'Éclosion !'));
     r.nouvelles.forEach(id => { const s = C.SYNERGIES.find(x => x.id === id); entete.append(el('p', 'revelation', 'Nouvelle synergie : ' + s.nom)); });
     if (r.nouvelleEspece) entete.append(baptiser(r.nouvelleEspece));
+    if (r.nouvelleEspece && !P.estFondatrice(r.nouvelleEspece) && S.relie(joueur))
+      S.poster({ creer: { cle: r.nouvelleEspece, code: r.creature.code, niveau: r.creature.niveau } }).then(x => { if (x && x.especes) { especesPartagees = x.especes; memoriserEspeces(); } });
     montrerCreature(r.creature, entete);
   }
 
@@ -355,6 +384,7 @@
     c.append(i, b); z.append(c);
     return z;
   }
+  function memoriserEspeces() { try { localStorage.setItem('hbx_especes', JSON.stringify(especesPartagees)); } catch (e) { /* rien */ } }
   function memoriserNoms() { try { localStorage.setItem('hbx_noms', JSON.stringify(nomsPartages)); } catch (e) { /* rien */ } }
 
   // Notification quand un œuf est prêt (appli ouverte ou en arrière-plan)
@@ -621,7 +651,7 @@
 
 
   // ---------- Objectifs de la semaine et saison (ticket #12) ----------
-  const TEXTES_RECOMPENSE = { indice: 'un indice', appat: 'un appât', incubateur: 'un 4e incubateur pendant 24 h' };
+  const TEXTES_RECOMPENSE = { indice: 'un indice', appat: 'un appât', objet: 'un objet', incubateur: 'un 4e incubateur pendant 24 h' };
   function afficherObjectifs() {
     const maintenant = Date.now(), sa = O.saison(jourIci());
     $('saison').textContent = 'Saison ' + sa.numero + ' · ' + sa.nom + ' · semaine ' + sa.semaine + ' sur 8';
@@ -638,7 +668,7 @@
           const res = P.reclamer(profil, o.id, Date.now());
           if (res.erreur) { toast(res.erreur); return; }
           enregistrerPartie(res.profil); vibrer(20);
-          toast('Récompense : ' + TEXTES_RECOMPENSE[res.recompense]);
+          toast('Récompense : ' + (res.objet ? C.OBJETS[res.objet].nom : TEXTES_RECOMPENSE[res.recompense]));
           afficherCarnet(); afficherLabo();
         });
         l.append(b);
@@ -646,14 +676,16 @@
       z.append(l);
     });
     const bonus = profil.incubateurBonus > maintenant ? ' · 4e incubateur jusqu\'à ' + new Intl.DateTimeFormat('fr-FR', { weekday: 'short', hour: '2-digit', minute: '2-digit', timeZone: 'Europe/Paris' }).format(new Date(profil.incubateurBonus)) : '';
-    $('reserve').textContent = 'Nouveaux objectifs chaque lundi. Appâts en réserve : ' + profil.appats + bonus + '.';
+    const objets = Object.keys(C.OBJETS).map(id => C.OBJETS[id].nom + ' × ' + (profil.objets[id] || 0)).join(', ');
+    $('reserve').textContent = 'Nouveaux objectifs chaque lundi. Réserve : ' + H.compter(profil.appats, 'appât') + ', ' + objets + bonus + '.';
   }
 
   // ---------- Échanges et prêts (ticket #11) ----------
   async function traiterPartage() {
     if (!S.relie(joueur)) return;
-    const [liste, noms] = await Promise.all([S.echanges(), S.noms()]);
+    const [liste, noms, especes] = await Promise.all([S.echanges(), S.noms(), S.especes()]);
     if (noms) { nomsPartages = noms; memoriserNoms(); }
+    if (especes) { especesPartagees = especes; memoriserEspeces(); }
     if (!liste) return;
     let p = profil, change = false, messages = [];
     liste.filter(x => x.type === 'echange' && x.etat === 'accepte' && p.echangesAppliques.indexOf(x.id) < 0).forEach(x => {
@@ -769,7 +801,7 @@
   }
 
   // ---------- Carte ----------
-  let leaflet = null, carte = null, calque = null, moi = null, suivi = null, position = null, caseCourante = null, donnees = null, apparitionsVues = [];
+  let leaflet = null, carte = null, calque = null, moi = null, suivi = null, position = null, heurePosition = 0, caseCourante = null, donnees = null, apparitionsVues = [];
   function charger(url, type) {
     return new Promise((ok, ko) => {
       const e = document.createElement(type === 'css' ? 'link' : 'script');
@@ -815,7 +847,7 @@
   async function surPosition(pos) {
     avisCarte('');
     const premier = !position;
-    position = [pos.coords.latitude, pos.coords.longitude];
+    position = [pos.coords.latitude, pos.coords.longitude]; heurePosition = Date.now();
     vitesseGps = typeof pos.coords.speed === 'number' ? pos.coords.speed : null;
     historique.push({ t: Date.now(), p: position }); historique = historique.filter(h => Date.now() - h.t < 20000);
     if (!moi) moi = leaflet.marker(position, { icon: leaflet.divIcon({ className: '', html: '<div class="moi"></div>', iconSize: [18, 18] }), interactive: false, zIndexOffset: 1000 }).addTo(carte);
@@ -868,7 +900,8 @@
     calque.clearLayers();
     const jour = K.jourParis(), heure = K.heureParis();
     apparitionsVues = [];
-    K.voisines(caseCourante.i, caseCourante.j).forEach(c => K.apparitions(c.i, c.j, jour, donnees).forEach(a => {
+    const creees = especesCreees();
+    K.voisines(caseCourante.i, caseCourante.j).forEach(c => K.apparitions(c.i, c.j, jour, donnees, creees).forEach(a => {
       if (!K.sortie(a.code, heure) || P.dejaVue(profil, a.id, jour)) return; // déjà capturée ou enfuie aujourd'hui
       apparitionsVues.push(a);
       const html = '<div class="marqueur">' + D.svg(a.code, { id: 'm' + a.id.replace(/\W/g, '') }) + '</div>';
@@ -889,9 +922,10 @@
     ouvrirModale(f => {
       const portrait = svgEl(a.code, 'ap'); portrait.setAttribute('class', 'portrait'); f.append(portrait);
       const c = el('div', 'carte');
-      c.append(el('p', 'nom-espece', a.espece));
+      c.append(el('p', 'nom-espece', a.cle ? (nomEspece(a.cle) || a.espece) : a.espece));
       const sous = el('div', 'sous');
-      sous.append(el('span', 'pastille', C.BIOMES[a.biome].nom), el('span', 'pastille etoiles', '★'.repeat(a.rarete) + '☆'.repeat(3 - a.rarete)));
+      sous.append(el('span', 'pastille', C.BIOMES[a.biome].nom), el('span', 'pastille etoiles', '★'.repeat(a.rarete) + '☆'.repeat(3 - a.rarete)), el('span', 'pastille', 'Niv. ' + (a.niveau || 1)));
+      if (a.cle) sous.append(el('span', 'pastille', 'Espèce créée par un joueur'));
       if (dist !== null) sous.append(el('span', 'pastille', 'à ' + (dist < 1000 ? dist + ' m' : (dist / 1000).toFixed(1).replace('.', ',') + ' km')));
       c.append(sous);
       if (dist !== null && dist <= 40 && arrete()) {
@@ -944,6 +978,7 @@
         verdict.className = 'verdict ok'; verdict.textContent = 'Capturée !';
         r.nouvelles.forEach(id => bas.append(el('p', 'revelation', 'Nouvelle synergie : ' + C.SYNERGIES.find(x => x.id === id).nom)));
         if (r.nouvelleEspece) bas.append(el('p', 'mutation', 'Nouvelle espèce dans ton bestiaire !'));
+        if (r.objet) bas.append(el('p', 'revelation', 'Objet trouvé : ' + C.OBJETS[r.objet].nom));
         const voir = el('button', 'bouton', 'Voir sa fiche'); voir.addEventListener('click', () => montrerCreature(r.creature));
         const fermer = el('button', 'bouton second', 'Fermer'); fermer.addEventListener('click', fermerModale);
         bas.append(voir, fermer);

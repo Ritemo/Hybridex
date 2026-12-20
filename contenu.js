@@ -125,10 +125,26 @@
     corps: [2, 4], tete: [4, 7], queue: [1], pattes: [1], ailes: [], locomotion: [0], regime: [6]
   };
 
+  // ---------- Combinaisons impossibles, sauf avec un objet, à un moment ou dans un lieu précis ----------
+  // a / b : conditions sur chacun des deux parents (dans un sens ou dans l'autre)
+  //   element : 'Feu' | 'Eau' | 'Plante' | 'Neutre' ; locomotion : liste des modes exprimés ; tailleMax / tailleMin
+  // sauf : { objet } | { moment: 'nuit' } | { lieu: biome où le joueur doit se trouver }
+  const INCOMPATIBILITES = [
+    { id: 'feu-plante', nom: 'Le feu brûle les plantes', a: { element: 'Feu' }, b: { element: 'Plante' }, sauf: { objet: 'cendre' } },
+    { id: 'ciel-abysses', nom: 'Le ciel et les abysses ne se croisent jamais', a: { locomotion: ['vol', 'plané', 'lévitation'] }, b: { locomotion: ['plongée'] }, sauf: { moment: 'nuit' } },
+    { id: 'geant-minuscule', nom: 'Trop grande différence de taille', a: { tailleMax: 19 }, b: { tailleMin: 80 }, sauf: { objet: 'potion' } },
+    { id: 'terre-eau', nom: 'Les fouisseurs et les nageurs vivent trop loin les uns des autres', a: { locomotion: ['fouissage'] }, b: { locomotion: ['nage', 'plongée'] }, sauf: { lieu: 'eau' } }
+  ];
+  const OBJETS = {
+    cendre: { nom: 'Cendre fertile', texte: 'Permet de croiser une créature de Feu avec une créature Plante.' },
+    potion: { nom: 'Potion d\'harmonie', texte: 'Permet de croiser une créature minuscule avec une colossale.' }
+  };
+  const MOMENTS = { nuit: { nom: 'la nuit, entre 22 h et 6 h', de: 22, a: 6 } };
+
   // Créatures de départ : l'œuf du joueur, plus une Cornebrûle et une Hydrocauda (de quoi découvrir les ailes)
   const DEPART = ['Cornebrûle', 'Hydrocauda'];
 
-  const api = { BIOMES, POIDS_RARETE, FONDATRICES, SYNERGIES, DOMINANTS, DEPART };
+  const api = { BIOMES, POIDS_RARETE, FONDATRICES, SYNERGIES, DOMINANTS, DEPART, INCOMPATIBILITES, OBJETS, MOMENTS };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   else racine.Contenu = api;
 })(typeof self !== 'undefined' ? self : this);

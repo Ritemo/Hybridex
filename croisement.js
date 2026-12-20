@@ -87,17 +87,42 @@
       else e[i] = rand() < partA(i, a[i], b[i]) ? a[i] : b[i];
     });
     let enfant = code(e), mutation = null;
-    if (rand() < MUTATION) {
-      const pos = entier(rand, 0, 27), avant = +enfant[pos];
-      const pas = entier(rand, 1, 3) * (rand() < 0.5 ? -1 : 1);
-      let apres = avant + pas; if (apres < 0 || apres > 9) apres = avant - pas;
-      enfant = enfant.slice(0, pos) + apres + enfant.slice(pos + 1);
-      mutation = { position: pos, gene: LIBELLES[Math.floor(pos / 2)], avant, apres };
-    }
+    if (rand() < MUTATION) { const r = muter(enfant, rand); enfant = r.code; mutation = r.mutation; }
     return { code: enfant, mutation };
   }
 
-  const api = { individu, chances, croiser, graine, partA, NOMS, LIBELLES, MUTATION };
+  // ---------- Mutations, de la plus légère à la plus forte ----------
+  // légère (60 %) : un chiffre bouge de 1 à 3 crans ; effacement (15 %) : un caractère disparaît (00) ;
+  // inversion (15 %) : deux aptitudes échangent leurs valeurs ; doublon (10 %) : une aptitude doublée (+25), une autre affaiblie (-15)
+  const APTITUDES = [10, 11, 12, 13]; // taille, force, vitalité, vitesse
+  function muter(enfant, rand) {
+    const g = genes(enfant), t = rand();
+    if (t < 0.15) {
+      const presents = [2, 3, 4].filter(i => g[i] !== 0);
+      if (presents.length) {
+        const i = presents[entier(rand, 0, presents.length - 1)], avant = g[i]; g[i] = 0;
+        return { code: code(g), mutation: { type: 'effacement', gravite: 'moyenne', gene: LIBELLES[i], avant, apres: 0, texte: 'Effacement : ' + LIBELLES[i].toLowerCase() + ' disparu' + (i === 2 ? 'e' : 'es') } };
+      }
+    } else if (t < 0.30) {
+      const i = APTITUDES[entier(rand, 0, 3)];
+      let j = APTITUDES[entier(rand, 0, 2)]; if (j >= i) j = APTITUDES[APTITUDES.indexOf(j) + 1];
+      if (g[i] !== g[j]) {
+        const avant = g[i]; [g[i], g[j]] = [g[j], g[i]];
+        return { code: code(g), mutation: { type: 'inversion', gravite: 'moyenne', gene: LIBELLES[i] + ' et ' + LIBELLES[j], avant, apres: g[i], texte: 'Inversion : ' + LIBELLES[i].toLowerCase() + ' et ' + LIBELLES[j].toLowerCase() + ' échangées' } };
+      }
+    } else if (t < 0.40) {
+      const i = APTITUDES[entier(rand, 1, 3)], j = APTITUDES.filter(x => x !== i)[entier(rand, 0, 2)];
+      const avant = g[i]; g[i] = borne(g[i] + 25); g[j] = borne(g[j] - 15);
+      return { code: code(g), mutation: { type: 'doublon', gravite: 'forte', gene: LIBELLES[i], avant, apres: g[i], texte: 'Doublon : ' + LIBELLES[i].toLowerCase() + ' +25, ' + LIBELLES[j].toLowerCase() + ' -15' } };
+    }
+    // Mutation légère (aussi quand les autres ne peuvent pas s'appliquer)
+    const pos = entier(rand, 0, 27), c = code(g), avant = +c[pos];
+    const pas = entier(rand, 1, 3) * (rand() < 0.5 ? -1 : 1);
+    let apres = avant + pas; if (apres < 0 || apres > 9) apres = avant - pas;
+    return { code: c.slice(0, pos) + apres + c.slice(pos + 1), mutation: { type: 'legere', gravite: 'légère', position: pos, gene: LIBELLES[Math.floor(pos / 2)], avant, apres, texte: 'Mutation légère : ' + LIBELLES[Math.floor(pos / 2)].toLowerCase() + ' (' + avant + ' → ' + apres + ')' } };
+  }
+
+  const api = { individu, chances, croiser, muter, graine, partA, NOMS, LIBELLES, MUTATION };
   if (enNode) module.exports = api;
   else racine.Croisement = api;
 })(typeof self !== 'undefined' ? self : this);

@@ -293,6 +293,16 @@ button.pastille { border: 0; min-height: 36px; }
 /* Leaflet : pas de fines lignes entre les tuiles sur les écrans Android */
 .leaflet-container img.leaflet-tile { mix-blend-mode: plus-lighter; }
 
+/* Niveaux, combinaisons impossibles, mutations */
+.bestiole .niveau { position: absolute; top: 6px; right: 6px; font-size: 10.5px; font-weight: 900; padding: 2px 6px; border-radius: 999px; background: var(--carte2); color: var(--or); }
+.avis-compat:empty { display: none; }
+.avis-compat { border-radius: 12px; padding: 10px 12px; margin: 10px 0 4px; }
+.avis-compat .t { font-weight: 800; font-size: 14px; } .avis-compat .s { font-size: 13px; margin-top: 2px; }
+.avis-compat.bloque { background: rgba(255, 95, 162, 0.14); color: var(--rose); }
+.avis-compat.debloque { background: rgba(182, 242, 60, 0.12); color: var(--adn); }
+.mutation.grav-effacement, .mutation.grav-inversion { color: var(--or); }
+.mutation.grav-doublon { color: var(--rose); }
+
 @media (prefers-reduced-motion: reduce) {
   .combattant, .combattant .pv div { transition: none; }
   #modale .feuille { transition: opacity 200ms; transform: none; }
@@ -328,9 +338,11 @@ button.pastille { border: 0; min-height: 36px; }
     <h1 class="titre">Labo</h1>
     <p class="info" id="aide-labo">Touche deux créatures pour les croiser.</p>
     <div class="rangee" id="mes-creatures"></div>
+    <p class="info" id="deja-croisees"></p>
 
     <div class="carte" id="panneau-croisement" hidden>
       <div class="duel" id="duel"></div>
+      <div class="avis-compat" id="avis-compat"></div>
       <table class="chances" id="chances"></table>
       <button class="bouton" id="lancer">Lancer l'incubation</button>
       <p class="message ko" id="msg-lancer"></p>
@@ -498,16 +510,16 @@ button.pastille { border: 0; min-height: 36px; }
   </defs>
 </svg>
 
-<script src="core.js?v=1.1.0"></script>
-<script src="contenu.js?v=1.1.0"></script>
-<script src="genetique.js?v=1.1.0"></script>
-<script src="croisement.js?v=1.1.0"></script>
-<script src="dessin.js?v=1.1.0"></script>
-<script src="partie.js?v=1.1.0"></script>
-<script src="carte.js?v=1.1.0"></script>
-<script src="combat.js?v=1.1.0"></script>
-<script src="objectifs.js?v=1.1.0"></script>
-<script src="sync.js?v=1.1.0"></script>
-<script src="app.js?v=1.1.0"></script>
+<script src="core.js?v=1.2.0"></script>
+<script src="contenu.js?v=1.2.0"></script>
+<script src="genetique.js?v=1.2.0"></script>
+<script src="croisement.js?v=1.2.0"></script>
+<script src="dessin.js?v=1.2.0"></script>
+<script src="partie.js?v=1.2.0"></script>
+<script src="carte.js?v=1.2.0"></script>
+<script src="combat.js?v=1.2.0"></script>
+<script src="objectifs.js?v=1.2.0"></script>
+<script src="sync.js?v=1.2.0"></script>
+<script src="app.js?v=1.2.0"></script>
 </body>
 </html>

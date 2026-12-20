@@ -102,6 +102,36 @@ test('10 000 croisements : 5 % de mutations', () => {
   assert.ok(Math.abs(m / N - 0.05) <= 0.01, 'mutations : ' + m);
 });
 
+test('mutations : légères surtout, parfois effacement, inversion ou doublon', () => {
+  const rand = X.graine('types');
+  const compte = {};
+  for (let i = 0; i < 20000; i++) {
+    const r = X.croiser(C.FONDATRICES[8].code, C.FONDATRICES[16].code, rand);
+    if (!r.mutation) continue;
+    compte[r.mutation.type] = (compte[r.mutation.type] || 0) + 1;
+    assert.ok(r.mutation.texte && r.mutation.gravite, JSON.stringify(r.mutation));
+    assert.ok(/^\d{28}$/.test(r.code));
+  }
+  const total = Object.values(compte).reduce((a, b) => a + b, 0);
+  assert.ok(compte.legere / total > 0.5 && compte.legere / total < 0.7, JSON.stringify(compte));
+  ['effacement', 'inversion', 'doublon'].forEach(t => assert.ok(compte[t] > 0, t));
+});
+
+test('effacement : le caractère passe à 00 ; doublon : +25 et -15', () => {
+  const rand = X.graine('m2'); let eff = null, dbl = null;
+  for (let i = 0; i < 5000 && (!eff || !dbl); i++) {
+    const base = '4247233121815215505050505050', r = X.muter(base, rand);
+    if (r.mutation.type === 'effacement') eff = { base, r };
+    if (r.mutation.type === 'doublon') dbl = { base, r };
+  }
+  const g = c => { const l = []; for (let k = 0; k < 28; k += 2) l.push(+c.slice(k, k + 2)); return l; };
+  const a = g(eff.base), b = g(eff.r.code);
+  assert.strictEqual(a.filter((v, k) => v !== b[k]).length, 1);
+  assert.ok(b.slice(2, 5).indexOf(0) >= 0);
+  const c = g(dbl.base), d = g(dbl.r.code);
+  assert.ok(d.some((v, k) => v - c[k] === 25) && d.some((v, k) => c[k] - v === 15));
+});
+
 test('gènes chiffrés : moyenne des parents ± 5', () => {
   const rand = X.graine('moyenne');
   for (let i = 0; i < 500; i++) {

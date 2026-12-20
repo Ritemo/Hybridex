@@ -1,6 +1,7 @@
 /**
  * Hybridex : sauvegarde commune (téléphone + ordinateur), une partie séparée par joueur,
- * plus ce que les joueurs partagent : vitrines (pour les ombres et les échanges), échanges, prêts, noms d'espèces.
+ * plus ce que les joueurs partagent : vitrines (pour les ombres et les échanges), échanges, prêts, noms d'espèces,
+ * et le registre des espèces créées au labo (elles apparaissent ensuite dans la nature pour tout le monde).
  * À coller dans un projet Google Apps Script, puis déployer en « Application Web » (voir le README).
  *
  * Joueurs : une propriété du script par joueur, CLE_MATHIEU, CLE_PRIAM, CLE_MARION (une clé secrète chacun).
@@ -8,7 +9,7 @@
  *            hybridex-echanges.json (échanges et prêts), hybridex-noms.json (noms donnés aux espèces).
  * Copies de secours : dossier « Hybridex secours », une copie par jour et par joueur, 7 jours gardés.
  */
-const VERSION_SCRIPT = 2;
+const VERSION_SCRIPT = 3;
 const JOUEURS = ['mathieu', 'priam', 'marion'];
 const COPIES_GARDEES = 7;
 const DUREE_ECHANGES = 30 * 24 * 3600 * 1000; // on oublie les échanges terminés au bout de 30 jours
@@ -22,6 +23,7 @@ function doGet(e) {
   if (e.parameter.autres) return reponse({ ok: true, version: VERSION_SCRIPT, autres: vitrines(joueur) });
   if (e.parameter.echanges) return reponse({ ok: true, version: VERSION_SCRIPT, echanges: lireEchanges().filter(function (x) { return x.de === joueur || x.a === joueur; }) });
   if (e.parameter.noms) return reponse({ ok: true, version: VERSION_SCRIPT, noms: lireJson('hybridex-noms.json', {}) });
+  if (e.parameter.especes) return reponse({ ok: true, version: VERSION_SCRIPT, especes: lireJson('hybridex-especes.json', {}) });
   return reponse({ ok: true, version: VERSION_SCRIPT, donnees: lire(joueur) });
 }
 
@@ -37,6 +39,7 @@ function doPost(e) {
     if (corps.pret) return reponse(preter(joueur, corps.pret));
     if (corps.pretRecu) return reponse(pretRecu(joueur, corps.pretRecu));
     if (corps.nommer) return reponse(nommer(joueur, corps.nommer));
+    if (corps.creer) return reponse(creer(joueur, corps.creer));
     return reponse(sauver(joueur, corps.profil));
   } finally { verrou.releaseLock(); }
 }
@@ -119,6 +122,15 @@ function nommer(joueur, m) {
   if (!/^\d-\d-(feu|eau|plante|neutre)$/.test(cle) || !nom) return { ok: false, erreur: 'nom' };
   if (!noms[cle]) { noms[cle] = { nom: nom, par: joueur, date: Date.now() }; ecrireJson('hybridex-noms.json', noms); }
   return { ok: true, noms: noms };
+}
+
+// ---------- Registre des espèces créées : { cle, code, niveau } (la première créée fait foi) ----------
+function creer(joueur, m) {
+  const especes = lireJson('hybridex-especes.json', {});
+  const cle = String(m.cle || '');
+  if (!/^\d-\d-(feu|eau|plante|neutre)$/.test(cle) || !/^\d{28}$/.test(String(m.code))) return { ok: false, erreur: 'espece' };
+  if (!especes[cle]) { especes[cle] = { code: String(m.code), niveau: Math.max(2, Math.min(99, +m.niveau || 2)), par: joueur, date: Date.now() }; ecrireJson('hybridex-especes.json', especes); }
+  return { ok: true, especes: especes };
 }
 
 function lireEchanges() {

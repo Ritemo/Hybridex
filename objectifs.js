@@ -51,14 +51,14 @@
       default: return null;
     }
   }
-  const RECOMPENSES = { indice: 'Un indice de synergie', appat: 'Un appât (rencontre rare en mode canapé)', incubateur: 'Un 4e incubateur pendant 24 h' };
+  const RECOMPENSES = { indice: 'Un indice de synergie', appat: 'Un appât (rencontre rare en mode canapé)', objet: 'Un objet pour une combinaison impossible', incubateur: 'Un 4e incubateur pendant 24 h' };
 
   // Les objectifs d'une semaine : 3 types différents + 1 contrat
   function tirer(cleSemaine) {
     const rand = X().graine('objectifs:' + cleSemaine);
     const types = ['captures', 'biomes', 'eclosions', 'victoires', 'record', 'especes'];
     for (let i = types.length - 1; i > 0; i--) { const j = Math.floor(rand() * (i + 1)); [types[i], types[j]] = [types[j], types[i]]; }
-    const recompenses = ['indice', 'appat', 'indice'];
+    const recompenses = ['indice', 'appat', 'objet'];
     const objectifs = types.slice(0, 3).map((t, k) => Object.assign(objectif(t, rand), { id: 'o' + (k + 1), recompense: recompenses[k] }));
     const contrats = ['synergie', 'volant', 'grandesVictoires', 'grandesEspeces'];
     const contrat = Object.assign(objectif(contrats[Math.floor(rand() * contrats.length)], rand), { id: 'contrat', recompense: 'incubateur', contrat: true });

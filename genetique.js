@@ -47,15 +47,17 @@
     return fondatrices;
   }
   // Nom latin de sous-espèce (3e mot) : ailes et queue. Les 40 fondatrices gardent leur binôme (Hydrorhina longus).
-  const AILES_LAT = ['brachy', 'penni', 'membrani', 'elytri', 'veli', 'tempori'];
-  const QUEUES_LAT = ['tenui', 'hirsuti', 'plani', 'aculei', 'clavi', 'spiri', 'flabelli', 'furci', 'prehensi', 'luci'];
+  // Chaque forme a sa propre terminaison : -atus, -urus, -ifer, -alis, -iger, -ilis...
+  const QUEUES_LAT = ['flagellatus', 'comatus', 'planurus', 'aculeatus', 'claviger', 'spiralis', 'flabellifer', 'furcatus', 'prehensilis', 'lucifer'];
+  const AILES_SEULES = ['brachypterus', 'pennatus', 'membranaceus', 'elytratus', 'velifer', 'vernalis'];
+  const AILES_PREFIXE = ['brachy', 'penni', 'membrani', 'elytri', 'veli', 'verni'];
   function sousEspece(cle) {
     if (chargerFondatrices().exactes[cle]) return '';
     const [, , , q, a] = cle.split('-');
     if (q === 'x' && a === 'x') return 'nudus';
-    if (q === 'x') return AILES_LAT[+a] + 'pterus';
-    if (a === 'x') return QUEUES_LAT[+q] + 'caudus';
-    return AILES_LAT[+a] + QUEUES_LAT[+q] + 'caudus';
+    if (q === 'x') return AILES_SEULES[+a];
+    if (a === 'x') return QUEUES_LAT[+q];
+    return AILES_PREFIXE[+a] + QUEUES_LAT[+q];
   }
 
   // Ruisseaucroc plumé à queue plate ; une variante de fondatrice ne cite que ce qui change (Hydrocauda plumé, Cornebrûle sans queue)

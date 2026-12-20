@@ -22,7 +22,7 @@ test('lecture du génome de la planche 1 (sans synergie)', () => {
   assert.strictEqual(f.temperament, 'plutôt farouche');
   assert.strictEqual(f.taille, 'petite');
   assert.deepStrictEqual(f.aptitudes, { taille: 30, force: 68, vitalite: 54, vitesse: 77, temperament: 64, rythme: 72 });
-  assert.strictEqual(f.espece.nom, 'Pyrocornis brevis planicaudus');
+  assert.strictEqual(f.espece.nom, 'Pyrocornis brevis planurus');
 });
 
 test('« vol » sans ailes : non exprimé, la créature rampe', () => {
@@ -39,14 +39,14 @@ test('un trait émergent fait pousser des ailes et le vol s\'exprime', () => {
   assert.strictEqual(f.locomotion.exprime, 'vol');
   assert.ok(f.caracteres.ailes.indexOf('trait émergent') > 0);
   assert.deepStrictEqual(f.absents, ['pattes']);
-  assert.strictEqual(f.espece.nom, 'Pyrocornis alatus penniplanicaudus');
+  assert.strictEqual(f.espece.nom, 'Pyrocornis alatus penniplanurus');
 });
 
 test('la synergie corne + queue plate s\'applique toute seule', () => {
   const f = G.lire(PLANCHE);
   assert.deepStrictEqual(f.traits, ['ailes', 'chasseur']); // carnivore, nocturne et farouche : chasseur aussi
   assert.strictEqual(f.locomotion.exprime, 'vol');
-  assert.strictEqual(f.espece.nom, 'Pyrocornis alatus membraniplanicaudus');
+  assert.strictEqual(f.espece.nom, 'Pyrocornis alatus membraniplanurus');
 });
 
 test('sans queue plate, pas d\'ailes', () => {

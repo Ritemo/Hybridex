@@ -3,7 +3,7 @@
   'use strict';
   const H = window.Hybridex, S = window.Sync, G = window.Genetique, C = window.Contenu;
   const X = window.Croisement, D = window.Dessin, P = window.Partie, K = window.Carte, B = window.Combat, O = window.Objectifs;
-  const VERSION_APPLI = '2.0.2';
+  const VERSION_APPLI = '2.1.0';
   const COULEURS = { mathieu: '#b6f23c', priam: '#39d0ff', marion: '#ff5fa2' };
   const $ = id => document.getElementById(id);
 
@@ -348,6 +348,9 @@
         f.append(carte);
       }
       f.append(fiche(G.lire(c.code)));
+      if (c.id && profil.creatures.some(x => x.id === c.id) && (c.parents || profil.creatures.some(x => (x.parents || []).indexOf(c.id) >= 0))) {
+        const fam = el('button', 'bouton', 'Voir sa famille'); fam.addEventListener('click', () => montrerArbre(c.id)); f.append(fam);
+      }
       const b = el('button', 'bouton second', 'Fermer'); b.addEventListener('click', fermerModale); f.append(b);
     });
   }
@@ -693,10 +696,141 @@
     });
   }
 
-  // Arbre de lignée : une colonne par niveau, les enfants reliés à leurs deux parents.
-  // Glisser pour se déplacer, pincer (ou les boutons) pour zoomer, toucher une créature pour voir sa famille.
-  function montrerArbre() {
+  // Arbre de famille : une créature au centre, ses parents et grands-parents au-dessus, ses enfants dessous.
+  // Toucher une créature la met au centre ; « Retour » revient à la précédente. Lisible même avec 200 créatures.
+  function montrerArbre(idDepart) {
     const liste = profil.creatures, parId = {};
+    liste.forEach(c => { parId[c.id] = c; });
+    const enfantsDe = id => liste.filter(c => (c.parents || []).indexOf(id) >= 0);
+    const nbDescendants = id => { const vu = new Set(), f = x => enfantsDe(x).forEach(c => { if (!vu.has(c.id)) { vu.add(c.id); f(c.id); } }); f(id); return vu.size; };
+    // Les deux parents d'une créature : dans la collection, sinon le génome gardé à l'éclosion
+    const parentsDe = c => !c || !c.parents ? [] : c.parents.map((pid, k) => parId[pid]
+      ? { c: parId[pid] }
+      : { code: c.codesParents && c.codesParents[k], nom: nomParent(pid), etiquette: String(pid).indexOf('pret:') === 0 ? 'génome prêté' : 'plus dans ta collection' });
+    const hybrides = liste.filter(c => c.parents);
+    let courant = parId[idDepart] || hybrides[hybrides.length - 1] || liste[liste.length - 1];
+    const pile = [];
+    let recherche = '';
+
+    ouvrirModale(f => {
+      const tete = el('div', 'famille-tete');
+      tete.append(el('h2', 'sous-titre', 'Arbre de famille'));
+      const ensemble = el('button', 'mini-bouton', 'Vue d\'ensemble');
+      ensemble.addEventListener('click', montrerArbreComplet);
+      tete.append(ensemble);
+      const champ = el('input'); champ.type = 'search'; champ.placeholder = 'Chercher une créature'; champ.setAttribute('aria-label', 'Chercher une créature');
+      const bande = el('div', 'famille-bande'), scene = el('div', 'pedigree'), bas = el('div', 'famille-bas');
+      f.append(tete, champ, bande, scene, bas);
+      const fermer = el('button', 'bouton second', 'Fermer'); fermer.addEventListener('click', fermerModale); f.append(fermer);
+      champ.addEventListener('input', () => { recherche = champ.value.trim().toLowerCase(); dessinerBande(); });
+
+      // Bande de choix : les plus hauts niveaux d'abord, puis les plus récentes
+      function dessinerBande() {
+        bande.innerHTML = '';
+        const tri = liste.map((c, i) => ({ c, i })).sort((a, b) => (b.c.niveau || 1) - (a.c.niveau || 1) || b.i - a.i).map(x => x.c)
+          .filter(c => !recherche || nomDe(c.code, c.surnom).toLowerCase().indexOf(recherche) >= 0 || G.lire(c.code).espece.nom.toLowerCase().indexOf(recherche) >= 0);
+        if (!tri.length) bande.append(el('p', 'info', 'Aucune créature ne correspond.'));
+        tri.slice(0, 60).forEach(c => {
+          const b = el('button', 'puce-creature' + (c === courant ? ' actif' : ''));
+          b.append(svgEl(c.code, 'fb' + c.id.replace(/\W/g, '')), el('span', 'n', nomDe(c.code, c.surnom)), el('span', 'niv', 'Niv. ' + (c.niveau || 1)));
+          b.addEventListener('click', () => aller(c));
+          bande.append(b);
+        });
+        const actif = bande.querySelector('.actif'); if (actif) actif.scrollIntoView({ inline: 'center', block: 'nearest' });
+      }
+      function aller(c, sansPile) {
+        if (!c || c === courant) return;
+        if (!sansPile) pile.push(courant);
+        courant = c; vibrer(8); dessiner();
+      }
+      // Une case : créature de la collection (touchable), génome sans créature, ou case vide
+      function caseFamille(x, taille, cote) {
+        const b = el(x && x.c ? 'button' : 'div', 'noeud-p ' + taille + (cote ? ' ' + cote : '') + (x ? '' : ' vide'));
+        if (!x) { b.append(el('span', 'n', '?')); return b; }
+        const code = x.c ? x.c.code : x.code;
+        if (code) b.append(svgEl(code, 'nf' + Math.random().toString(36).slice(2, 8)));
+        b.append(el('span', 'n', x.c ? nomDe(x.c.code, x.c.surnom) : x.nom));
+        if (!x.c) b.append(el('span', 'etq', x.etiquette));
+        else b.addEventListener('click', () => aller(x.c));
+        return b;
+      }
+      function dessiner() {
+        dessinerBande();
+        scene.innerHTML = ''; scene.classList.remove('entre'); void scene.offsetWidth; scene.classList.add('entre');
+        const parents = parentsDe(courant), liens = [];
+        // Grands-parents (seulement si un parent en a)
+        const gp = parents.map(p => p && p.c ? parentsDe(p.c) : []);
+        if (gp.some(x => x.length)) {
+          scene.append(el('p', 'gen', 'Grands-parents'));
+          const r = el('div', 'rangee quatre');
+          gp.forEach((paire, i) => {
+            if (!paire.length) { // parent sans parents connus : une seule case, plus parlante que deux « ? »
+              const p = parents[i] && parents[i].c, cs = el('div', 'noeud-p vide double');
+              cs.append(el('span', 'etq', p && p.origine === 'capture' ? 'capturée dans la nature' : 'créature de départ'));
+              r.append(cs); return;
+            }
+            [0, 1].forEach(k => { const cs = caseFamille(paire[k] || null, 'petit', k ? 'b' : 'a'); cs.dataset.vers = 'p' + i; r.append(cs); });
+          });
+          scene.append(r);
+        }
+        if (parents.length) {
+          scene.append(el('p', 'gen', 'Parents'));
+          const r = el('div', 'rangee deux');
+          parents.forEach((p, i) => { const cs = caseFamille(p, 'moyen', i ? 'b' : 'a'); cs.dataset.id = 'p' + i; cs.dataset.vers = 'centre'; r.append(cs); });
+          scene.append(r);
+        } else scene.append(el('p', 'gen', courant.origine === 'capture' ? 'Capturée dans la nature : pas de parents connus' : 'Créature de départ : pas de parents connus'));
+        // Au centre
+        const centre = el('div', 'centre-famille'); centre.dataset.id = 'centre';
+        const fc = G.lire(courant.code), nd = nbDescendants(courant.id);
+        const txt = el('div', 'txt');
+        txt.append(el('div', 't', nomDe(courant.code, courant.surnom)), el('div', 'latin', fc.espece.nom),
+          el('div', 's', 'Niveau ' + (courant.niveau || 1) + (nd ? ' · ' + H.compter(nd, 'descendant') : '')));
+        const fiche = el('button', 'mini-bouton', 'Fiche'); fiche.addEventListener('click', () => montrerCreature(courant));
+        txt.append(fiche);
+        centre.append(svgEl(courant.code, 'fc'), txt);
+        scene.append(centre);
+        // Enfants
+        const enfants = enfantsDe(courant.id);
+        scene.append(el('p', 'gen', enfants.length ? H.compter(enfants.length, 'enfant') : 'Pas encore d\'enfant'));
+        if (enfants.length) {
+          const r = el('div', 'rangee enfants');
+          enfants.forEach(c => { const cs = caseFamille({ c }, 'moyen', c.parents[0] === courant.id ? 'a' : 'b'); cs.dataset.depuis = 'centre'; r.append(cs); });
+          scene.append(r);
+        } else if (!courant.utilisee) scene.append(el('p', 'info centre-txt', 'Croise-la au labo pour lui donner des enfants.'));
+        // Retour
+        bas.innerHTML = '';
+        if (pile.length) {
+          const prec = pile[pile.length - 1], retour = el('button', 'bouton second', '← Retour à ' + nomDe(prec.code, prec.surnom));
+          retour.addEventListener('click', () => { aller(pile.pop(), true); });
+          bas.append(retour);
+        }
+        requestAnimationFrame(() => traits(scene));
+      }
+      // Traits entre les générations (vert : parent A, rose : parent B)
+      function traits(z) {
+        const old = z.querySelector('svg.traits'); if (old) old.remove();
+        const r0 = z.getBoundingClientRect(), pts = el => { const r = el.getBoundingClientRect(); return { x: r.left - r0.left + r.width / 2, haut: r.top - r0.top, bas: r.bottom - r0.top }; };
+        let d = '';
+        const ligne = (a, b, coul) => { const m = (a.bas + b.haut) / 2; d += '<path d="M' + a.x + ' ' + a.bas + ' C' + a.x + ' ' + m + ' ' + b.x + ' ' + m + ' ' + b.x + ' ' + b.haut + '" stroke="' + coul + '" stroke-width="2.5" fill="none" stroke-linecap="round" opacity="0.8"/>'; };
+        const couleur = n => n.classList.contains('b') ? '#ff5fa2' : '#b6f23c';
+        z.querySelectorAll('[data-vers]').forEach(n => { const cible = z.querySelector('[data-id="' + n.dataset.vers + '"]'); if (cible && !n.classList.contains('vide')) ligne(pts(n), pts(cible), couleur(n)); });
+        const centre = z.querySelector('[data-id="centre"]');
+        z.querySelectorAll('[data-depuis]').forEach(n => ligne(pts(centre), pts(n), couleur(n)));
+        const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+        svg.setAttribute('class', 'traits'); svg.setAttribute('width', r0.width); svg.setAttribute('height', z.scrollHeight);
+        svg.innerHTML = d; z.prepend(svg);
+      }
+      dessiner();
+    });
+  }
+
+  // Vue d'ensemble : une colonne par niveau, les enfants reliés à leurs deux parents.
+  // Seules les créatures qui ont des parents ou des enfants y figurent.
+  // Glisser pour se déplacer, pincer (ou les boutons) pour zoomer, toucher une créature pour voir sa famille.
+  function montrerArbreComplet() {
+    const toutes = profil.creatures, croisees = new Set();
+    toutes.forEach(c => { if (c.parents) { croisees.add(c.id); c.parents.forEach(p => croisees.add(p)); } });
+    const liste = toutes.filter(c => croisees.has(c.id)), masquees = toutes.length - liste.length, parId = {};
     liste.forEach(c => { parId[c.id] = c; });
     const cols = [];
     liste.forEach(c => { const n = (c.niveau || 1) - 1; (cols[n] = cols[n] || []).push(c); });
@@ -732,7 +866,8 @@
     });
 
     ouvrirModale(f => {
-      f.append(el('h2', 'sous-titre', 'Arbre de lignée'));
+      f.append(el('h2', 'sous-titre', 'Vue d\'ensemble'));
+      if (masquees) f.append(el('p', 'info', H.compter(masquees, 'créature jamais croisée masquée', 'créatures jamais croisées masquées') + '.'));
       const outils = el('div', 'arbre-outils');
       const moins = el('button', '', '−'), plus = el('button', '', '+'), ajuster = el('button', '', '⤢');
       moins.setAttribute('aria-label', 'Dézoomer'); plus.setAttribute('aria-label', 'Zoomer'); ajuster.setAttribute('aria-label', 'Tout voir');
@@ -803,7 +938,8 @@
         info.innerHTML = '';
         const corps = el('div', 'corps-a'), voir = el('button', 'mini-bouton', 'Fiche');
         corps.append(el('div', 't', nomDe(c.code, c.surnom)), el('div', 's', 'Niveau ' + (c.niveau || 1) + ' · ' + (c.parents ? 'née de ' + c.parents.map(nomParent).join(' × ') : 'sauvage ou de départ') + (enfants ? ' · ' + H.compter(enfants, 'enfant') : '')));
-        voir.addEventListener('click', () => montrerCreature(c));
+        voir.textContent = 'Famille';
+        voir.addEventListener('click', () => montrerArbre(c.id));
         info.append(svgEl(c.code, 'ai'), corps, voir);
       }
     });
@@ -1412,7 +1548,7 @@
   $('relier').addEventListener('click', relier);
   $('delier').addEventListener('click', delier);
   $('lancer').addEventListener('click', lancerIncubation);
-  $('voir-arbre').addEventListener('click', montrerArbre);
+  $('voir-arbre').addEventListener('click', () => montrerArbre());
   $('combat-jour').addEventListener('click', () => { const adv = B.adversairesDuJour(jourIci(), joueur, equipeCodes('equipe')); lancerCombat(adv, adv.map(c => nomDe(c))); });
   $('avis-bouton').addEventListener('click', () => { avisCarte(''); arreterSuivi(); ouvrirCarte(); });
   $('bouton-canape').addEventListener('click', () => { if (profil) modeCanape(); });

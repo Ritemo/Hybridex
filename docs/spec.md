@@ -215,7 +215,7 @@ L’arbre se lit de gauche à droite, des fondatrices capturées vers les hybrid
 - 44 synergies (24 nouvelles, découvertes seulement par croisement) ; les 40 fondatrices restent les mêmes.
 - Saisons à thème (Pionniers : captures, Hybrideurs : espèces, Champions : combats), qui reviennent ensuite ; objectifs allégés pour Priam.
 - Labo : « Ce qui peut naître » (300 croisements simulés, espèces les plus probables, nouvelles signalées) ; à l'éclosion, ce que le bébé tient de chaque parent.
-- Bestiaire : lignées avec leurs 4 variantes ; arbre de lignée dessiné, zoomable, avec la famille d'une créature mise en avant.
+- Bestiaire : lignées avec leurs 4 variantes. Arbre de famille centré sur une créature (grands-parents, parents, elle, enfants), navigation en touchant une créature, retour, recherche et bande de choix ; « Voir sa famille » depuis la fiche. Vue d'ensemble zoomable limitée aux créatures croisées (version 2.1).
 - Carnet en trois onglets, classement de la famille (script de sauvegarde version 4), tutoriel de 4 écrans, petite fête et sons désactivables pour les découvertes.
 
 ## Critères de validation

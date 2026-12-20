@@ -396,6 +396,49 @@ button.pastille { border: 0; min-height: 36px; }
 .arbre-carte svg { width: 52px; height: 52px; flex-shrink: 0; }
 .arbre-carte .corps-a { flex: 1; min-width: 0; } .arbre-carte .t { font-weight: 800; } .arbre-carte .s { font-size: 12.5px; color: var(--doux); }
 
+
+/* Arbre de famille */
+.famille-tete { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.famille-tete .sous-titre { margin: 0; }
+.famille-bande { display: flex; gap: 8px; overflow-x: auto; padding: 8px 2px 10px; margin: 0 -2px; scroll-snap-type: x proximity; scrollbar-width: none; }
+.famille-bande::-webkit-scrollbar { display: none; }
+.puce-creature { flex: 0 0 84px; scroll-snap-align: center; background: var(--carte); border-radius: 14px; padding: 4px 4px 6px; border: 2px solid transparent; display: flex; flex-direction: column; align-items: center; transition: transform 160ms var(--ease-out), border-color 160ms ease; }
+.puce-creature:active { transform: scale(0.95); }
+.puce-creature.actif { border-color: var(--or); }
+.puce-creature svg { width: 56px; height: 56px; }
+.puce-creature .n { font-size: 10.5px; font-weight: 800; line-height: 1.15; text-align: center; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; min-height: 2.3em; overflow-wrap: break-word; hyphens: auto; }
+.puce-creature .niv { font-size: 10px; color: var(--doux); font-variant-numeric: tabular-nums; }
+.pedigree { position: relative; padding: 4px 0 8px; }
+.pedigree.entre { animation: entree 220ms var(--ease-out); }
+.pedigree > * { position: relative; z-index: 1; }
+.pedigree svg.traits { position: absolute; left: 0; top: 0; z-index: 0; pointer-events: none; overflow: visible; }
+.rangee.enfants { margin-top: 0; }
+.pedigree .gen { text-align: center; font-size: 11px; font-weight: 900; letter-spacing: 0.08em; text-transform: uppercase; color: var(--doux); margin: 14px 0 6px; }
+.rangee { display: grid; gap: 8px; justify-items: center; }
+.rangee.quatre { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+.rangee.deux { grid-template-columns: repeat(2, minmax(0, 1fr)); padding: 0 12%; }
+.rangee.enfants { display: flex; gap: 8px; overflow-x: auto; justify-content: safe center; padding-bottom: 4px; scrollbar-width: none; }
+.noeud-p { background: var(--carte); border-radius: 14px; padding: 4px 4px 6px; display: flex; flex-direction: column; align-items: center; width: 100%; min-width: 0; border-top: 3px solid var(--adn); transition: transform 160ms var(--ease-out); }
+.noeud-p.b { border-top-color: var(--rose); }
+button.noeud-p:active { transform: scale(0.95); }
+.noeud-p .n { font-size: 11px; font-weight: 800; line-height: 1.15; text-align: center; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; overflow-wrap: break-word; hyphens: auto; max-width: 100%; }
+.noeud-p .etq { font-size: 9.5px; color: var(--doux); text-align: center; }
+.noeud-p.petit svg { width: 100%; max-width: 64px; height: auto; }
+.noeud-p.moyen svg { width: 100%; max-width: 84px; height: auto; }
+.rangee.enfants .noeud-p { flex: 0 0 96px; }
+.noeud-p.vide.double { grid-column: span 2; }
+.noeud-p.vide .etq { font-size: 11px; font-weight: 700; padding: 0 6px; }
+.noeud-p.vide { background: transparent; border: 2px dashed var(--trait); min-height: 70px; justify-content: center; color: var(--doux); }
+div.noeud-p:not(.vide) { opacity: 0.75; }
+.centre-famille { display: flex; align-items: center; gap: 12px; background: linear-gradient(135deg, #2a2560, #1f2650); border: 2px solid var(--or); border-radius: 20px; padding: 8px 12px 8px 6px; margin: 22px 0 4px; box-shadow: 0 8px 24px rgba(0,0,0,.35); }
+.centre-famille svg { width: 108px; height: 108px; flex-shrink: 0; }
+.centre-famille .txt { min-width: 0; flex: 1; }
+.centre-famille .t { font-size: 18px; font-weight: 900; line-height: 1.15; overflow-wrap: anywhere; }
+.centre-famille .latin { font-size: 12.5px; font-style: italic; color: var(--doux); margin: 2px 0; overflow-wrap: anywhere; }
+.centre-famille .s { font-size: 12.5px; color: var(--doux); margin-bottom: 6px; }
+.centre-txt { text-align: center; }
+.famille-bas { margin-top: 6px; }
+.famille-bas .bouton { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 /* Tutoriel */
 #tuto { position: fixed; inset: 0; z-index: 2600; display: none; background: var(--fond); padding: calc(16px + env(safe-area-inset-top)) 20px calc(20px + env(safe-area-inset-bottom)); }
 #tuto.visible { display: block; }
@@ -506,7 +549,7 @@ button.pastille { border: 0; min-height: 36px; }
       <div class="ligne-progres"><span id="nb-fondatrices"></span><span id="nb-hybrides"></span></div>
       <div class="piste-progres"><div class="rempli" id="progres-bestiaire"></div></div>
       <div class="piste-progres fine"><div class="rempli" id="progres-especes"></div></div>
-      <button class="bouton" id="voir-arbre">Voir l'arbre de lignée</button>
+      <button class="bouton" id="voir-arbre">Arbre de famille</button>
     </div>
     <h2 class="sous-titre">Espèces fondatrices</h2>
     <div class="filtres" id="filtres-biome"></div>
@@ -680,16 +723,16 @@ button.pastille { border: 0; min-height: 36px; }
   </defs>
 </svg>
 
-<script src="core.js?v=2.0.2"></script>
-<script src="contenu.js?v=2.0.2"></script>
-<script src="genetique.js?v=2.0.2"></script>
-<script src="croisement.js?v=2.0.2"></script>
-<script src="dessin.js?v=2.0.2"></script>
-<script src="partie.js?v=2.0.2"></script>
-<script src="carte.js?v=2.0.2"></script>
-<script src="combat.js?v=2.0.2"></script>
-<script src="objectifs.js?v=2.0.2"></script>
-<script src="sync.js?v=2.0.2"></script>
-<script src="app.js?v=2.0.2"></script>
+<script src="core.js?v=2.1.0"></script>
+<script src="contenu.js?v=2.1.0"></script>
+<script src="genetique.js?v=2.1.0"></script>
+<script src="croisement.js?v=2.1.0"></script>
+<script src="dessin.js?v=2.1.0"></script>
+<script src="partie.js?v=2.1.0"></script>
+<script src="carte.js?v=2.1.0"></script>
+<script src="combat.js?v=2.1.0"></script>
+<script src="objectifs.js?v=2.1.0"></script>
+<script src="sync.js?v=2.1.0"></script>
+<script src="app.js?v=2.1.0"></script>
 </body>
 </html>

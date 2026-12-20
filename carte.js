@@ -14,7 +14,7 @@
 
   const PAS_LAT = 0.0045, PAS_LNG = 0.0065; // environ 500 m x 450 à 500 m en France
   const MARGE = 0.0012;                     // environ 100 m de plus autour de la zone demandée
-  const PAR_CASE = 8;                       // points tirés par case et par jour
+  const PAR_CASE = 14;                      // points tirés par case et par jour (environ la moitié sortent à une heure donnée)
   const ECART_ROUTE = 15;                   // mètres : pas de créature plus près d'une route ou d'un rail
   const SAISON = 's1';
   // Serveurs Overpass gratuits, essayés dans l'ordre si le précédent ne répond pas

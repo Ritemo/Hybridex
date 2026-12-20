@@ -3,7 +3,7 @@
   'use strict';
   const H = window.Hybridex, S = window.Sync, G = window.Genetique, C = window.Contenu;
   const X = window.Croisement, D = window.Dessin, P = window.Partie, K = window.Carte, B = window.Combat, O = window.Objectifs;
-  const VERSION_APPLI = '2.0.1';
+  const VERSION_APPLI = '2.0.2';
   const COULEURS = { mathieu: '#b6f23c', priam: '#39d0ff', marion: '#ff5fa2' };
   const $ = id => document.getElementById(id);
 
@@ -1283,11 +1283,15 @@
   // ---------- Capture (ticket #8) : un anneau se resserre, il faut toucher quand il recouvre le cercle vert ----------
   function jeuCapture(a, canape) {
     const temperament = G.lire(a.code).aptitudes.temperament;
-    const periode = Math.max(850, 2000 - temperament * 11); // plus la créature est farouche, plus l'anneau va vite
-    let essais = 3, fini = false, debut = performance.now(), anim = null;
+    // Difficulté : plus la créature est rare, plus la fenêtre est étroite et moins on a d'essais ;
+    // plus elle est farouche, plus l'anneau va vite. Les rares accélèrent en passant sur le cercle.
+    const rarete = a.rarete || 1;
+    const tolerance = [0.11, 0.08, 0.06][rarete - 1];
+    const periode = Math.max(650, 1700 - temperament * 10) * (rarete === 3 ? 0.85 : 1);
+    let essais = rarete === 3 ? 2 : 3, fini = false, debut = performance.now(), anim = null;
     ouvrirModale(f => {
       const t = el('div', 'carte');
-      t.append(el('p', 'nom-espece', a.espece), el('p', 'info', 'Touche l\'écran quand l\'anneau rose recouvre le cercle vert. ' + (temperament >= 60 ? 'Elle est farouche : l\'anneau va vite !' : 'Elle est plutôt calme.')));
+      t.append(el('p', 'nom-espece', nomDe(a.code)), el('p', 'info', '★'.repeat(rarete) + ' · Touche l\'écran quand l\'anneau rose recouvre le cercle vert. ' + (rarete === 3 ? 'Créature rare : fenêtre très courte, 2 essais. ' : rarete === 2 ? 'Peu commune : sois précis. ' : '') + (temperament >= 60 ? 'Elle est farouche : l\'anneau va vite !' : 'Elle est plutôt calme.')));
       const zone = el('div', 'jeu-capture'), dessin = svgEl(a.code, 'jc'); dessin.setAttribute('class', 'creature');
       const cible = el('div', 'cible'), anneau = el('div', 'anneau');
       zone.append(dessin, cible, anneau);
@@ -1295,15 +1299,19 @@
       const majCompte = () => { compte.textContent = essais + (essais > 1 ? ' essais' : ' essai') + ' restant' + (essais > 1 ? 's' : ''); };
       majCompte();
       f.append(t, zone, compte, verdict, bas);
-      const echelle = () => { const ph = ((performance.now() - debut) % periode) / periode; return 2.2 - ph * 1.8; }; // de 2,2 à 0,4
+      const echelle = () => {
+        let ph = ((performance.now() - debut) % periode) / periode;
+        if (rarete >= 2) ph = ph * ph * (3 - 2 * ph); // vitesse inégale : lente au début, rapide au milieu
+        return 2.2 - ph * 1.8; // de 2,2 à 0,4
+      };
       const boucle = () => { if (fini) return; anneau.style.transform = 'scale(' + echelle().toFixed(3) + ')'; anim = requestAnimationFrame(boucle); };
       boucle();
       zone.addEventListener('pointerdown', () => {
         if (fini) return;
         const ecart = Math.abs(echelle() - 1);
-        if (ecart < 0.16) return gagner();
+        if (ecart < tolerance) return gagner();
         essais--; majCompte(); vibrer(8);
-        verdict.className = 'verdict ko'; verdict.textContent = ecart < 0.35 ? 'Presque !' : 'Raté !';
+        verdict.className = 'verdict ko'; verdict.textContent = ecart < tolerance * 2.2 ? 'Presque !' : 'Raté !';
         if (!essais) perdre();
       });
       function terminer() { fini = true; cancelAnimationFrame(anim); }

@@ -27,7 +27,16 @@
     return `<path d="${d}" fill="none" stroke="${TRAIT}" stroke-width="${largeur + 5}" stroke-linecap="round" stroke-linejoin="round"/>` +
       `<path d="${d}" fill="none" stroke="${couleur}" stroke-width="${largeur}" stroke-linecap="round" stroke-linejoin="round"/>`;
   }
-  const forme = (el, couleur, extra) => `<${el} fill="${couleur}" stroke="${TRAIT}" stroke-width="4" stroke-linejoin="round" ${extra || ''}/>`;
+  const forme = (el, couleur, extra) => `<${el} fill="${couleur}" stroke="${TRAIT}" stroke-width="3.5" stroke-linejoin="round" ${extra || ''}/>`;
+  const IRIS = { Feu: '#ff7a3d', Eau: '#2f8bff', Plante: '#2fae5c', Neutre: '#8a6a4a' };
+  // Petit emblème de l'élément (flamme, goutte, feuille) dessiné sur la tête
+  function embleme(element, x, y) {
+    const contour = 'stroke="#ffffff" stroke-width="1.6" stroke-linejoin="round"';
+    if (element === 'Feu') return `<path d="M${x} ${y + 6} C${x - 6} ${y + 6} ${x - 6} ${y - 1} ${x - 2} ${y - 6} C${x - 1} ${y - 2} ${x + 1} ${y - 2} ${x + 1} ${y - 7} C${x + 6} ${y - 3} ${x + 7} ${y + 6} ${x} ${y + 6} Z" fill="#ff7a3d" ${contour}/>`;
+    if (element === 'Eau') return `<path d="M${x} ${y - 7} C${x + 4} ${y - 1} ${x + 6} ${y + 2} ${x + 6} ${y + 3} C${x + 6} ${y + 7} ${x - 6} ${y + 7} ${x - 6} ${y + 3} C${x - 6} ${y + 2} ${x - 4} ${y - 1} ${x} ${y - 7} Z" fill="#39b6ff" ${contour}/>`;
+    if (element === 'Plante') return `<path d="M${x - 6} ${y + 6} C${x - 7} ${y - 3} ${x} ${y - 7} ${x + 7} ${y - 7} C${x + 7} ${y} ${x + 2} ${y + 6} ${x - 6} ${y + 6} Z M${x - 6} ${y + 6} L${x + 3} ${y - 3}" fill="#4cc36a" ${contour}/>`;
+    return '';
+  }
 
   // ---------- Corps : forme, centre et points d'attache ----------
   function corps(type) {
@@ -110,8 +119,15 @@
   }
 
   // ---------- Tête ----------
-  function tete(type, x, y, c, temperament, traits, pupilles) {
+  // Médaillon de l'élément sur le flanc
+  function medaillon(element, x, y) {
+    const e = embleme(element, x, y + 0.5);
+    return e ? `<circle cx="${x}" cy="${y}" r="9.5" fill="#12162b" fill-opacity="0.35" stroke="#ffffff" stroke-width="1.8" stroke-opacity="0.9"/>` + e : '';
+  }
+
+  function tete(type, x, y, c, temperament, traits, pupilles, extra) {
     const r = 25, ivoire = '#fff1c9';
+    extra = extra || {};
     let avant = '', apres = '';
     switch (type) {
       case 1: avant = [[-12, -18, -10, -38, 0, -22], [0, -24, 4, -44, 12, -22], [12, -20, 20, -36, 22, -14]].map(([a, b2, cx2, cy2, e, f]) => forme('path', '#ff5a5f', `d="M${x + a} ${y + b2} L${x + cx2} ${y + cy2} L${x + e} ${y + f} Z"`)).join(''); break;
@@ -127,17 +143,44 @@
       default: break;
     }
     // Yeux (regard vers la droite), un seul gros œil pour le type 9
+    // Yeux : blanc, iris de la couleur de l'élément, pupille, deux reflets ; paupière mi-close si la créature est farouche
     const rouges = traits.indexOf('chasseur') >= 0;
     pupilles = pupilles || [];
     let n = 0;
-    const oeil = (ox, oy, rr) => `<circle cx="${ox}" cy="${oy}" r="${rr}" fill="#ffffff" stroke="${TRAIT}" stroke-width="2.5"/>` +
-      `<circle cx="${ox + rr * 0.3}" cy="${oy + rr * 0.1}" r="${rr * 0.55}" fill="${pupilles[n++] || (rouges ? '#ff3b5c' : TRAIT)}"/>` +
-      `<circle cx="${ox + rr * 0.5}" cy="${oy - rr * 0.25}" r="${rr * 0.2}" fill="#ffffff"/>`;
-    const yeux = type === 9 ? oeil(x + 4, y - 4, 13) : oeil(x - 2, y - 5, 7.5) + oeil(x + 14, y - 7, 7.5);
-    const sourcils = temperament >= 80 && type !== 9 ? `<path d="M${x - 9} ${y - 16} L${x + 3} ${y - 12} M${x + 8} ${y - 15} L${x + 21} ${y - 20}" stroke="${TRAIT}" stroke-width="3" stroke-linecap="round"/>` : '';
-    const joue = `<ellipse cx="${x + 2}" cy="${y + 9}" rx="6" ry="3.5" fill="#ff7ac6" opacity="0.5"/>`;
-    const bouche = type === 7 || type === 3 ? '' : `<path d="M${x + 8} ${y + 10} Q${x + 13} ${y + 14} ${x + 18} ${y + 9}" fill="none" stroke="${TRAIT}" stroke-width="2.5" stroke-linecap="round"/>`;
-    return avant + forme('circle', c, `cx="${x}" cy="${y}" r="${r}"`) + joue + apres + yeux + sourcils + bouche;
+    const fond = extra.fond || c;
+    const oeil = (ox, oy, rr) => {
+      const iris = pupilles[n++] || (rouges ? '#ff3b5c' : IRIS[extra.element] || '#8a6a4a');
+      const ix = ox + rr * 0.26, iy = oy + rr * 0.1;
+      // Très docile : yeux rieurs fermés
+      if (temperament < 15) return `<path d="M${ox - rr * 0.8} ${oy + 1} Q${ox} ${oy - rr * 0.9} ${ox + rr * 0.8} ${oy + 1}" fill="none" stroke="${TRAIT}" stroke-width="3" stroke-linecap="round"/>`;
+      // Farouche : paupière en biais (regard vif), puis le contour de l'œil redessiné par-dessus
+      const paupiere = temperament >= 70 ? `<path d="M${ox - rr - 1} ${f1(oy - rr * 0.75)} L${ox + rr + 1} ${f1(oy - rr * 0.1)} L${ox + rr + 1} ${oy - rr - 3} L${ox - rr - 1} ${oy - rr - 3} Z" fill="${fond}"/>` +
+        `<circle cx="${ox}" cy="${oy}" r="${rr}" fill="none" stroke="${TRAIT}" stroke-width="2.4"/><path d="M${ox - rr * 0.95} ${f1(oy - rr * 0.72)} L${ox + rr * 0.95} ${f1(oy - rr * 0.12)}" stroke="${TRAIT}" stroke-width="2.4" stroke-linecap="round"/>` : '';
+      return `<circle cx="${ox}" cy="${oy}" r="${rr}" fill="#ffffff" stroke="${TRAIT}" stroke-width="2.4"/>` +
+        `<circle cx="${ix}" cy="${iy}" r="${f1(rr * 0.64)}" fill="${iris}"/>` +
+        `<circle cx="${ix + rr * 0.06}" cy="${iy + rr * 0.04}" r="${f1(rr * 0.34)}" fill="${TRAIT}"/>` +
+        `<circle cx="${f1(ix - rr * 0.18)}" cy="${f1(iy - rr * 0.24)}" r="${f1(rr * 0.22)}" fill="#ffffff"/>` +
+        `<circle cx="${f1(ix + rr * 0.22)}" cy="${f1(iy + rr * 0.2)}" r="${f1(rr * 0.1)}" fill="#ffffff" opacity="0.9"/>` + paupiere;
+    };
+    const yeux = type === 9 ? oeil(x + 4, y - 4, 13.5) : oeil(x - 2, y - 5, 8.5) + oeil(x + 15, y - 7, 8.5);
+    const sourcils = temperament >= 80 && type !== 9 ? `<path d="M${x - 11} ${y - 18} L${x + 3} ${y - 14} M${x + 9} ${y - 17} L${x + 23} ${y - 22}" stroke="${TRAIT}" stroke-width="3" stroke-linecap="round"/>` : '';
+    const joue = `<ellipse cx="${x + 3}" cy="${y + 11}" rx="5.5" ry="3.2" fill="#ff7ac6" opacity="0.55"/><ellipse cx="${x + 23}" cy="${y + 6}" rx="3.5" ry="2.5" fill="#ff7ac6" opacity="0.45"/>`;
+    // Bouche selon le régime : croc pour les mangeurs de viande ou de poisson, langue pour les gourmands, sourire sinon
+    let bouche = '';
+    if (type !== 7 && type !== 3) {
+      const reg = extra.regime || '';
+      if (['carnivore', 'charognard', 'piscivore'].indexOf(reg) >= 0)
+        bouche = `<path d="M${x + 7} ${y + 10} Q${x + 13} ${y + 15} ${x + 19} ${y + 9}" fill="none" stroke="${TRAIT}" stroke-width="2.5" stroke-linecap="round"/><path d="M${x + 15} ${y + 11} l2 5 l2.5 -5.6 Z" fill="#ffffff" stroke="${TRAIT}" stroke-width="1.4" stroke-linejoin="round"/>`;
+      else if (['omnivore', 'insectivore'].indexOf(reg) >= 0)
+        bouche = `<path d="M${x + 7} ${y + 9} Q${x + 13} ${y + 19} ${x + 19} ${y + 8} Z" fill="#5a1e2e" stroke="${TRAIT}" stroke-width="2.2" stroke-linejoin="round"/><path d="M${x + 10} ${y + 13} Q${x + 13} ${y + 10} ${x + 16} ${y + 13} Q${x + 13} ${y + 16} ${x + 10} ${y + 13} Z" fill="#ff7a9a"/>`;
+      else if (reg.indexOf('ne mange pas') === 0) bouche = `<circle cx="${x + 13}" cy="${y + 11}" r="2.6" fill="none" stroke="${TRAIT}" stroke-width="2.2"/>`;
+      else bouche = `<path d="M${x + 8} ${y + 10} Q${x + 13} ${y + 15} ${x + 18} ${y + 9}" fill="none" stroke="${TRAIT}" stroke-width="2.5" stroke-linecap="round"/>`;
+    }
+    const ombreTete = extra.id ? `<g clip-path="url(#${extra.id}t)"><circle cx="${x + 9}" cy="${y + 13}" r="${r}" fill="${sombre(c, 0.35)}" opacity="0.28"/></g>` : '';
+    const clipTete = extra.id ? `<clipPath id="${extra.id}t"><circle cx="${x}" cy="${y}" r="${r}"/></clipPath>` : '';
+    return avant + clipTete + forme('circle', extra.degrade || c, `cx="${x}" cy="${y}" r="${r}"`) + ombreTete +
+      `<ellipse cx="${x - 9}" cy="${y - 13}" rx="7" ry="4" fill="#ffffff" opacity="0.35" transform="rotate(-30 ${x - 9} ${y - 13})"/>` +
+      joue + apres + yeux + sourcils + bouche;
   }
 
   // ---------- Motif (unité de la queue), dans la forme du corps ----------
@@ -209,8 +252,10 @@
     const [tx, ty] = b.tete;
     const fx = effets(dessins, b, tx, ty, c, id);
 
-    const corpsSvg = forme(b.el, c, b.svg);
-    const ventre = `<g clip-path="url(#${id})"><ellipse cx="${b.cx}" cy="${b.cy + b.ry * 0.55}" rx="${b.rx * 0.65}" ry="${b.ry * 0.45}" fill="${clair(c)}"/></g>`;
+    const corpsSvg = forme(b.el, `url(#${id}g)`, b.svg);
+    // Volume : ombre en bas à droite, ventre clair, reflet en haut à gauche
+    const ventre = `<g clip-path="url(#${id})"><ellipse cx="${f1(b.cx + b.rx * 0.3)}" cy="${f1(b.cy + b.ry * 0.85)}" rx="${f1(b.rx * 1.1)}" ry="${f1(b.ry * 0.55)}" fill="${sombre(c, 0.35)}" opacity="0.3"/>` +
+      `<ellipse cx="${b.cx}" cy="${f1(b.cy + b.ry * 0.55)}" rx="${f1(b.rx * 0.62)}" ry="${f1(b.ry * 0.42)}" fill="${clair(c, 0.45)}" opacity="0.85"/></g>`;
     const facettes = b.facettes ? `<path d="M100 62 L100 170 M54 92 L146 144 M146 92 L54 144" stroke="${clair(c, 0.5)}" stroke-width="2" opacity="0.7"/>` : '';
     const reflet = `<ellipse cx="${b.cx - b.rx * 0.35}" cy="${b.cy - b.ry * 0.45}" rx="${Math.min(14, b.rx * 0.25)}" ry="${Math.min(8, b.ry * 0.18)}" fill="#ffffff" opacity="0.45" transform="rotate(-25 ${b.cx - b.rx * 0.35} ${b.cy - b.ry * 0.45})"/>`;
 
@@ -231,15 +276,21 @@
       (g[3] === 0 ? '' : pattes(d(g[3]), b, c)) +
       (double('tete') ? `<g transform="translate(${f1(tx - 30)} ${f1(ty + 4)}) scale(0.78) translate(${-tx} ${-ty})">${tete(d(g[1]), tx, ty, sombre(c, 0.08), g[9], f.traits, pupilles)}</g>` : '') +
       corpsSvg + ventre + (g[2] === 0 ? '' : motif(u(g[2]), b, c, id)) + facettes + reflet +
+      medaillon(f.element, f1(b.cx - b.rx * 0.42), f1(b.cy - b.ry * 0.05)) +
       (double('corps') ? forme('ellipse', c, `cx="${b.cx - b.rx * 0.25}" cy="${b.cy - b.ry * 0.85}" rx="${f1(b.rx * 0.38)}" ry="${f1(b.ry * 0.32)}"`) : '') +
       (typeAiles === 3 ? elytres(b, c) : '') +
-      tete(d(g[1]), tx, ty, c, g[9], f.traits, pupilles) +
+      `<g transform="translate(${tx} ${ty}) scale(1.1) translate(${-tx} ${-ty})">` + tete(d(g[1]), tx, ty, c, g[9], f.traits, pupilles, { id, element: f.element, regime: f.regime, degrade: `url(#${id}g)`, fond: c }) + '</g>' +
       fx.devant + eclairs;
 
-    const ombre = `<ellipse cx="100" cy="${SOL + 2}" rx="${volant ? 34 : 52}" ry="${volant ? 6 : 9}" fill="${AURA[f.element]}" opacity="${volant ? 0.3 : 0.45}"/>`;
+    // Ombre douce au sol, cerclée de la couleur de l'élément
+    const ombre = `<ellipse cx="100" cy="${SOL + 2}" rx="${volant ? 40 : 60}" ry="${volant ? 8 : 12}" fill="url(#${id}s)"/>` +
+      `<ellipse cx="100" cy="${SOL + 2}" rx="${volant ? 30 : 46}" ry="${volant ? 5 : 8}" fill="none" stroke="${AURA[f.element]}" stroke-width="2" opacity="0.55"/>`;
     const taille = options.taille ? ` width="${options.taille}" height="${options.taille}"` : '';
     return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 200"${taille} role="img" aria-label="${f.espece.nom}">` +
-      `<defs><clipPath id="${id}"><${b.el} ${b.svg}/></clipPath><radialGradient id="${id}h"><stop offset="0.45" stop-color="#ffe66b" stop-opacity="0.55"/><stop offset="1" stop-color="#ffe66b" stop-opacity="0"/></radialGradient></defs>` + ombre +
+      `<defs><clipPath id="${id}"><${b.el} ${b.svg}/></clipPath>` +
+      `<radialGradient id="${id}g" cx="0.35" cy="0.3" r="0.85"><stop offset="0" stop-color="${clair(c, 0.4)}"/><stop offset="0.55" stop-color="${c}"/><stop offset="1" stop-color="${sombre(c, 0.2)}"/></radialGradient>` +
+      `<radialGradient id="${id}s"><stop offset="0" stop-color="#000000" stop-opacity="0.45"/><stop offset="1" stop-color="#000000" stop-opacity="0"/></radialGradient>` +
+      `<radialGradient id="${id}h"><stop offset="0.45" stop-color="#ffe66b" stop-opacity="0.55"/><stop offset="1" stop-color="#ffe66b" stop-opacity="0"/></radialGradient></defs>` + ombre +
       `<g transform="translate(100 ${SOL}) scale(${echelle}) translate(-100 ${-SOL + decalage})">${creature}</g></svg>`;
   }
 

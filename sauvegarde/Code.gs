@@ -1,14 +1,17 @@
 /**
- * Hybridex : sauvegarde commune (téléphone + ordinateur), une partie séparée par joueur.
+ * Hybridex : sauvegarde commune (téléphone + ordinateur), une partie séparée par joueur,
+ * plus ce que les joueurs partagent : vitrines (pour les ombres et les échanges), échanges, prêts, noms d'espèces.
  * À coller dans un projet Google Apps Script, puis déployer en « Application Web » (voir le README).
  *
  * Joueurs : une propriété du script par joueur, CLE_MATHIEU, CLE_PRIAM, CLE_MARION (une clé secrète chacun).
- * Fichiers : dossier « Hybridex » du Drive, un fichier hybridex-<joueur>.json par joueur.
+ * Fichiers : dossier « Hybridex » du Drive : hybridex-<joueur>.json (une partie par joueur),
+ *            hybridex-echanges.json (échanges et prêts), hybridex-noms.json (noms donnés aux espèces).
  * Copies de secours : dossier « Hybridex secours », une copie par jour et par joueur, 7 jours gardés.
  */
-const VERSION_SCRIPT = 1;
+const VERSION_SCRIPT = 2;
 const JOUEURS = ['mathieu', 'priam', 'marion'];
 const COPIES_GARDEES = 7;
+const DUREE_ECHANGES = 30 * 24 * 3600 * 1000; // on oublie les échanges terminés au bout de 30 jours
 
 function doGet(e) {
   // Vérification sans clé : <adresse>/exec?version=1 affiche la version et les joueurs configurés
@@ -16,6 +19,9 @@ function doGet(e) {
   const joueur = nettoyer(e.parameter.joueur);
   if (!joueur) return reponse({ ok: false, erreur: 'joueur', version: VERSION_SCRIPT });
   if (!cleValide(joueur, e.parameter.cle)) return reponse({ ok: false, erreur: 'cle', version: VERSION_SCRIPT });
+  if (e.parameter.autres) return reponse({ ok: true, version: VERSION_SCRIPT, autres: vitrines(joueur) });
+  if (e.parameter.echanges) return reponse({ ok: true, version: VERSION_SCRIPT, echanges: lireEchanges().filter(function (x) { return x.de === joueur || x.a === joueur; }) });
+  if (e.parameter.noms) return reponse({ ok: true, version: VERSION_SCRIPT, noms: lireJson('hybridex-noms.json', {}) });
   return reponse({ ok: true, version: VERSION_SCRIPT, donnees: lire(joueur) });
 }
 
@@ -25,19 +31,101 @@ function doPost(e) {
   const joueur = nettoyer(corps.joueur);
   if (!joueur) return reponse({ ok: false, erreur: 'joueur' });
   if (!cleValide(joueur, corps.cle)) return reponse({ ok: false, erreur: 'cle' });
-  const recu = corps.profil;
-  if (!recu || typeof recu.maj !== 'number' || recu.joueur !== joueur) return reponse({ ok: false, erreur: 'profil' });
-  // Verrou : deux envois simultanés (téléphone et ordinateur) ne s'écrasent pas
   const verrou = LockService.getScriptLock(); verrou.waitLock(20000);
   try {
-    const actuel = lire(joueur);
-    // On garde toujours la version la plus récente (champ maj, en millisecondes)
-    if (actuel && actuel.maj && recu.maj < actuel.maj) return reponse({ ok: true, ecrit: false, donnees: actuel });
-    try { copieDuJour(joueur, actuel); } catch (err) { console.log('copie de secours impossible : ' + err); }
-    ecrire(joueur, recu);
-    return reponse({ ok: true, ecrit: true, donnees: recu });
+    if (corps.echange) return reponse(echange(joueur, corps.echange));
+    if (corps.pret) return reponse(preter(joueur, corps.pret));
+    if (corps.pretRecu) return reponse(pretRecu(joueur, corps.pretRecu));
+    if (corps.nommer) return reponse(nommer(joueur, corps.nommer));
+    return reponse(sauver(joueur, corps.profil));
   } finally { verrou.releaseLock(); }
 }
+
+// ---------- Parties ----------
+function sauver(joueur, recu) {
+  if (!recu || typeof recu.maj !== 'number' || recu.joueur !== joueur) return { ok: false, erreur: 'profil' };
+  const actuel = lire(joueur);
+  // On garde toujours la version la plus récente (champ maj, en millisecondes)
+  if (actuel && actuel.maj && recu.maj < actuel.maj) return { ok: true, ecrit: false, donnees: actuel };
+  try { copieDuJour(joueur, actuel); } catch (err) { console.log('copie de secours impossible : ' + err); }
+  ecrire(joueur, recu);
+  return { ok: true, ecrit: true, donnees: recu };
+}
+
+// Ce que les autres joueurs voient : pseudo, équipe de défense (leur « ombre ») et créatures (pour proposer un échange)
+function vitrines(joueur) {
+  return JOUEURS.filter(function (j) { return j !== joueur; }).map(function (j) {
+    const p = lire(j); if (!p) return null;
+    const parId = {}; (p.creatures || []).forEach(function (c) { parId[c.id] = c; });
+    const ids = (p.defense && p.defense.length ? p.defense : p.equipe) || [];
+    return {
+      joueur: j, pseudo: p.pseudo || j,
+      defense: ids.map(function (id) { return parId[id]; }).filter(function (c) { return c; }).map(function (c) { return { code: c.code, surnom: c.surnom || '' }; }),
+      creatures: (p.creatures || []).slice(-60).map(function (c) { return { id: c.id, code: c.code, surnom: c.surnom || '' }; })
+    };
+  }).filter(function (x) { return x; });
+}
+
+// ---------- Échanges 1 contre 1 ----------
+// proposer : { action, a, donne: {id, code, surnom}, demande: {id, code, surnom} }
+// repondre : { action, id, accepte } (par celui qui reçoit) ; annuler : { action, id } (par celui qui propose)
+function echange(joueur, m) {
+  const liste = lireEchanges(), maintenant = Date.now();
+  if (m.action === 'proposer') {
+    const a = nettoyer(m.a);
+    if (!a || a === joueur || !m.donne || !m.demande) return { ok: false, erreur: 'echange' };
+    const enCours = liste.some(function (x) { return x.type === 'echange' && x.etat === 'attente' && ((x.de === joueur && x.donne.id === m.donne.id) || (x.a === joueur && x.demande.id === m.donne.id)); });
+    if (enCours) return { ok: false, erreur: 'deja' };
+    const x = { id: Utilities.getUuid(), type: 'echange', de: joueur, a: a, donne: m.donne, demande: m.demande, etat: 'attente', date: maintenant };
+    liste.push(x); ecrireEchanges(liste);
+    return { ok: true, echange: x };
+  }
+  const x = liste.filter(function (y) { return y.id === m.id; })[0];
+  if (!x || x.etat !== 'attente') return { ok: false, erreur: 'introuvable' };
+  if (m.action === 'annuler' && x.de === joueur) x.etat = 'annule';
+  else if (m.action === 'repondre' && x.a === joueur) {
+    if (!m.accepte) x.etat = 'refuse';
+    else {
+      // Les deux créatures doivent encore exister chez leur propriétaire
+      const chez = function (j, id) { const p = lire(j); return !!p && (p.creatures || []).some(function (c) { return c.id === id; }); };
+      x.etat = chez(x.de, x.donne.id) && chez(x.a, x.demande.id) ? 'accepte' : 'impossible';
+    }
+  } else return { ok: false, erreur: 'interdit' };
+  x.fin = maintenant;
+  ecrireEchanges(liste);
+  return { ok: true, echange: x };
+}
+
+// ---------- Prêts pour reproduction : { a, code, surnom } ----------
+function preter(joueur, m) {
+  const a = nettoyer(m.a);
+  if (!a || a === joueur || !/^\d{28}$/.test(String(m.code))) return { ok: false, erreur: 'pret' };
+  const liste = lireEchanges();
+  const x = { id: Utilities.getUuid(), type: 'pret', de: joueur, a: a, code: String(m.code), surnom: String(m.surnom || '').slice(0, 20), etat: 'attente', date: Date.now() };
+  liste.push(x); ecrireEchanges(liste);
+  return { ok: true, pret: x };
+}
+function pretRecu(joueur, ids) {
+  const liste = lireEchanges();
+  liste.forEach(function (x) { if (x.type === 'pret' && x.a === joueur && ids.indexOf(x.id) >= 0) { x.etat = 'recu'; x.fin = Date.now(); } });
+  ecrireEchanges(liste);
+  return { ok: true };
+}
+
+// ---------- Noms d'espèces : le premier qui crée une espèce lui donne son nom ----------
+function nommer(joueur, m) {
+  const noms = lireJson('hybridex-noms.json', {});
+  const cle = String(m.cle || ''), nom = String(m.nom || '').trim().slice(0, 24);
+  if (!/^\d-\d-(feu|eau|plante|neutre)$/.test(cle) || !nom) return { ok: false, erreur: 'nom' };
+  if (!noms[cle]) { noms[cle] = { nom: nom, par: joueur, date: Date.now() }; ecrireJson('hybridex-noms.json', noms); }
+  return { ok: true, noms: noms };
+}
+
+function lireEchanges() {
+  const limite = Date.now() - DUREE_ECHANGES;
+  return lireJson('hybridex-echanges.json', []).filter(function (x) { return x.etat === 'attente' || (x.fin || x.date) > limite; });
+}
+function ecrireEchanges(liste) { ecrireJson('hybridex-echanges.json', liste); }
 
 // ---------- Joueurs et clés ----------
 function nettoyer(joueur) {
@@ -58,16 +146,17 @@ function dossier(nom) {
   const l = DriveApp.getFoldersByName(nom);
   return l.hasNext() ? l.next() : DriveApp.createFolder(nom);
 }
-function fichier(joueur) {
-  const d = dossier('Hybridex'), nom = 'hybridex-' + joueur + '.json';
-  const l = d.getFilesByName(nom);
-  return l.hasNext() ? l.next() : d.createFile(nom, '{}', 'application/json');
+function fichierNomme(nom, vide) {
+  const d = dossier('Hybridex'), l = d.getFilesByName(nom);
+  return l.hasNext() ? l.next() : d.createFile(nom, vide, 'application/json');
 }
-function lire(joueur) {
-  try { const p = JSON.parse(fichier(joueur).getBlob().getDataAsString()); return p && p.maj ? p : null; }
-  catch (err) { return null; }
+function lireJson(nom, defaut) {
+  try { const v = JSON.parse(fichierNomme(nom, JSON.stringify(defaut)).getBlob().getDataAsString()); return v === null ? defaut : v; }
+  catch (err) { return defaut; }
 }
-function ecrire(joueur, profil) { fichier(joueur).setContent(JSON.stringify(profil)); }
+function ecrireJson(nom, valeur) { fichierNomme(nom, '{}').setContent(JSON.stringify(valeur)); }
+function lire(joueur) { const p = lireJson('hybridex-' + joueur + '.json', {}); return p && p.maj ? p : null; }
+function ecrire(joueur, profil) { ecrireJson('hybridex-' + joueur + '.json', profil); }
 
 // Avant la première écriture du jour, on garde la partie telle qu'elle était la veille
 function copieDuJour(joueur, actuel) {

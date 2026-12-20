@@ -135,6 +135,7 @@ main.plein { padding: 0 0 calc(70px + env(safe-area-inset-bottom)); max-width: n
 .bestiole.a { outline-color: var(--adn); } .bestiole.b { outline-color: var(--rose); }
 .bestiole .lettre { position: absolute; top: 6px; left: 6px; width: 22px; height: 22px; border-radius: 50%; font-size: 12px; font-weight: 900; display: none; place-items: center; color: #12162b; }
 .bestiole.a .lettre { display: grid; background: var(--adn); } .bestiole.b .lettre { display: grid; background: var(--rose); }
+.bestiole.pret { background: #1b3350; }
 .bestiole .nouveau { position: absolute; top: 6px; right: 6px; width: 9px; height: 9px; border-radius: 50%; background: var(--or); }
 
 .duel { display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; gap: 4px; text-align: center; }
@@ -203,7 +204,87 @@ details.pliable .carte { background: var(--carte2); }
 .leaflet-container { font: inherit; }
 .etoiles { color: var(--or); letter-spacing: 2px; }
 
+/* Bestiaire */
+.ligne-progres { display: flex; justify-content: space-between; font-weight: 800; font-size: 14px; }
+.piste-progres { height: 10px; border-radius: 5px; background: var(--carte2); overflow: hidden; margin: 8px 0 2px; }
+.piste-progres .rempli { height: 100%; background: var(--adn); transform-origin: left; }
+.filtres { display: flex; gap: 6px; overflow-x: auto; margin: 0 -16px 10px; padding: 0 16px 4px; }
+.filtres button { flex-shrink: 0; min-height: 36px; padding: 0 12px; border-radius: 999px; background: var(--carte); font-size: 13px; font-weight: 800; color: var(--doux); }
+.filtres button.actif { background: var(--adn); color: #12162b; }
+.grille-bestiaire { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; margin-bottom: 8px; }
+.case-espece { background: var(--carte); border-radius: 14px; padding: 4px 2px 6px; text-align: center; font-size: 10.5px; font-weight: 800; min-width: 0; }
+.case-espece svg { width: 100%; height: auto; display: block; }
+.case-espece .n { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; padding: 0 2px; }
+.case-espece.inconnue svg { filter: brightness(0) invert(0.25); opacity: 0.55; }
+.case-espece.inconnue .n { color: var(--doux); }
+.arbre-zone { overflow: auto; margin: 0 -16px; padding: 0 16px; }
+.arbre-zone svg { display: block; }
+
+/* Combats */
+.trio { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+.trio button { background: var(--carte2); border-radius: 14px; padding: 4px; min-height: 96px; font-size: 11px; font-weight: 800; color: var(--doux); display: flex; flex-direction: column; align-items: center; justify-content: center; min-width: 0; }
+.trio button svg { width: 100%; height: auto; }
+.trio button .n { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 100%; color: var(--texte); }
+.adverses { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+.adverses svg { width: 100%; height: auto; }
+.ombre { display: flex; align-items: center; gap: 10px; padding: 10px 0; border-top: 1px solid var(--trait); }
+.ombre:first-of-type { border-top: 0; }
+.ombre .mini { display: flex; flex: 1; min-width: 0; }
+.ombre .mini svg { width: 52px; height: 52px; flex-shrink: 0; }
+.arene { display: grid; gap: 10px; }
+.camp { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; }
+.combattant { position: relative; background: var(--carte); border-radius: 14px; padding: 4px 4px 8px; text-align: center; font-size: 11px; font-weight: 800; outline: 2.5px solid transparent; transition: transform 160ms var(--ease-out), opacity 200ms ease; min-width: 0; }
+.combattant svg { width: 100%; height: auto; display: block; }
+.combattant .n { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.combattant .pv { height: 7px; border-radius: 4px; background: var(--carte2); overflow: hidden; margin: 4px 4px 0; }
+.combattant .pv div { height: 100%; background: var(--adn); transform-origin: left; transition: transform 300ms var(--ease-out); }
+.combattant.actif-tour { outline-color: var(--or); }
+.combattant.ciblable { outline-color: var(--rose); }
+.combattant.ko { opacity: 0.3; }
+.combattant.touche { transform: translateX(4px); }
+.journal-combat { min-height: 44px; text-align: center; font-size: 14px; font-weight: 700; padding: 6px 4px; }
+.vs { text-align: center; font-weight: 900; color: var(--doux); font-size: 13px; letter-spacing: 0.1em; }
+
+/* Carnet : saison, objectifs, échanges */
+.saison { margin: -6px 0 14px; font-size: 13px; font-weight: 800; color: var(--or); }
+.objectif { display: flex; align-items: center; gap: 12px; padding: 10px 0; border-top: 1px solid var(--trait); }
+.objectif:first-of-type { border-top: 0; }
+.objectif .corps-obj { flex: 1; min-width: 0; }
+.objectif .t { font-weight: 800; font-size: 14px; } .objectif .s { font-size: 12.5px; color: var(--doux); }
+.objectif .piste { height: 6px; border-radius: 3px; background: var(--carte2); overflow: hidden; margin-top: 5px; }
+.objectif .rempli { height: 100%; background: var(--adn); transform-origin: left; }
+.objectif.contrat .t { color: var(--or); }
+.objectif .fait { font-size: 12.5px; font-weight: 800; color: var(--adn); flex-shrink: 0; }
+.offre { padding: 10px 0; border-top: 1px solid var(--trait); }
+.offre:first-of-type { border-top: 0; }
+.offre .duo-mini { display: flex; align-items: center; gap: 6px; }
+.offre .duo-mini svg { width: 56px; height: 56px; }
+.offre .actions { display: flex; gap: 8px; margin-top: 6px; }
+.offre .actions button { flex: 1; min-height: 44px; border-radius: 12px; font-weight: 800; background: var(--carte2); }
+.offre .actions button.oui { background: var(--adn); color: #12162b; }
+.choix-grille { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+.choix-grille button { background: var(--carte); border-radius: 14px; padding: 4px; font-size: 11px; font-weight: 800; min-width: 0; outline: 2.5px solid transparent; }
+.choix-grille button svg { width: 100%; height: auto; display: block; }
+.choix-grille button .n { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.choix-grille button.choisi { outline-color: var(--adn); }
+.choix-grille button.pret { outline-color: var(--cyan); }
+
+/* Carte : canapé et capture */
+.canape { position: absolute; right: 12px; bottom: 34px; z-index: 500; min-height: 48px; padding: 0 16px; border-radius: 999px; background: var(--or); color: #12162b; font-weight: 900; box-shadow: 0 4px 12px rgba(0,0,0,0.3); }
+.biomes-choix { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+.biomes-choix button { min-height: 56px; border-radius: 14px; background: var(--carte); font-weight: 800; border-left: 6px solid var(--trait); text-align: left; padding: 0 14px; }
+.jeu-capture { position: relative; width: 260px; height: 260px; margin: 10px auto 6px; touch-action: manipulation; }
+.jeu-capture svg.creature { position: absolute; inset: 40px; width: 180px; height: 180px; }
+.jeu-capture .cible, .jeu-capture .anneau { position: absolute; left: 50%; top: 50%; width: 120px; height: 120px; margin: -60px 0 0 -60px; border-radius: 50%; pointer-events: none; }
+.jeu-capture .cible { border: 6px solid rgba(182, 242, 60, 0.85); }
+.jeu-capture .anneau { border: 4px solid var(--rose); will-change: transform; }
+.essais { text-align: center; font-weight: 800; font-size: 14px; color: var(--doux); }
+.verdict { text-align: center; font-weight: 900; font-size: 18px; min-height: 28px; }
+.verdict.ok { color: var(--adn); } .verdict.ko { color: var(--rose); }
+.marqueur.loin { opacity: 0.85; }
+
 @media (prefers-reduced-motion: reduce) {
+  .combattant, .combattant .pv div { transition: none; }
   #modale .feuille { transition: opacity 200ms; transform: none; }
   .barre .rempli { transition: none; }
   .ecran.actif { animation: none; }
@@ -228,7 +309,8 @@ details.pliable .carte { background: var(--carte2); }
     <div class="zone-carte">
       <div id="carte"></div>
       <div class="bandeau"><span class="pastille" id="biome-ici">Recherche de ta position…</span><span class="pastille" id="nb-ici" hidden></span></div>
-      <div class="avis-carte" id="avis-carte"><div><p class="info" id="avis-texte"></p><button class="bouton" id="avis-bouton" hidden>Réessayer</button></div></div>
+      <button class="canape" id="bouton-canape">Mode canapé</button>
+      <div class="avis-carte" id="avis-carte"><div><p class="info" id="avis-texte"></p><button class="bouton" id="avis-bouton" hidden>Réessayer</button><button class="bouton second" id="avis-canape">Jouer en mode canapé</button></div></div>
     </div>
   </section>
 
@@ -273,25 +355,59 @@ details.pliable .carte { background: var(--carte2); }
   </section>
 
   <section class="ecran" id="ecran-bestiaire">
-    <div class="carte bientot">
-      <div class="bulle"><svg viewBox="0 0 24 24" fill="none" stroke="var(--or)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 19.5V5a2 2 0 0 1 2-2h12v18H6a2 2 0 0 1-2-1.5z"/><path d="M4 19.5A2 2 0 0 1 6 17.5h12"/></svg></div>
-      <h2>Le bestiaire</h2>
-      <p class="info">Les 40 espèces fondatrices, tes hybrides et l'arbre de lignée de tes créations.</p>
-      <span class="badge">Arrive avec le ticket #9</span>
+    <h1 class="titre">Bestiaire</h1>
+    <div class="carte">
+      <div class="ligne-progres"><span id="nb-fondatrices"></span><span id="nb-hybrides"></span></div>
+      <div class="piste-progres"><div class="rempli" id="progres-bestiaire"></div></div>
+      <button class="bouton" id="voir-arbre">Voir l'arbre de lignée</button>
     </div>
+    <h2 class="sous-titre">Espèces fondatrices</h2>
+    <div class="filtres" id="filtres-biome"></div>
+    <div class="grille-bestiaire" id="grille-fondatrices"></div>
+    <h2 class="sous-titre">Espèces nouvelles</h2>
+    <p class="info" id="aide-hybrides"></p>
+    <div class="grille-bestiaire" id="grille-hybrides"></div>
   </section>
 
   <section class="ecran" id="ecran-combat">
-    <div class="carte bientot">
-      <div class="bulle"><svg viewBox="0 0 24 24" fill="none" stroke="var(--rose)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14.5 17.5 3 6V3h3l11.5 11.5M13 19l6-6M16 16l4 4M19 21l2-2"/></svg></div>
-      <h2>Les combats</h2>
-      <p class="info">Des combats au tour par tour, contre l'ordi puis contre l'ombre des autres joueurs.</p>
-      <span class="badge">Arrive avec le ticket #10</span>
+    <h1 class="titre">Combats</h1>
+    <div class="carte">
+      <p class="etiquette">Ton équipe</p>
+      <div class="trio" id="trio-equipe"></div>
+      <p class="info">Touche une case pour choisir une créature.</p>
     </div>
+    <div class="carte">
+      <p class="etiquette">Combat du jour</p>
+      <div class="adverses" id="adverses-jour"></div>
+      <p class="info" id="info-jour"></p>
+      <button class="bouton" id="combat-jour">Combattre</button>
+    </div>
+    <div class="carte">
+      <p class="etiquette">Ombres des autres joueurs</p>
+      <div id="ombres"></div>
+    </div>
+    <div class="carte">
+      <p class="etiquette">Ton équipe de défense</p>
+      <p class="info">C'est ton ombre : les autres joueurs l'affrontent, jouée par l'ordi.</p>
+      <div class="trio" id="trio-defense"></div>
+    </div>
+    <p class="info" id="bilan-combats" style="text-align:center"></p>
   </section>
 
   <section class="ecran" id="ecran-carnet">
     <h1 class="titre">Carnet du généticien</h1>
+    <p class="saison" id="saison"></p>
+
+    <div class="carte">
+      <p class="etiquette">Objectifs de la semaine</p>
+      <div id="objectifs"></div>
+      <p class="info" id="reserve"></p>
+    </div>
+
+    <div class="carte">
+      <p class="etiquette">Échanges et prêts</p>
+      <div id="echanges"></div>
+    </div>
 
     <div class="carte">
       <p class="etiquette">Ton nom de généticien</p>
@@ -370,14 +486,16 @@ details.pliable .carte { background: var(--carte2); }
   </defs>
 </svg>
 
-<script src="core.js?v=0.3.0"></script>
-<script src="contenu.js?v=0.3.0"></script>
-<script src="genetique.js?v=0.3.0"></script>
-<script src="croisement.js?v=0.3.0"></script>
-<script src="dessin.js?v=0.3.0"></script>
-<script src="partie.js?v=0.3.0"></script>
-<script src="carte.js?v=0.3.0"></script>
-<script src="sync.js?v=0.3.0"></script>
-<script src="app.js?v=0.3.0"></script>
+<script src="core.js?v=1.0.0"></script>
+<script src="contenu.js?v=1.0.0"></script>
+<script src="genetique.js?v=1.0.0"></script>
+<script src="croisement.js?v=1.0.0"></script>
+<script src="dessin.js?v=1.0.0"></script>
+<script src="partie.js?v=1.0.0"></script>
+<script src="carte.js?v=1.0.0"></script>
+<script src="combat.js?v=1.0.0"></script>
+<script src="objectifs.js?v=1.0.0"></script>
+<script src="sync.js?v=1.0.0"></script>
+<script src="app.js?v=1.0.0"></script>
 </body>
 </html>

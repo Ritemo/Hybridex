@@ -100,4 +100,127 @@ test('une partie ancienne (ticket #1) est complétée sans perdre son œuf', () 
   assert.ok(G.lire(p.creatures[1].code));
 });
 
+const C = require('../contenu.js');
+const O = require('../objectifs.js');
+const JOUR = '2026-12-21', T1 = Date.parse('2026-12-21T10:00:00Z');
+const sauvage = (nom, id) => ({ id: id || 'x', biome: C.FONDATRICES.find(f => f.nom === nom).biome, code: C.FONDATRICES.find(f => f.nom === nom).code });
+
+test('capture : la créature rejoint la collection et peut aller au labo', () => {
+  let p = P.completer(H.nouveauProfil('priam', T0));
+  const r = P.capturer(p, sauvage('Lapinard', 'a1'), JOUR, T1);
+  assert.ok(!r.erreur); p = r.profil;
+  assert.strictEqual(p.creatures.length, 4);
+  assert.strictEqual(r.creature.origine, 'capture');
+  assert.ok(!P.lancer(p, r.creature.id, 'c2', T1, X.graine('l')).erreur);
+  assert.ok(P.capturer(p, sauvage('Lapinard', 'a1'), JOUR, T1).erreur, 'pas deux fois la même');
+  assert.strictEqual(p.semaine.captures, 1);
+  assert.deepStrictEqual(p.semaine.biomes, ['champ']);
+});
+
+test('capture ratée : la créature s\'enfuit pour la journée seulement', () => {
+  let p = P.rater(P.completer(H.nouveauProfil('priam', T0)), sauvage('Rataupe', 'b1'), JOUR);
+  assert.ok(P.dejaVue(p, 'b1', JOUR));
+  assert.ok(!P.dejaVue(p, 'b1', '2026-12-22'));
+});
+
+test('mode canapé : 3 à 5 rencontres par jour, toujours le même nombre', () => {
+  const p = P.completer(H.nouveauProfil('marion', T0));
+  for (let d = 1; d <= 28; d++) {
+    const jour = '2027-02-' + String(d).padStart(2, '0');
+    const r = P.rencontresDuJour(p, jour);
+    assert.ok(r.total >= 3 && r.total <= 5);
+    assert.deepStrictEqual(r, P.rencontresDuJour(p, jour));
+  }
+  let q = p; const total = P.rencontresDuJour(q, JOUR).total;
+  for (let k = 0; k < total; k++) {
+    const a = P.rencontre(q, 'foret', JOUR);
+    assert.strictEqual(C.FONDATRICES.find(f => f.nom === a.espece).biome, 'foret');
+    q = P.consommer(q, JOUR);
+  }
+  assert.strictEqual(P.rencontresDuJour(q, JOUR).restantes, 0);
+});
+
+test('appât : rencontre peu commune ou rare', () => {
+  let p = P.completer(H.nouveauProfil('marion', T0)); p.appats = 2;
+  const a = P.rencontre(p, 'eau', JOUR, true);
+  assert.ok(a.rarete >= 2);
+  p = P.consommer(p, JOUR, true);
+  assert.strictEqual(p.appats, 1);
+});
+
+test('équipe de combat : 3 créatures au plus, sans doublon', () => {
+  const p = P.choisirEquipe(P.completer(H.nouveauProfil('priam', T0)), 'equipe', ['c1', 'c1', 'c2', 'c3', 'c9']);
+  assert.deepStrictEqual(p.equipe, ['c1', 'c2', 'c3']);
+});
+
+test('combat : la première victoire du jour rapporte un appât', () => {
+  let p = P.completer(H.nouveauProfil('priam', T0));
+  let r = P.resultatCombat(p, true, JOUR, T1, true); p = r.profil;
+  assert.strictEqual(r.recompense, 'appat'); assert.strictEqual(p.appats, 1);
+  r = P.resultatCombat(p, true, JOUR, T1, true);
+  assert.strictEqual(r.recompense, null);
+  assert.strictEqual(r.profil.semaine.victoires, 2);
+});
+
+test('échange : appliqué une seule fois de chaque côté', () => {
+  const a = P.completer(H.nouveauProfil('priam', T0)), b = P.completer(H.nouveauProfil('marion', T0));
+  const ech = { id: 'e1', de: 'priam', a: 'marion', donne: { id: 'c2', code: a.creatures[1].code }, demande: { id: 'c3', code: b.creatures[2].code } };
+  let ra = P.appliquerEchange(a, ech, 'priam', T1), rb = P.appliquerEchange(b, ech, 'marion', T1);
+  assert.ok(ra.applique && rb.applique);
+  assert.ok(!ra.profil.creatures.some(c => c.id === 'c2'));
+  assert.ok(ra.profil.creatures.some(c => c.code === b.creatures[2].code));
+  assert.ok(rb.profil.creatures.some(c => c.code === a.creatures[1].code));
+  assert.strictEqual(P.appliquerEchange(ra.profil, ech, 'priam', T1).applique, false);
+  assert.strictEqual(ra.profil.creatures.length, 3);
+});
+
+test('prêt : le génome sert une fois de parent puis disparaît', () => {
+  let p = P.recevoirPret(P.completer(H.nouveauProfil('priam', T0)), { id: 'p1', code: C.FONDATRICES[5].code, de: 'marion' });
+  p = P.recevoirPret(p, { id: 'p1', code: C.FONDATRICES[5].code, de: 'marion' });
+  assert.strictEqual(p.prets.length, 1);
+  const r = P.lancer(p, 'pret:p1', 'c2', T1, X.graine('pr'));
+  assert.ok(!r.erreur);
+  assert.strictEqual(r.profil.prets.length, 0);
+  assert.strictEqual(r.profil.incubateurs[0].pretDe, 'marion');
+  assert.strictEqual(r.profil.creatures.length, 3); // la créature prêtée n'est pas donnée
+});
+
+test('objectifs : récompense une seule fois, seulement quand c\'est fait', () => {
+  let p = P.completer(H.nouveauProfil('priam', T0));
+  const sem = P.objectifsDeLaSemaine(p, T1);
+  assert.strictEqual(sem.tous.length, 4);
+  const o = sem.tous[0];
+  assert.ok(P.reclamer(p, o.id, T1).erreur);
+  // on remplit la semaine à la main
+  p.semaine = { cle: sem.cle, captures: 99, biomes: ['parc', 'foret', 'eau', 'ville'], eclosions: 99, victoires: 99, especes: ['a', 'b', 'c', 'd'], synergies: 3, meilleur: { force: 99, vitalite: 99, vitesse: 99 }, volants: ['Feu', 'Eau', 'Plante'] };
+  sem.tous.forEach(x => assert.ok(P.objectifsDeLaSemaine(p, T1).tous.find(y => y.id === x.id).progres.fait, x.texte));
+  const r = P.reclamer(p, 'contrat', T1);
+  assert.strictEqual(r.recompense, 'incubateur');
+  assert.ok(P.reclamer(r.profil, 'contrat', T1).erreur);
+  assert.strictEqual(P.nbIncubateurs(r.profil, T1 + 3600e3), 4);
+  assert.strictEqual(P.nbIncubateurs(r.profil, T1 + 25 * 3600e3), 3);
+});
+
+test('4e incubateur : utilisable pendant le bonus', () => {
+  let p = P.completer(H.nouveauProfil('priam', T0)); p.incubateurBonus = T1 + 3600e3;
+  for (let k = 0; k < 4; k++) { const r = P.lancer(p, 'c1', 'c2', T1, X.graine('q' + k)); assert.ok(!r.erreur, 'œuf ' + k); p = r.profil; }
+  assert.ok(P.lancer(p, 'c1', 'c2', T1, X.graine('q5')).erreur);
+  const e = P.eclore(p, 3, T1 + 5 * 3600e3);
+  assert.ok(!e.erreur);
+  assert.strictEqual(e.profil.incubateurs.length, 3); // bonus fini : le 4e disparaît une fois vidé
+});
+
+test('indices : les objectifs en ajoutent', () => {
+  let p = P.completer(H.nouveauProfil('priam', T0)); p.indicesBonus = 2;
+  assert.strictEqual(P.indices(p).length, 3);
+});
+
+test('une créature obtenue cette semaine compte pour les espèces et les records', () => {
+  let p = P.completer(H.nouveauProfil('priam', T0));
+  const r = P.capturer(p, { id: 'z', biome: 'foret', code: C.FONDATRICES.find(f => f.nom === 'Cerfeuille').code }, JOUR, T1);
+  assert.ok(r.nouvelleEspece);
+  assert.strictEqual(r.profil.semaine.especes.length, 1);
+  assert.ok(r.profil.semaine.meilleur.vitesse >= 80);
+});
+
 console.log(n + ' tests réussis');

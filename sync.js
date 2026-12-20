@@ -48,8 +48,28 @@
     } catch (e) { return 'reseau'; }
   }
 
+  // Services partagés (script version 2) : vitrines des autres joueurs, échanges, prêts, noms d'espèces.
+  // Renvoient null si l'appareil n'est pas relié, si le réseau manque ou si le script est trop ancien.
+  async function lire(param, champ) {
+    const c = lireConf(); if (!c) return null;
+    try {
+      const r = await fetch(adresse(c) + '&' + param + '=1', { cache: 'no-store' });
+      const j = await r.json();
+      return j.ok && j[champ] !== undefined ? j[champ] : null;
+    } catch (e) { return null; }
+  }
+  async function poster(corps) {
+    const c = lireConf(); if (!c) return null;
+    try {
+      const r = await fetch(c.url, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify(Object.assign({ joueur: c.joueur, cle: c.cle }, corps)) });
+      return await r.json();
+    } catch (e) { return null; }
+  }
+  const relie = joueur => { const c = lireConf(); return !!c && c.joueur === joueur; };
+
   racine.Sync = {
-    conf: lireConf, configurer: ecrireConf, telecharger, envoyer, tester,
+    conf: lireConf, configurer: ecrireConf, telecharger, envoyer, tester, relie,
+    autres: () => lire('autres', 'autres'), echanges: () => lire('echanges', 'echanges'), noms: () => lire('noms', 'noms'), poster,
     etat: () => etat, surChangement: f => { surEtat = f; }
   };
 })(typeof self !== 'undefined' ? self : this);

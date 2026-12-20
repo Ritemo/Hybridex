@@ -1,5 +1,6 @@
-/* Hybridex : règles de la partie (tickets #5 et #6), sans écran.
-   Créatures de départ, incubateurs, éclosion, carnet des synergies et indices.
+/* Hybridex : règles de la partie, sans écran.
+   Créatures de départ, incubateurs, éclosion, capture, mode canapé, carnet des synergies, indices,
+   équipes de combat, échanges et prêts, objectifs de la semaine et récompenses.
    Chaque fonction renvoie une nouvelle partie (sans modifier celle reçue) ; l'appli se charge de la dater et de l'enregistrer.
    Utilisable dans le navigateur (window.Partie) et dans Node (tests). */
 (function (racine) {
@@ -8,10 +9,13 @@
   const C = () => enNode ? require('./contenu.js') : racine.Contenu;
   const X = () => enNode ? require('./croisement.js') : racine.Croisement;
   const G = () => enNode ? require('./genetique.js') : racine.Genetique;
+  const O = () => enNode ? require('./objectifs.js') : racine.Objectifs;
 
   const NB_INCUBATEURS = 3;
   const DUREE = 4 * 3600 * 1000;      // 4 heures
   const DUREE_RAPIDE = 60 * 1000;     // 1 minute, pour tester
+  const BONUS_INCUBATEUR = 24 * 3600 * 1000;
+  const VOLANTS = ['vol', 'plané', 'lévitation'];
   const copie = p => JSON.parse(JSON.stringify(p));
 
   // Complète une partie (ancienne version ou toute neuve) sans changer sa date : même résultat sur tous les appareils
@@ -33,38 +37,83 @@
       p.creatures = depart;
     }
     p.prochain = Math.max(p.prochain || 0, p.creatures.length + 1);
+    if (!p.especes) p.especes = [];
+    p.creatures.forEach(c => { const k = G().lire(c.code).espece.cle; if (p.especes.indexOf(k) < 0) p.especes.push(k); });
+    p.equipe = (p.equipe || []).filter(id => p.creatures.some(c => c.id === id));
+    p.defense = (p.defense || []).filter(id => p.creatures.some(c => c.id === id));
+    p.semaine = p.semaine || {};
+    p.indicesBonus = p.indicesBonus || 0;
+    p.appats = p.appats || 0;
+    p.incubateurBonus = p.incubateurBonus || 0;
+    p.captures = p.captures || { jour: '', ids: [] };
+    p.canape = p.canape || { jour: '', utilisees: 0 };
+    p.prets = p.prets || [];
+    p.echangesAppliques = p.echangesAppliques || [];
+    p.objectifsReclames = p.objectifsReclames || {};
+    p.combats = p.combats || { victoires: 0, defaites: 0, jourGagne: '' };
+    p.nomsEspeces = p.nomsEspeces || {};
     return p;
   }
 
   const duree = p => (p.reglages && p.reglages.rapide) ? DUREE_RAPIDE : DUREE;
   const creature = (p, id) => p.creatures.find(c => c.id === id);
-  const libre = p => p.incubateurs.findIndex(x => !x);
+  const nbIncubateurs = (p, maintenant) => NB_INCUBATEURS + ((p.incubateurBonus || 0) > maintenant ? 1 : 0);
 
-  // Lance un croisement dans le premier incubateur libre. Renvoie { profil } ou { erreur }.
+  // ---------- Résumé de la semaine (pour les objectifs) ----------
+  function suivre(p, maintenant) {
+    const cle = O().semaine(O().jourParis(new Date(maintenant)));
+    if (p.semaine.cle !== cle) p.semaine = { cle, captures: 0, biomes: [], eclosions: 0, victoires: 0, especes: [], synergies: 0, meilleur: {}, volants: [] };
+    return p.semaine;
+  }
+
+  // Ajoute une créature à la collection et tient le carnet et la semaine à jour (modifie p)
+  function obtenir(p, c, maintenant) {
+    p.creatures.push(c);
+    const s = suivre(p, maintenant), f = G().lire(c.code);
+    if (p.especes.indexOf(f.espece.cle) < 0) { p.especes.push(f.espece.cle); s.especes.push(f.espece.cle); }
+    ['force', 'vitalite', 'vitesse'].forEach(g => { s.meilleur[g] = Math.max(s.meilleur[g] || 0, f.aptitudes[g]); });
+    if (VOLANTS.indexOf(f.locomotion.exprime) >= 0 && s.volants.indexOf(f.element) < 0) s.volants.push(f.element);
+    const nouvelles = noter(p, c.code, maintenant);
+    s.synergies += nouvelles.length;
+    return nouvelles;
+  }
+  function nouvelId(p) { const id = 'c' + p.prochain; p.prochain++; return id; }
+
+  // ---------- Incubateurs ----------
+  // Lance un croisement dans le premier incubateur libre. Un parent peut être un génome prêté ('pret:<id>').
   function lancer(profil, idA, idB, maintenant, rand) {
     const p = completer(profil);
     if (idA === idB) return { erreur: 'Il faut deux créatures différentes.' };
-    const a = creature(p, idA), b = creature(p, idB);
+    const parent = id => {
+      if (String(id).indexOf('pret:') === 0) { const x = p.prets.find(y => 'pret:' + y.id === id); return x ? { code: x.code, pretDe: x.de } : null; }
+      return creature(p, id);
+    };
+    const a = parent(idA), b = parent(idB);
     if (!a || !b) return { erreur: 'Créature introuvable.' };
-    const k = libre(p);
-    if (k < 0) return { erreur: 'Les 3 incubateurs sont occupés.' };
+    const nb = nbIncubateurs(p, maintenant);
+    while (p.incubateurs.length < nb) p.incubateurs.push(null);
+    const k = p.incubateurs.findIndex((x, i) => !x && i < nb);
+    if (k < 0) return { erreur: 'Tous les incubateurs sont occupés.' };
     const r = X().croiser(a.code, b.code, rand);
-    p.incubateurs[k] = { parents: [idA, idB], code: r.code, mutation: r.mutation, debut: maintenant, fin: maintenant + duree(p) };
+    p.incubateurs[k] = { parents: [idA, idB], code: r.code, mutation: r.mutation, debut: maintenant, fin: maintenant + duree(p), pretDe: a.pretDe || b.pretDe || null };
+    // Un génome prêté ne sert qu'une fois
+    p.prets = p.prets.filter(x => 'pret:' + x.id !== idA && 'pret:' + x.id !== idB);
     p.croisements++;
     return { profil: p, incubateur: k };
   }
 
-  // Fait éclore l'œuf d'un incubateur s'il est prêt. Renvoie { profil, creature, nouvelles } ou { erreur }.
+  // Fait éclore l'œuf d'un incubateur s'il est prêt. Renvoie { profil, creature, nouvelles, nouvelleEspece } ou { erreur }.
   function eclore(profil, k, maintenant) {
     const p = completer(profil), oeuf = p.incubateurs[k];
     if (!oeuf) return { erreur: 'Incubateur vide.' };
     if (maintenant < oeuf.fin) return { erreur: 'L\'œuf n\'est pas encore prêt.' };
-    const c = { id: 'c' + p.prochain, code: oeuf.code, origine: 'croisement', parents: oeuf.parents, mutation: oeuf.mutation || null, ne: maintenant, surnom: '' };
-    p.prochain++;
-    p.creatures.push(c);
+    const avant = p.especes.length;
+    const c = { id: nouvelId(p), code: oeuf.code, origine: 'croisement', parents: oeuf.parents, pretDe: oeuf.pretDe || null, mutation: oeuf.mutation || null, ne: maintenant, surnom: '' };
+    const nouvelles = obtenir(p, c, maintenant);
     p.incubateurs[k] = null;
-    const nouvelles = noter(p, c.code, maintenant);
-    return { profil: p, creature: c, nouvelles };
+    if (k >= NB_INCUBATEURS && nbIncubateurs(p, maintenant) <= k) p.incubateurs.splice(k, 1); // le 4e incubateur disparaît une fois vidé
+    suivre(p, maintenant).eclosions++;
+    return { profil: p, creature: c, nouvelles, nouvelleEspece: p.especes.length > avant ? G().lire(c.code).espece.cle : null };
   }
 
   // Inscrit au carnet les synergies d'une créature qui n'y sont pas encore (modifie p). Renvoie les nouvelles.
@@ -75,12 +124,12 @@
     return nouvelles;
   }
 
-  // Indices visibles : un au départ, puis un de plus tous les 3 croisements (jusqu'aux objectifs du ticket #12)
+  // Indices visibles : un au départ, un de plus tous les 3 croisements, plus ceux gagnés avec les objectifs
   function indices(profil) {
     const p = completer(profil);
     const connues = p.carnet.synergies.map(s => s.id);
     const restantes = C().SYNERGIES.filter(s => connues.indexOf(s.id) < 0);
-    return restantes.slice(0, 1 + Math.floor(p.croisements / 3)).map(s => ({ id: s.id, indice: s.indice }));
+    return restantes.slice(0, 1 + Math.floor(p.croisements / 3) + p.indicesBonus).map(s => ({ id: s.id, indice: s.indice }));
   }
 
   function renommer(profil, id, surnom) {
@@ -89,7 +138,122 @@
     return p;
   }
 
-  const api = { completer, lancer, eclore, noter, indices, renommer, duree, NB_INCUBATEURS, DUREE, DUREE_RAPIDE };
+  // ---------- Capture (carte et mode canapé) ----------
+  function dejaVue(profil, id, jour) { const c = profil.captures || {}; return c.jour === jour && (c.ids || []).indexOf(id) >= 0; }
+  function marquer(p, id, jour) { if (p.captures.jour !== jour) p.captures = { jour, ids: [] }; p.captures.ids.push(id); }
+
+  // Capture réussie : la créature rejoint la collection et peut aller au labo
+  function capturer(profil, a, jour, maintenant) {
+    const p = completer(profil);
+    if (dejaVue(p, a.id, jour)) return { erreur: 'Cette créature n\'est plus là.' };
+    marquer(p, a.id, jour);
+    const avant = p.especes.length;
+    const c = { id: nouvelId(p), code: a.code, origine: 'capture', biome: a.biome, parents: null, ne: maintenant, surnom: '' };
+    const nouvelles = obtenir(p, c, maintenant);
+    const s = suivre(p, maintenant); s.captures++; if (s.biomes.indexOf(a.biome) < 0) s.biomes.push(a.biome);
+    return { profil: p, creature: c, nouvelles, nouvelleEspece: p.especes.length > avant ? G().lire(c.code).espece.cle : null };
+  }
+  // Capture ratée : la créature s'enfuit pour la journée
+  function rater(profil, a, jour) { const p = completer(profil); marquer(p, a.id, jour); return p; }
+
+  // Mode canapé : 3 à 5 rencontres par jour (toujours le même nombre pour un joueur et un jour), plus les appâts
+  function rencontresDuJour(profil, jour) {
+    const p = completer(profil);
+    const total = 3 + Math.floor(X().graine('canape:' + p.joueur + ':' + jour)() * 3);
+    const utilisees = p.canape.jour === jour ? p.canape.utilisees : 0;
+    return { total, restantes: Math.max(0, total - utilisees), appats: p.appats };
+  }
+  function rencontre(profil, biome, jour, avecAppat) {
+    const p = completer(profil);
+    const k = (p.canape.jour === jour ? p.canape.utilisees : 0) + (avecAppat ? 100 + p.appats : 0);
+    const rand = X().graine('canape:' + p.joueur + ':' + jour + ':' + k + ':' + biome);
+    const liste = C().FONDATRICES.filter(f => f.biome === biome && (!avecAppat || f.rarete >= 2));
+    const poids = liste.map(f => C().POIDS_RARETE[f.rarete]);
+    let r = rand() * poids.reduce((s, x) => s + x, 0), espece = liste[liste.length - 1];
+    for (let i = 0; i < liste.length; i++) { r -= poids[i]; if (r < 0) { espece = liste[i]; break; } }
+    return { id: 'canape:' + jour + ':' + k, biome, espece: espece.nom, rarete: espece.rarete, code: X().individu(espece, rand), appat: !!avecAppat };
+  }
+  // Une rencontre est consommée qu'elle soit capturée ou non
+  function consommer(profil, jour, avecAppat) {
+    const p = completer(profil);
+    if (avecAppat) { if (p.appats > 0) p.appats--; return p; }
+    if (p.canape.jour !== jour) p.canape = { jour, utilisees: 0 };
+    p.canape.utilisees++;
+    return p;
+  }
+
+  // ---------- Équipes de combat ----------
+  function choisirEquipe(profil, champ, ids) {
+    const p = completer(profil);
+    p[champ] = ids.filter((id, i) => ids.indexOf(id) === i && creature(p, id)).slice(0, 3);
+    return p;
+  }
+  // Résultat d'un combat. La première victoire du jour contre l'ordi rapporte un appât.
+  function resultatCombat(profil, victoire, jour, maintenant, quotidien) {
+    const p = completer(profil);
+    let recompense = null;
+    if (victoire) {
+      p.combats.victoires++; suivre(p, maintenant).victoires++;
+      if (quotidien && p.combats.jourGagne !== jour) { p.combats.jourGagne = jour; p.appats++; recompense = 'appat'; }
+    } else p.combats.defaites++;
+    return { profil: p, recompense };
+  }
+
+  // ---------- Échanges et prêts ----------
+  function retirer(p, id) {
+    p.creatures = p.creatures.filter(c => c.id !== id);
+    p.equipe = p.equipe.filter(x => x !== id); p.defense = p.defense.filter(x => x !== id);
+  }
+  // Applique un échange accepté (une seule fois, de chaque côté)
+  function appliquerEchange(profil, ech, moi, maintenant) {
+    const p = completer(profil);
+    if (p.echangesAppliques.indexOf(ech.id) >= 0) return { profil: p, applique: false };
+    p.echangesAppliques.push(ech.id);
+    const donne = moi === ech.de ? ech.donne : ech.demande, recu = moi === ech.de ? ech.demande : ech.donne;
+    retirer(p, donne.id);
+    const c = { id: nouvelId(p), code: recu.code, origine: 'echange', de: moi === ech.de ? ech.a : ech.de, parents: null, ne: maintenant, surnom: recu.surnom || '' };
+    const nouvelles = obtenir(p, c, maintenant);
+    return { profil: p, applique: true, creature: c, nouvelles };
+  }
+  // Un génome prêté arrive dans le labo : il servira une fois de parent
+  function recevoirPret(profil, pret) {
+    const p = completer(profil);
+    if (!p.prets.some(x => x.id === pret.id)) p.prets.push({ id: pret.id, code: pret.code, de: pret.de, surnom: pret.surnom || '' });
+    return p;
+  }
+
+  // ---------- Objectifs de la semaine ----------
+  function objectifsDeLaSemaine(profil, maintenant) {
+    const p = completer(profil);
+    const cle = O().semaine(O().jourParis(new Date(maintenant)));
+    const s = p.semaine.cle === cle ? p.semaine : {};
+    const reclames = p.objectifsReclames[cle] || [];
+    const t = O().tirer(cle);
+    return { cle, contrat: t.contrat, objectifs: t.objectifs, tous: t.tous.map(o => Object.assign({}, o, { progres: O().progres(o, s), reclame: reclames.indexOf(o.id) >= 0 })) };
+  }
+  function reclamer(profil, id, maintenant) {
+    const p = completer(profil);
+    const semaine = objectifsDeLaSemaine(p, maintenant), o = semaine.tous.find(x => x.id === id);
+    if (!o) return { erreur: 'Objectif inconnu.' };
+    if (o.reclame) return { erreur: 'Récompense déjà reçue.' };
+    if (!o.progres.fait) return { erreur: 'Objectif pas encore atteint.' };
+    p.objectifsReclames = { [semaine.cle]: (p.objectifsReclames[semaine.cle] || []).concat([id]) }; // on ne garde que la semaine en cours
+    if (o.recompense === 'indice') p.indicesBonus++;
+    if (o.recompense === 'appat') p.appats++;
+    if (o.recompense === 'incubateur') p.incubateurBonus = maintenant + BONUS_INCUBATEUR;
+    return { profil: p, recompense: o.recompense };
+  }
+
+  // Nom donné à une espèce nouvelle (en local ; la sauvegarde commune le partage avec les autres)
+  function nommerEspece(profil, cle, nom) {
+    const p = completer(profil);
+    const n = String(nom || '').trim().slice(0, 24);
+    if (n && !p.nomsEspeces[cle]) p.nomsEspeces[cle] = n;
+    return p;
+  }
+
+  const api = { completer, lancer, eclore, noter, indices, renommer, duree, nbIncubateurs, dejaVue, capturer, rater, rencontresDuJour, rencontre, consommer,
+    choisirEquipe, resultatCombat, appliquerEchange, recevoirPret, objectifsDeLaSemaine, reclamer, nommerEspece, NB_INCUBATEURS, DUREE, DUREE_RAPIDE };
   if (enNode) module.exports = api;
   else racine.Partie = api;
 })(typeof self !== 'undefined' ? self : this);

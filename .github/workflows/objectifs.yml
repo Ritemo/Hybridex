@@ -1,0 +1,26 @@
+name: Objectifs du lundi
+# Chaque lundi matin, envoie les objectifs de la semaine par ntfy.
+# Secret à créer : NTFY_SUJET (nom du sujet ntfy de la famille, avec un suffixe au hasard).
+# Alerte facultative en cas d'échec : secret NTFY_ALERTE.
+on:
+  schedule:
+    - cron: '17 6 * * 1'   # lundi 7 h 17 à Paris en hiver, 8 h 17 en été (les cron sont en UTC)
+  workflow_dispatch:
+jobs:
+  annonce:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - name: Annonce des objectifs
+        env:
+          NTFY_SUJET: ${{ secrets.NTFY_SUJET }}
+        run: node outils/objectifs.js
+      - name: Alerte en cas d'échec
+        if: failure()
+        env:
+          SUJET: ${{ secrets.NTFY_ALERTE }}
+        run: |
+          if [ -n "$SUJET" ]; then curl -s -d "Hybridex : l'annonce des objectifs du lundi a échoué" "https://ntfy.sh/$SUJET"; fi

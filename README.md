@@ -22,11 +22,16 @@ Téléphone ou ordinateur                Google Drive de Mathieu
 - Le script de sauvegarde permet de retrouver **la même partie** sur le téléphone et sur l'ordinateur. Chaque joueur a sa clé secrète et sa partie.
 - Quand deux appareils ne sont pas d'accord, c'est la modification la plus récente qui gagne. Un appareil neuf, ou qu'on vient de relier, reprend toujours la partie déjà enregistrée : il ne l'écrase jamais.
 
-## Ce que fait l'appli (version 0.3)
+## Ce que fait l'appli (version 1.0)
 
-- **Labo** : tes créatures (au départ ton œuf, une Cornebrûle et une Hydrocauda). Touche-en deux pour voir ce qu'elles peuvent transmettre, gène par gène, puis lance l'incubation (3 incubateurs, 4 h). L'œuf éclot même appli fermée : seule l'heure compte. L'analyseur de génome et une galerie de 50 génomes au hasard sont en bas.
-- **Carnet** : ton premier œuf, les synergies découvertes (20 à trouver) et les indices (un de plus tous les 3 croisements). Réglage « Incubation rapide » pour tester en 1 minute.
-- **Carte** : la carte OpenStreetMap, ta position et les créatures autour de toi. Elles dépendent du lieu (parc, forêt, eau, ville, champ), du jour et de l'heure : les nocturnes ne sortent que la nuit. Deux joueurs au même endroit le même jour voient les mêmes créatures. Aucune n'apparaît sur une route ou une voie ferrée. La capture arrive avec le ticket #8.
+- **Carte** : la carte OpenStreetMap, ta position et les créatures autour de toi. Elles dépendent du lieu (parc, forêt, eau, ville, champ), du jour et de l'heure : les nocturnes ne sortent que la nuit. Deux joueurs au même endroit le même jour voient les mêmes créatures, et aucune n'apparaît sur une route ou une voie ferrée. Pour capturer : être à moins de 40 m, à l'arrêt, puis toucher l'écran quand l'anneau rose recouvre le cercle vert (3 essais, plus dur avec une créature farouche). Raté, elle s'enfuit pour la journée.
+- **Mode canapé** (bouton jaune sur la carte) : 3 à 5 rencontres par jour dans le biome de ton choix, sans bouger. Un appât donne une rencontre peu commune ou rare.
+- **Labo** : touche deux créatures pour voir ce qu'elles peuvent transmettre, gène par gène, puis lance l'incubation (3 incubateurs, 4 h). L'œuf éclot même appli fermée. Le premier qui crée une espèce nouvelle lui donne son nom. En bas : l'analyseur de génome et une galerie de 50 génomes.
+- **Bestiaire** : les 40 fondatrices (en silhouette tant qu'on ne les a pas), les espèces nouvelles créées au labo et l'arbre de lignée.
+- **Combats** : ton équipe de 3 contre 3, au tour par tour (Feu bat Plante, Plante bat Eau, Eau bat Feu ; le plus rapide joue en premier ; les volants esquivent). Un combat du jour contre l'ordi (la première victoire rapporte un appât) et les « ombres » des autres joueurs : leur équipe de défense, jouée par l'ordi.
+- **Carnet** : la saison (8 semaines), les 3 objectifs de la semaine et le contrat (récompenses : indices, appâts, 4e incubateur pendant 24 h), les échanges 1 contre 1 et les prêts pour reproduction, les synergies découvertes et les indices. Réglage « Incubation rapide » pour tester en 1 minute.
+
+Les échanges, les prêts, les ombres et les noms d'espèces passent par la sauvegarde commune : il faut l'avoir installée et reliée (voir plus bas).
 
 **Vie privée** : ta position ne quitte jamais le téléphone. Elle sert seulement à demander à OpenStreetMap (service Overpass) les parcs, bois, plans d'eau et rues de ton quartier, gardés en mémoire sur le téléphone pour la journée. La sauvegarde commune ne contient aucune coordonnée.
 
@@ -64,16 +69,28 @@ Pour vérifier : changer son nom de généticien sur le téléphone, puis ouvrir
 | Jouer sur un nouvel appareil | J'ouvre l'appli, je choisis mon prénom, je relie l'appareil dans le Carnet |
 | Prêter le téléphone à Priam | Je touche mon prénom en haut à droite, puis « Priam » (sa partie reste séparée) |
 | Retrouver une partie d'hier | Dans le Drive, dossier « Hybridex secours », je copie le fichier du jour voulu à la place de celui du dossier « Hybridex » |
-| Mettre à jour le script | Je recolle `sauvegarde/Code.gs`, puis *Déployer > Gérer les déploiements > Modifier > Nouvelle version* (l'adresse ne change pas) |
+| Mettre à jour le script | Je recolle `sauvegarde/Code.gs`, puis *Déployer > Gérer les déploiements > Modifier > Nouvelle version* (l'adresse ne change pas). La version 2 est nécessaire pour les échanges, les prêts et les ombres |
+| Proposer un échange | Carnet > Échanges et prêts > Proposer un échange : je choisis le joueur, sa créature, puis la mienne. L'autre accepte ou refuse quand il ouvre l'appli |
+| Prêter une créature | Carnet > Prêter une créature : son génome sert une fois de parent dans le labo de l'autre, et la créature reste à moi |
+| Ajouter une espèce ou une synergie | Une ligne dans `contenu.js` (les tests vérifient qu'elle est valide) |
 
 ## En cas de problème
 
 - **Le point à côté du prénom est rose** : la clé ou l'adresse n'est pas bonne, ou l'appareil est hors ligne. Délier puis relier l'appareil dans le Carnet.
 - **« Le script ne connaît pas encore... »** : relancer `creerLesCles` dans le script.
+- **« Échanges indisponibles » ou « Ombres indisponibles »** : le script de sauvegarde est encore en version 1. Le mettre à jour (voir Gestes courants).
 - **Les tests ont échoué** (alerte ntfy ou croix rouge dans l'onglet *Actions*) : la dernière modification a cassé le noyau du jeu. L'appli déjà installée continue de marcher.
 - **L'appli ne se met pas à jour sur le téléphone** : la fermer complètement et la rouvrir, deux fois si besoin. Les développeurs doivent changer `VERSION` dans `sw.js` et le `?v=` des scripts dans `index.html` à chaque modification.
 - **« Biomes indisponibles »** sur la carte : le service gratuit Overpass est surchargé. L'appli réessaie toute seule au bout d'une minute.
 - **La carte reste vide** : autoriser la localisation pour Chrome dans les réglages du téléphone.
+
+### 4. Objectifs du lundi par notification (facultatif)
+
+Chaque lundi vers 7 h 15, le robot GitHub annonce les objectifs de la semaine.
+1. Choisir un nom de sujet ntfy avec un suffixe au hasard, par exemple `hybridex-famille-8f3k`.
+2. Sur GitHub : *Settings > Secrets and variables > Actions > New repository secret*, nom **NTFY_SUJET**, valeur : ce nom.
+3. Sur chaque téléphone, dans l'appli ntfy : *S'abonner* à ce sujet.
+4. Pour essayer tout de suite : onglet *Actions > Objectifs du lundi > Run workflow*.
 
 ### Alerte en cas d'échec des tests (facultatif)
 
@@ -92,8 +109,11 @@ Pour vérifier : changer son nom de généticien sur le téléphone, puis ouvrir
 | `dessin.js` | Dessin d'une créature à partir de son génome |
 | `partie.js` | Règles : créatures de départ, incubateurs, éclosion, carnet, indices |
 | `carte.js` | Cases de la carte, biomes OpenStreetMap, apparitions |
+| `combat.js` | Moteur de combat 3 contre 3 |
+| `objectifs.js` | Objectifs de la semaine et saisons |
+| `outils/objectifs.js` | Le robot du lundi (notification ntfy) |
 | `sync.js` | Échanges avec le script de sauvegarde |
 | `sw.js`, `manifest.json`, `icon.svg` | Ce qui rend l'appli installable et utilisable hors ligne |
-| `sauvegarde/Code.gs` | Le script de sauvegarde à coller dans Google Apps Script |
+| `sauvegarde/Code.gs` | Le script de sauvegarde à coller dans Google Apps Script (parties, échanges, prêts, noms d'espèces) |
 | `tests/` | Tests (lancés à chaque envoi sur GitHub) |
 | `docs/spec.md` | La spec du jeu et ses planches |

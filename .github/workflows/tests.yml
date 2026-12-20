@@ -14,7 +14,7 @@ jobs:
         with:
           node-version: 20
       - name: Tests
-        run: node tests/core.js
+        run: node tests/core.js && node tests/genetique.js
       - name: Alerte en cas d'échec
         if: failure()
         env:

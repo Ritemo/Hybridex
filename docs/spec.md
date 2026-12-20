@@ -97,7 +97,7 @@ Le génome compte 28 chiffres, soit 14 gènes de 2 chiffres rangés en 3 chromos
 | Aptitudes | G13 Vitalité | 25-26 | Valeur minimale | 00 à 99 | Points de vie |
 | Aptitudes | G14 Vitesse | 27-28 | Valeur minimale | 00 à 99 | Ordre de jeu dans le tour |
 
-Une espèce reste définie par 3 gènes structurels : corps, tête et élément, soit 300 combinaisons en saison 1. Les 11 autres gènes font varier les individus d’une même espèce.
+Une espèce reste définie par 3 gènes structurels : corps, tête et élément, soit 400 combinaisons en saison 1 (10 corps × 10 têtes × 4 éléments, neutre compris). Les 11 autres gènes font varier les individus d’une même espèce.
 
 **Cohérence du corps.** La locomotion codée ne s’exprime que si le corps la permet : le vol et le plané demandent des ailes, la nage et la plongée des nageoires ou des palmes, le fouissage des griffes. Une créature sans pattes (00) rampe, nage ou vole selon le reste de son corps. Si le corps ne permet pas le mode codé, la créature utilise le mode compatible le plus proche et sa fiche indique « vol (non exprimé) ». Un gène non exprimé se transmet quand même aux descendants.
 
@@ -127,7 +127,7 @@ Chaque synergie découverte est notée dans le carnet du généticien. Des indic
 
 - 40 espèces fondatrices dessinées et nommées, sauvages sur la carte.
 - Toute autre combinaison structurelle est un hybride, dessiné automatiquement à partir du génome.
-- Le nom pseudo-latin est généré : un genre tiré du corps et de l’élément, une espèce tirée de la tête, un suffixe par trait émergent (Pyrocornis alatus). Le premier joueur qui crée une espèce lui donne son nom ; chacun peut ajouter un surnom à ses créatures.
+- Le nom pseudo-latin est généré : un genre tiré de l’élément et de la tête (Pyro + cornis), une épithète tirée du corps (brevis), remplacée par le trait émergent s’il y en a un (Pyrocornis alatus). Le premier joueur qui crée une espèce lui donne son nom ; chacun peut ajouter un surnom à ses créatures.
 - L’arbre phylogénétique montre la lignée réelle : chaque créature est reliée à ses deux parents.
 
 ### Carte et exploration (phase 1)

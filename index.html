@@ -21,7 +21,7 @@
 html, body { margin: 0; height: 100%; background: var(--fond); color: var(--texte);
   font-family: ui-rounded, "SF Pro Rounded", "Nunito", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
 body { display: flex; flex-direction: column; min-height: 100dvh; }
-button, input { font: inherit; color: inherit; }
+button, input, textarea { font: inherit; color: inherit; }
 button { cursor: pointer; border: 0; background: none; transition: transform 160ms var(--ease-out); }
 button:active { transform: scale(0.97); }
 h1, h2 { letter-spacing: -0.02em; margin: 0; }
@@ -66,8 +66,8 @@ main { flex: 1; padding: 4px 16px calc(96px + env(safe-area-inset-bottom)); max-
 
 /* Formulaires */
 label { display: block; font-size: 13px; font-weight: 700; color: var(--doux); margin: 12px 0 6px; }
-input { width: 100%; background: var(--carte2); border: 1.5px solid transparent; border-radius: 12px; padding: 12px; min-height: 44px; outline: none; }
-input:focus { border-color: var(--cyan); }
+input, textarea { width: 100%; background: var(--carte2); border: 1.5px solid transparent; border-radius: 12px; padding: 12px; min-height: 44px; outline: none; }
+input:focus, textarea:focus { border-color: var(--cyan); }
 .bouton { display: block; width: 100%; min-height: 48px; margin-top: 14px; border-radius: 14px; font-weight: 800;
   background: var(--adn); color: #12162b; }
 .bouton.second { background: var(--carte2); color: var(--texte); }
@@ -75,6 +75,7 @@ input:focus { border-color: var(--cyan); }
 .ligne:first-of-type { border-top: 0; }
 .ligne span:last-child { color: var(--doux); text-align: right; }
 .message { font-size: 14px; margin-top: 10px; min-height: 20px; }
+.message:empty { min-height: 0; margin: 0; }
 .message.ok { color: var(--adn); } .message.ko { color: var(--rose); }
 
 /* Choix du joueur */
@@ -102,7 +103,28 @@ nav button.actif { color: var(--adn); }
   transition: opacity 200ms var(--ease-out), transform 200ms var(--ease-out); pointer-events: none; max-width: 90vw; }
 .toast.visible { opacity: 1; transform: translate(-50%, 0); }
 
+/* Fiche créature */
+.nom-espece { font-size: 24px; font-weight: 900; font-style: italic; letter-spacing: -0.02em; margin: 0 0 4px; }
+.sous { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 14px; }
+.pastille { padding: 4px 10px; border-radius: 999px; font-size: 12.5px; font-weight: 800; background: var(--carte2); }
+.pastille.feu { background: #ff7a3d; color: #12162b; } .pastille.eau { background: var(--cyan); color: #12162b; }
+.pastille.plante { background: var(--adn); color: #12162b; } .pastille.neutre { background: #c9cbe0; color: #12162b; }
+.carac { display: flex; align-items: baseline; gap: 10px; padding: 9px 0; border-top: 1px solid var(--trait); font-size: 15px; }
+.carac:first-of-type { border-top: 0; }
+.carac .k { width: 96px; flex-shrink: 0; color: var(--doux); font-size: 13px; }
+.carac.absent .v { color: var(--doux); font-style: italic; }
+.carac .alerte { color: var(--rose); }
+.barre { display: flex; align-items: center; gap: 10px; padding: 7px 0; font-size: 14px; }
+.barre .k { width: 70px; flex-shrink: 0; color: var(--doux); }
+.barre .piste { flex: 1; height: 10px; border-radius: 5px; background: var(--carte2); overflow: hidden; }
+.barre .rempli { height: 100%; border-radius: 5px; background: var(--adn); transform-origin: left; transition: transform 300ms var(--ease-out); }
+.barre .n { width: 26px; text-align: right; font-weight: 800; font-variant-numeric: tabular-nums; }
+.duo { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.duo .bouton { margin-top: 6px; }
+.saisie { font-family: ui-monospace, "SF Mono", Menlo, monospace; font-size: 17px; line-height: 1.5; resize: none; display: block; }
+
 @media (prefers-reduced-motion: reduce) {
+  .barre .rempli { transition: none; }
   .ecran.actif { animation: none; }
   .toast { transition: opacity 200ms; transform: translate(-50%, 0); }
 }
@@ -131,12 +153,18 @@ nav button.actif { color: var(--adn); }
   </section>
 
   <section class="ecran" id="ecran-labo">
-    <div class="carte bientot">
-      <div class="bulle"><svg viewBox="0 0 24 24" fill="none" stroke="var(--adn)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 3h6M10 3v6l-5 9a2 2 0 0 0 1.8 3h10.4a2 2 0 0 0 1.8-3l-5-9V3"/><path d="M7.5 15h9"/></svg></div>
-      <h2>Le labo</h2>
-      <p class="info">Ton premier œuf t'attend. Tu pourras croiser tes créatures dès que le moteur du génome sera prêt.</p>
-      <span class="badge">Arrive avec les tickets #2 et #5</span>
+    <h1 class="titre">Analyseur de génome</h1>
+    <div class="carte">
+      <label for="saisie" style="margin-top:0">Code génétique (28 chiffres)</label>
+      <textarea id="saisie" class="saisie" rows="2" inputmode="numeric" autocomplete="off" spellcheck="false" placeholder="42 47 23 00 00 81 52 15 72 64 30 68 54 77"></textarea>
+      <p class="message ko" id="msg-saisie"></p>
+      <div class="duo">
+        <button class="bouton second" id="mon-oeuf">Mon œuf</button>
+        <button class="bouton second" id="hasard">Au hasard</button>
+      </div>
     </div>
+    <div id="fiche-labo"></div>
+    <p class="info" style="text-align:center">Les croisements arrivent avec le ticket #5.</p>
   </section>
 
   <section class="ecran" id="ecran-bestiaire">
@@ -167,6 +195,7 @@ nav button.actif { color: var(--adn); }
 
     <div class="carte">
       <p class="etiquette">Ton premier œuf</p>
+      <p class="nom-espece" id="oeuf-nom"></p>
       <div id="genome"></div>
       <div class="code" id="code"></div>
       <p class="info" style="margin-top:10px">Ce code de 28 chiffres est le génome de ton premier œuf. Il doit être le même sur ton téléphone et sur ton ordinateur.</p>
@@ -219,6 +248,7 @@ nav button.actif { color: var(--adn); }
 </svg>
 
 <script src="core.js"></script>
+<script src="genetique.js"></script>
 <script src="sync.js"></script>
 <script src="app.js"></script>
 </body>

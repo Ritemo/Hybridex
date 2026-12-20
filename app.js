@@ -1,8 +1,8 @@
 /* Hybridex : l'appli (choix du joueur, onglets, carnet et sauvegarde commune). */
 (function () {
   'use strict';
-  const H = window.Hybridex, S = window.Sync;
-  const VERSION_APPLI = '0.1.0';
+  const H = window.Hybridex, S = window.Sync, G = window.Genetique;
+  const VERSION_APPLI = '0.2.0';
   const COULEURS = { mathieu: '#b6f23c', priam: '#39d0ff', marion: '#ff5fa2' };
   const $ = id => document.getElementById(id);
 
@@ -105,6 +105,58 @@
     majEtat('local');
   }
 
+
+  // ---------- Fiche créature ----------
+  function el(tag, classe, texte) { const e = document.createElement(tag); if (classe) e.className = classe; if (texte !== undefined) e.textContent = texte; return e; }
+
+  function fiche(f) {
+    const z = document.createDocumentFragment();
+    const tete = el('div', 'carte');
+    tete.append(el('p', 'nom-espece', f.espece.nom));
+    const sous = el('div', 'sous');
+    sous.append(el('span', 'pastille ' + f.element.toLowerCase(), f.element), el('span', 'pastille', 'Taille ' + f.taille), el('span', 'pastille', f.rythme));
+    tete.append(sous);
+    const ligne = (k, v, absent, alerte) => {
+      const l = el('div', 'carac' + (absent ? ' absent' : ''));
+      const val = el('span', 'v' + (alerte ? ' alerte' : ''), v);
+      l.append(el('span', 'k', k), val); return l;
+    };
+    tete.append(el('p', 'etiquette', 'Morphologie'));
+    [['Corps', 'corps'], ['Tête', 'tete'], ['Queue', 'queue'], ['Pattes', 'pattes'], ['Ailes', 'ailes']].forEach(([k, c]) => {
+      const v = f.caracteres[c].replace(/^(Corps|Tête|Queue) /, '');
+      tete.append(ligne(k, v.charAt(0).toUpperCase() + v.slice(1), f.absents.indexOf(c) >= 0));
+    });
+    z.append(tete);
+
+    const eco = el('div', 'carte');
+    eco.append(el('p', 'etiquette', 'Écologie'));
+    eco.append(ligne('Locomotion', f.locomotion.texte, false, !f.locomotion.ok));
+    eco.append(ligne('Régime', f.regime), ligne('Rythme', f.rythme), ligne('Tempérament', f.temperament));
+    z.append(eco);
+
+    const apt = el('div', 'carte');
+    apt.append(el('p', 'etiquette', 'Aptitudes'));
+    [['Taille', 'taille'], ['Force', 'force'], ['Vitalité', 'vitalite'], ['Vitesse', 'vitesse']].forEach(([k, c]) => {
+      const b = el('div', 'barre'), piste = el('div', 'piste'), r = el('div', 'rempli');
+      r.style.transform = 'scaleX(' + (f.aptitudes[c] / 99) + ')';
+      piste.append(r); b.append(el('span', 'k', k), piste, el('span', 'n', String(f.aptitudes[c]).padStart(2, '0')));
+      apt.append(b);
+    });
+    z.append(apt);
+    return z;
+  }
+
+  function analyser(code) {
+    const propre = String(code || '').replace(/\D/g, '');
+    const z = $('fiche-labo'), msg = $('msg-saisie');
+    z.innerHTML = ''; msg.textContent = '';
+    if (!propre) return;
+    if (propre.length !== 28) { msg.textContent = propre.length + ' chiffres sur 28'; return; }
+    z.append(fiche(G.lire(propre)));
+    try { localStorage.setItem('hbx_analyse', propre); } catch (e) { /* rien */ }
+  }
+  const espace = c => c.replace(/(\d{2})(?=\d)/g, '$1 ');
+
   // ---------- Affichage ----------
   function afficherGenome() {
     const z = $('genome'); z.innerHTML = '';
@@ -120,7 +172,8 @@
       });
       bloc.append(t, g); z.appendChild(bloc);
     });
-    $('code').textContent = profil.oeuf.replace(/(\d{2})(?=\d)/g, '$1 ');
+    $('code').textContent = espace(profil.oeuf);
+    $('oeuf-nom').textContent = G.lire(profil.oeuf).espece.nom;
   }
 
   function afficher() {
@@ -151,6 +204,9 @@
     $('puce-nom').textContent = v;
     majEtat(S.etat());
   });
+  $('saisie').addEventListener('input', e => analyser(e.target.value));
+  $('mon-oeuf').addEventListener('click', () => { $('saisie').value = espace(profil.oeuf); analyser(profil.oeuf); });
+  $('hasard').addEventListener('click', () => { const c = H.genomeAleatoire(); $('saisie').value = espace(c); analyser(c); });
   // Au retour sur l'appli (autre appareil utilisé entre-temps), on récupère la partie la plus récente
   document.addEventListener('visibilitychange', () => { if (!document.hidden && profil) synchroniser(); });
 
@@ -162,6 +218,9 @@
   let j = null;
   try { j = localStorage.getItem('hbx_joueur'); } catch (e) { /* rien */ }
   if (j && H.JOUEURS.some(x => x.id === j)) choisir(j); else montrerChoix();
+  let derniere = null;
+  try { derniere = localStorage.getItem('hbx_analyse'); } catch (e) { /* rien */ }
+  if (derniere) { $('saisie').value = espace(derniere); analyser(derniere); }
 
   if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {});
 })();

@@ -3,7 +3,7 @@
   'use strict';
   const H = window.Hybridex, S = window.Sync, G = window.Genetique, C = window.Contenu;
   const X = window.Croisement, D = window.Dessin, P = window.Partie, K = window.Carte, B = window.Combat, O = window.Objectifs;
-  const VERSION_APPLI = '1.4.0';
+  const VERSION_APPLI = '1.5.0';
   const COULEURS = { mathieu: '#b6f23c', priam: '#39d0ff', marion: '#ff5fa2' };
   const $ = id => document.getElementById(id);
 
@@ -39,10 +39,16 @@
   let nomsPartages = {};
   try { nomsPartages = JSON.parse(localStorage.getItem('hbx_noms') || '{}'); } catch (e) { nomsPartages = {}; }
   const nomEspece = cle => (nomsPartages[cle] && nomsPartages[cle].nom) || (profil && profil.nomsEspeces && profil.nomsEspeces[cle]) || null;
+  // Nom commun : celui donné par un joueur, sinon celui de la fondatrice, sinon le nom fabriqué (Braisecorne...)
+  const nomCommun = f => nomEspece(f.espece.cle) || f.espece.nomCommun;
   function nomDe(code, surnom) {
-    if (surnom) return surnom;
-    const f = G.lire(code);
-    return (!f.traits.length && (NOM_COMMUN[f.espece.cle] || nomEspece(f.espece.cle))) || f.espece.nom;
+    return surnom || nomCommun(G.lire(code));
+  }
+  // Titre d'une créature : nom latin en grand, nom commun dessous
+  function titre(code) {
+    const f = G.lire(code), z = document.createDocumentFragment();
+    z.append(el('p', 'nom-espece', f.espece.nom), el('p', 'nom-commun', nomCommun(f)));
+    return z;
   }
   const estFondatrice = cle => !!NOM_COMMUN[cle];
   const jourIci = () => K.jourParis();
@@ -105,7 +111,7 @@
     $('compte-oeuf').textContent = n + ' / 28'; $('compte-oeuf').classList.toggle('plein', n === 28);
     $('naitre').disabled = n !== 28;
     z.innerHTML = '';
-    if (n === 28) { z.append(svgEl(chiffres, 'oeuf'), el('p', 'nom-espece', G.lire(chiffres).espece.nom)); }
+    if (n === 28) { z.append(svgEl(chiffres, 'oeuf'), titre(chiffres)); }
   }
   $('saisie-oeuf').addEventListener('input', e => {
     const chiffres = e.target.value.replace(/\D/g, '').slice(0, 28);
@@ -175,10 +181,10 @@
   }
 
   // ---------- Fiche créature ----------
-  function fiche(f) {
+  function fiche(f, sansTitre) {
     const z = document.createDocumentFragment();
     const tete = el('div', 'carte');
-    tete.append(el('p', 'nom-espece', f.espece.nom));
+    if (!sansTitre) tete.append(titre(f.code));
     const sous = el('div', 'sous');
     sous.append(el('span', 'pastille ' + f.element.toLowerCase(), f.element), el('span', 'pastille', 'Taille ' + f.taille), el('span', 'pastille', f.rythme));
     tete.append(sous);
@@ -463,7 +469,7 @@
     hybrides.forEach((cle, i) => {
       const c = profil.creatures.find(x => G.lire(x.code).espece.cle === cle);
       if (!c) return;
-      const nom = nomEspece(cle) || G.lire(c.code).espece.nom;
+      const nom = nomDe(c.code);
       h.append(caseEspece(c.code, nom, true, 'h' + i, () => montrerCreature(c)));
     });
   }
@@ -776,7 +782,7 @@
   function afficherCarnet() {
     if (document.activeElement !== $('pseudo')) $('pseudo').value = profil.pseudo || '';
     const oeuf = profil.creatures.find(c => c.origine === 'oeuf') || { code: profil.oeuf };
-    $('oeuf-nom').textContent = G.lire(oeuf.code).espece.nom;
+    $('oeuf-nom').textContent = G.lire(oeuf.code).espece.nom; $('oeuf-commun').textContent = nomDe(oeuf.code);
     const zg = $('genome'); zg.innerHTML = '';
     H.decouper(oeuf.code).forEach(c => {
       const bloc = el('div', 'chromo'), g = el('div', 'genes');
@@ -834,6 +840,12 @@
       arreterSuivi();
     }, { enableHighAccuracy: true, maximumAge: 10000, timeout: 20000 });
   }
+  $('recentrer').addEventListener('click', () => {
+    if (!carte) return;
+    if (position) { carte.flyTo(position, Math.max(carte.getZoom(), 16), { duration: 0.6 }); return; }
+    toast('Position en cours de recherche…');
+    if (suivi === null) ouvrirCarte();
+  });
   function arreterSuivi() { if (suivi !== null) { navigator.geolocation.clearWatch(suivi); suivi = null; } }
 
   // « À l'arrêt » : vitesse donnée par le GPS, sinon distance parcourue sur les 8 dernières secondes
@@ -922,7 +934,7 @@
     ouvrirModale(f => {
       const portrait = svgEl(a.code, 'ap'); portrait.setAttribute('class', 'portrait'); f.append(portrait);
       const c = el('div', 'carte');
-      c.append(el('p', 'nom-espece', a.cle ? (nomEspece(a.cle) || a.espece) : a.espece));
+      c.append(titre(a.code));
       const sous = el('div', 'sous');
       sous.append(el('span', 'pastille', C.BIOMES[a.biome].nom), el('span', 'pastille etoiles', '★'.repeat(a.rarete) + '☆'.repeat(3 - a.rarete)), el('span', 'pastille', 'Niv. ' + (a.niveau || 1)));
       if (a.cle) sous.append(el('span', 'pastille', 'Espèce créée par un joueur'));
@@ -933,7 +945,7 @@
         b.addEventListener('click', () => jeuCapture(a, false));
         c.append(b);
       } else c.append(el('p', 'info', dist !== null && dist <= 40 ? 'Arrête-toi pour tenter la capture.' : 'Approche-toi à moins de 40 m pour tenter la capture' + (dist !== null ? ' (encore ' + (dist - 40) + ' m).' : '.')));
-      f.append(c, fiche(G.lire(a.code)));
+      f.append(c, fiche(G.lire(a.code), true));
       const b = el('button', 'bouton second', 'Fermer'); b.addEventListener('click', fermerModale); f.append(b);
     });
   }
@@ -1020,11 +1032,11 @@
           ouvrirModale(f2 => {
             const portrait = svgEl(a.code, 'cn'); portrait.setAttribute('class', 'portrait'); f2.append(portrait);
             const c = el('div', 'carte'), sous = el('div', 'sous');
-            c.append(el('p', 'nom-espece', a.espece));
+            c.append(titre(a.code));
             sous.append(el('span', 'pastille', C.BIOMES[a.biome].nom), el('span', 'pastille etoiles', '★'.repeat(a.rarete) + '☆'.repeat(3 - a.rarete)));
             c.append(sous);
             const go = el('button', 'bouton', 'Tenter la capture'); go.addEventListener('click', () => jeuCapture(a, true));
-            c.append(go); f2.append(c, fiche(G.lire(a.code)));
+            c.append(go); f2.append(c, fiche(G.lire(a.code), true));
           });
         });
         g.append(bt);
@@ -1081,7 +1093,7 @@
   $('saisie').addEventListener('input', e => analyser(e.target.value));
   $('mon-oeuf').addEventListener('click', () => {
     const oeuf = profil.creatures.find(c => c.origine === 'oeuf') || { code: profil.oeuf };
-    $('saisie').value = espace(oeuf.code); analyser(oeuf.code, true); toast('Ton premier œuf : ' + G.lire(oeuf.code).espece.nom);
+    $('saisie').value = espace(oeuf.code); analyser(oeuf.code, true); toast('Ton premier œuf : ' + nomDe(oeuf.code));
   });
   document.addEventListener('visibilitychange', () => {
     if (document.hidden || !profil) return;

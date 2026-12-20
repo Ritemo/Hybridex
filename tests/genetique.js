@@ -113,6 +113,20 @@ test('maladies rares : moins d\'une créature sur six au hasard, aucune fondatri
   require('../contenu.js').FONDATRICES.forEach(f => assert.deepStrictEqual(G.lire(f.code).maladies, [], f.nom));
 });
 
+test('noms : un nom latin et un nom commun pour chacune des 400 espèces', () => {
+  const C = require('../contenu.js');
+  C.FONDATRICES.forEach(f => assert.strictEqual(G.lire(f.code).espece.nomCommun, f.nom));
+  const vus = new Set();
+  for (let cp = 0; cp < 10; cp++) for (let t = 0; t < 10; t++) ['feu', 'eau', 'plante', 'neutre'].forEach(el => {
+    const n = G.nomCommun(cp + '-' + t + '-' + el);
+    assert.ok(n && !/undefined/.test(n), cp + t + el);
+    vus.add(n);
+  });
+  assert.strictEqual(vus.size, 400, 'deux espèces ont le même nom commun');
+  assert.strictEqual(G.nomCommun('4-4-feu'), 'Cornebrûle');
+  assert.strictEqual(G.nomCommun('7-3-eau'), 'Marée' + 'bec');
+});
+
 test('un code mal formé ne donne pas de fiche', () => {
   assert.strictEqual(G.lire('42'), null);
   assert.strictEqual(G.lire(null), null);

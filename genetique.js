@@ -18,6 +18,30 @@
   const REGIMES = ['herbivore', 'frugivore', 'nectarivore', 'insectivore', 'piscivore', 'carnivore', 'omnivore', 'charognard', 'minéralivore', 'photosynthèse'];
   const ELEMENTS = { neutre: { nom: 'Neutre', prefixe: 'Aequi' }, feu: { nom: 'Feu', prefixe: 'Pyro' }, eau: { nom: 'Eau', prefixe: 'Hydro' }, plante: { nom: 'Plante', prefixe: 'Sylva' } };
 
+  // ---------- Noms communs ----------
+  // Les fondatrices gardent leur nom ; les autres espèces reçoivent un nom fabriqué : début selon l'élément et le corps,
+  // fin selon la tête (Braisecorne, Bullebec, Moussecroc...). Une espèce baptisée par un joueur garde le nom choisi (dans l'appli).
+  const DEBUTS = {
+    feu: ['Braise', 'Flamme', 'Tison', 'Cendre', 'Brasier', 'Étincelle', 'Fournaise', 'Lave', 'Charbon', 'Volcan'],
+    eau: ['Flot', 'Bulle', 'Vague', 'Ondée', 'Ruisseau', 'Écume', 'Perle', 'Marée', 'Goutte', 'Givre'],
+    plante: ['Feuille', 'Mousse', 'Ronce', 'Sève', 'Bourgeon', 'Fougère', 'Lierre', 'Pétale', 'Racine', 'Gland'],
+    neutre: ['Pierre', 'Brume', 'Galet', 'Nuage', 'Poussière', 'Silex', 'Ombre', 'Sable', 'Cristal', 'Argile']
+  };
+  const FINS = ['boule', 'crête', 'tenne', 'bec', 'corne', 'museau', 'trompe', 'croc', 'couronne', 'œil'];
+  let parCle = null;
+  function nomCommun(cle) {
+    if (!parCle) {
+      parCle = {};
+      ((contenu() || {}).FONDATRICES || []).forEach(f => {
+        const c = f.code, k = d(+c.slice(0, 2)) + '-' + d(+c.slice(2, 4)) + '-' + element(+c.slice(14, 16));
+        parCle[k] = f.nom;
+      });
+    }
+    if (parCle[cle]) return parCle[cle];
+    const [cp, tt, el] = cle.split('-');
+    return DEBUTS[el][+cp] + FINS[+tt];
+  }
+
   // ---------- Petits outils ----------
   const d = v => Math.floor(v / 10); // dizaine
   const u = v => v % 10;             // unité
@@ -127,7 +151,7 @@
 
     return {
       code,
-      espece: { cle: d(corps) + '-' + d(tete) + '-' + el, nom: genre + ' ' + epithete },
+      espece: { cle: d(corps) + '-' + d(tete) + '-' + el, nom: genre + ' ' + epithete, nomCommun: nomCommun(d(corps) + '-' + d(tete) + '-' + el) },
       element: ELEMENTS[el].nom,
       caracteres,
       absents: [['queue', queue], ['pattes', pattes], ['ailes', ailes]].filter(x => x[1] === 0 && !(x[0] === 'ailes' && dAiles !== null)).map(x => x[0]),
@@ -160,7 +184,7 @@
     }
   }
 
-  const api = { lire, element, decrire, maladies, synergiesActives, NOMS_GENES, TABLES: { CORPS, TEINTES, TETES, QUEUES, MOTIFS, PATTES, AILES, LOCOMOTIONS, REGIMES } };
+  const api = { lire, element, decrire, maladies, nomCommun, synergiesActives, NOMS_GENES, TABLES: { CORPS, TEINTES, TETES, QUEUES, MOTIFS, PATTES, AILES, LOCOMOTIONS, REGIMES } };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   else racine.Genetique = api;
 })(typeof self !== 'undefined' ? self : this);

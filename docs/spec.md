@@ -1,0 +1,221 @@
+# Hybridex : spec
+
+20 décembre 2026 · Mathieu
+
+## Problème et solution
+
+Le jeu est une PWA de collection et de génétique : on trouve des créatures autour de soi grâce au GPS, on lit leur code génétique de 28 chiffres et on les croise pour faire naître des espèces nouvelles, rangées dans un arbre phylogénétique.
+
+**Problème.** Les jeux de créatures habituels proposent un catalogue fini : une fois le bestiaire complet, il n’y a plus rien à découvrir. Les croisements y sont souvent opaques et on ne comprend pas pourquoi un bébé ressemble à ses parents.
+
+**Solution.** Chaque créature porte un génome lisible. Le croisement suit des règles simples de dominance, avec des mutations et des synergies cachées (queue plate + corne = ailes) qui font apparaître des caractères inédits. Le joueur devient généticien : il explore, il capture, il croise, il note ses découvertes dans un carnet et voit sa lignée grandir dans l’arbre.
+
+**Joueurs.** Mathieu, Priam et Marion, chacun avec sa sauvegarde, en parties asynchrones. Le jeu est une appli à part, construite sur le modèle habituel : PWA sur GitHub Pages et sauvegarde Google Apps Script.
+
+## Planche 1 : le génome
+
+![Planche 1 : lecture d'un génome et d'une synergie](planches/1-genome.png)
+
+On lit le code deux chiffres par deux chiffres. Les gènes en pointillés valent 00 : le caractère est absent. Les gènes en couleur déclenchent ensemble une synergie cachée, qui fait pousser des ailes et rend le vol possible.
+
+## User stories
+
+Les stories sont regroupées par écran ; « joueur » désigne Mathieu, Priam ou Marion.
+
+**Exploration et carte**
+
+1. En tant que joueur, je veux voir ma position sur une carte OpenStreetMap avec les biomes autour de moi, afin de savoir où chercher.
+2. En tant que joueur, je veux voir des créatures apparaître sur des points de la carte selon le biome réel (parc, forêt, eau, ville), afin que l’endroit compte.
+3. En tant que joueur, je veux retrouver les mêmes créatures que Priam au même endroit le même jour, afin de chasser ensemble.
+4. En tant que joueur, je veux une exploration sans GPS avec 3 à 5 rencontres par jour, afin de jouer depuis le canapé.
+5. En tant que parent, je veux qu’aucune créature n’apparaisse sur une route ou une voie ferrée, afin que Priam joue en sécurité.
+6. En tant que joueur, je veux que la capture ne se lance qu’à l’arrêt, afin de ne pas jouer en marchant.
+7. En tant que joueur, je veux que ma position ne quitte jamais mon téléphone, afin de protéger ma vie privée.
+
+**Capture**
+
+8. En tant que joueur, je veux un mini-jeu de capture court et simple, afin qu’attraper reste un moment de jeu sans frustration.
+9. En tant que joueur, je veux voir le génome d’une créature avant de la capturer, afin de choisir celles qui m’intéressent pour mes croisements.
+
+**Labo et croisement**
+
+10. En tant que joueur, je veux choisir deux parents et lancer un croisement dans un des 3 incubateurs, afin de créer une nouvelle créature.
+11. En tant que joueur, je veux voir avant le croisement quels gènes peuvent être transmis, afin de viser un résultat.
+12. En tant que joueur, je veux une petite chance de mutation, afin d’avoir des surprises.
+13. En tant que joueur, je veux une incubation de quelques heures et une notification à l’éclosion, afin de revenir au bon moment.
+14. En tant que joueur, je veux découvrir des synergies cachées et les voir notées dans mon carnet, afin de sentir que je perce les secrets du jeu.
+15. En tant que joueur, je veux des indices vagues qui se débloquent peu à peu, afin d’être guidé sans qu’on fasse le travail à ma place.
+
+**Bestiaire et arbre**
+
+16. En tant que joueur, je veux un bestiaire des 40 espèces fondatrices et des hybrides découverts, afin de suivre ma collection.
+17. En tant que joueur, je veux voir l’arbre de lignée de mes créations (parents vers enfants), afin de comprendre d’où vient chaque créature.
+18. En tant que joueur, je veux qu’une combinaison inédite de gènes structurels crée une nouvelle espèce avec un nom pseudo-latin, afin de sentir que je l’ai inventée.
+19. En tant que joueur, je veux donner un surnom à mes créatures, afin de me les approprier.
+
+**Combat**
+
+20. En tant que joueur, je veux un combat quotidien au tour par tour contre l’ordi, avec des stats issues du génome, afin que mes croisements servent à quelque chose.
+21. En tant que joueur, je veux affronter « l’ombre » de l’équipe d’un autre joueur, afin de me mesurer à Priam ou Marion sans jouer en même temps.
+22. En tant que joueur, je veux un triangle d’éléments lisible, afin de choisir mes créatures selon l’adversaire.
+
+**Échanges**
+
+23. En tant que joueur, je veux proposer un échange 1 contre 1 qui attend la réponse de l’autre, afin d’échanger même sans être connectés en même temps.
+24. En tant que joueur, je veux prêter une créature pour un croisement sans la céder, afin d’aider un autre joueur.
+
+**Objectifs et saisons**
+
+25. En tant que joueur, je veux 3 objectifs tirés chaque lundi plus un gros contrat, avec une notification ntfy, afin d’avoir un but chaque semaine.
+26. En tant que joueur, je veux des saisons de 8 semaines qui ouvrent une nouvelle branche de l’arbre, afin que le jeu se renouvelle.
+
+**Transversal**
+
+27. En tant que joueur, je veux retrouver ma partie sur téléphone et ordinateur, afin de jouer où je veux.
+28. En tant que joueur, je veux un retour haptique léger seulement, afin de ne pas être gêné par des vibrations.
+
+## Décisions de conception
+
+### Génome
+
+Le génome compte 28 chiffres, soit 14 gènes de 2 chiffres rangés en 3 chromosomes : morphologie, écologie et aptitudes. Pour un gène de catégorie, la dizaine fixe la catégorie et l’unité une nuance (teinte, variante, envergure). Un gène chiffré va de 00 à 99. L’appli affiche le génome sur 3 lignes, une par chromosome. Une créature a toujours un corps et une tête. Pour tous les autres gènes de catégorie, 00 signifie que le caractère est absent, et cette absence se transmet comme une forme.
+
+| Chromosome | Gène | Chiffres | 00 | Dizaine ou valeur | Effet en jeu |
+| --- | --- | --- | --- | --- | --- |
+| Morphologie | G1 Corps | 1-2 | Une forme comme une autre | 10 formes (rond, allongé, massif, serpentin...) ; unité = teinte | Dessin, espèce |
+| Morphologie | G2 Tête | 3-4 | Une forme comme une autre | 10 formes (crête, corne, antennes, bec...) ; unité = variante | Dessin, espèce |
+| Morphologie | G3 Queue | 5-6 | Pas de queue | 10 formes (fine, touffue, plate, dard...) ; unité = motif | Dessin, synergies |
+| Morphologie | G4 Pattes | 7-8 | Pas de pattes | 0 deux pattes, 1 quatre, 2 six, 3 huit, 4 nageoires, 5 tentacules, 6 griffes fouisseuses, 7 sabots, 8 palmes, 9 forme rare ; unité = longueur | Dessin, locomotion possible |
+| Morphologie | G5 Ailes | 9-10 | Pas d’ailes | 0 moignons, 1 plumes, 2 membranes, 3 élytres, 4 voile planeur, 5 à 9 formes rares de saison ; unité = envergure | Vol, esquive |
+| Écologie | G6 Locomotion | 11-12 | Immobile, fixée au sol | 0 marche, 1 course, 2 saut, 3 reptation, 4 fouissage, 5 nage, 6 plongée, 7 plané, 8 vol, 9 lévitation | Lieu d’apparition, esquive |
+| Écologie | G7 Régime | 13-14 | Ne mange pas, vit de son élément | 0 herbivore, 1 frugivore, 2 nectarivore, 3 insectivore, 4 piscivore, 5 carnivore, 6 omnivore, 7 charognard, 8 minéralivore, 9 photosynthèse | Appât qui l’attire, chaîne alimentaire en combat |
+| Écologie | G8 Élément | 15-16 | Neutre, hors triangle | 01-33 Feu, 34-66 Eau, 67-99 Plante | Triangle d’éléments, espèce |
+| Écologie | G9 Rythme | 17-18 | Valeur minimale | 00-39 diurne, 40-59 crépusculaire, 60-99 nocturne | Heure d’apparition sur la carte |
+| Écologie | G10 Tempérament | 19-20 | Valeur minimale | 00 docile à 99 farouche | Difficulté de capture |
+| Aptitudes | G11 Taille | 21-22 | Valeur minimale | 00 minuscule à 99 colossale | Taille du dessin ; petite = esquive, grande = vitalité |
+| Aptitudes | G12 Force | 23-24 | Valeur minimale | 00 à 99 | Dégâts |
+| Aptitudes | G13 Vitalité | 25-26 | Valeur minimale | 00 à 99 | Points de vie |
+| Aptitudes | G14 Vitesse | 27-28 | Valeur minimale | 00 à 99 | Ordre de jeu dans le tour |
+
+Une espèce reste définie par 3 gènes structurels : corps, tête et élément, soit 300 combinaisons en saison 1. Les 11 autres gènes font varier les individus d’une même espèce.
+
+**Cohérence du corps.** La locomotion codée ne s’exprime que si le corps la permet : le vol et le plané demandent des ailes, la nage et la plongée des nageoires ou des palmes, le fouissage des griffes. Une créature sans pattes (00) rampe, nage ou vole selon le reste de son corps. Si le corps ne permet pas le mode codé, la créature utilise le mode compatible le plus proche et sa fiche indique « vol (non exprimé) ». Un gène non exprimé se transmet quand même aux descendants.
+
+### Croisement
+
+- Chaque gène de catégorie (morphologie, locomotion, régime) vient en entier de l’un ou l’autre parent, à 50/50. Une forme marquée « dominante » dans la table des espèces passe à 75 %.
+- L’élément vient d’un des deux parents, à 50/50.
+- Les gènes chiffrés (rythme, tempérament, taille, force, vitalité, vitesse) valent la moyenne des parents, plus ou moins 5, entre 00 et 99.
+- Mutation : 5 % de chance par croisement qu’un chiffre bouge de 1 à 3 crans.
+- Avant de valider, le labo montre pour chaque gène les deux valeurs possibles et leurs chances.
+- 3 incubateurs au maximum, 4 heures d’incubation (réglable), puis une notification à l’éclosion.
+- Pas de monnaie, pas d’énergie, rien de payant.
+
+### Synergies cachées
+
+Une synergie associe deux gènes ou plus et fait apparaître un trait émergent, visible sur le dessin et utile en combat. Elle peut aussi faire apparaître un caractère absent (00). La saison 1 en compte une vingtaine, par exemple :
+
+- Queue plate + corne : des ailes poussent même si le gène Ailes vaut 00, et la créature peut voler.
+- Nageoires + Eau + plongée : branchies, la créature apparaît aussi en eau profonde.
+- Photosynthèse + diurne : elle regagne des points de vie pendant les combats de jour.
+- Griffes fouisseuses + minéralivore : carapace de roche, qui réduit les dégâts reçus.
+- Carnivore + nocturne + farouche : chasseur nocturne, qui joue en premier la nuit.
+
+Chaque synergie découverte est notée dans le carnet du généticien. Des indices vagues se débloquent avec les objectifs, par exemple « Ce qui fend l’eau pourrait aussi fendre l’air ».
+
+### Espèces et noms
+
+- 40 espèces fondatrices dessinées et nommées, sauvages sur la carte.
+- Toute autre combinaison structurelle est un hybride, dessiné automatiquement à partir du génome.
+- Le nom pseudo-latin est généré : un genre tiré du corps et de l’élément, une espèce tirée de la tête, un suffixe par trait émergent (Pyrocornis alatus). Le premier joueur qui crée une espèce lui donne son nom ; chacun peut ajouter un surnom à ses créatures.
+- L’arbre phylogénétique montre la lignée réelle : chaque créature est reliée à ses deux parents.
+
+### Carte et exploration (phase 1)
+
+- Carte OpenStreetMap affichée avec Leaflet, mention « © OpenStreetMap » visible.
+- Les biomes (parc, forêt, eau, ville) viennent des données OSM d’une zone d’environ 1 km, chargées une fois par jour et gardées en cache.
+- Les points d’apparition sont calculés à partir de la case de carte (environ 500 m), de la date et de la saison. Deux joueurs au même endroit le même jour voient donc les mêmes créatures, sans serveur.
+- Aucun point sur une route, un chemin de fer ou dans l’eau profonde : un point trop proche est écarté.
+- La capture se lance à moins de 40 m de la créature, et seulement à l’arrêt.
+- La position reste dans le téléphone : la sauvegarde ne contient que le biome et l’espèce capturée.
+- Mode canapé, sans GPS : 3 à 5 rencontres par jour dans un biome au choix, moins variées que sur la carte.
+
+**L’écologie sur la carte.** Le rythme fixe l’heure de sortie : les nocturnes n’apparaissent qu’après le coucher du soleil, les crépusculaires à l’aube et le soir. La locomotion fixe le lieu : les nageurs près de l’eau, les fouisseurs en forêt et dans les champs, les volants partout. Le régime fixe l’appât : un appât à fruits attire les frugivores pendant 30 minutes.
+
+### Capture
+
+Le mini-jeu dure moins de 10 secondes : un anneau se resserre et il faut toucher au bon moment, avec 3 essais. L’anneau tourne plus vite pour une créature farouche. Une fois capturée, la créature affiche son génome complet.
+
+### Combat
+
+- Équipes de 3, au tour par tour.
+- Les dégâts dépendent de la force, les points de vie de la vitalité et de la taille, l’ordre de jeu de la vitesse.
+- Triangle d’éléments : Feu bat Plante, Plante bat Eau, Eau bat Feu (dégâts × 1,5, ou × 0,67 dans l’autre sens).
+- Le vol donne l’esquive contre les attaques au sol, un carnivore gagne 10 % de dégâts contre un herbivore, et chaque trait émergent ajoute une capacité.
+- Un combat contre l’ordi chaque jour. Chaque joueur enregistre une équipe de défense, qui devient son « ombre » jouée par l’ordi chez les autres.
+
+### Échanges et prêt
+
+- Échange 1 contre 1 asynchrone : une proposition attend dans la boîte de l’autre joueur, qui accepte ou refuse.
+- Prêt pour reproduction : le génome prêté sert de parent une seule fois, la créature reste à son propriétaire.
+- La boîte d’échange passe par la sauvegarde Apps Script commune.
+
+### Objectifs et saisons
+
+- Chaque lundi, le robot GitHub Actions tire 3 objectifs et un gros contrat, puis envoie une notification ntfy.
+- Exemples d’objectifs : créer une créature avec Force ≥ 80, découvrir 2 hybrides Eau, gagner 5 combats, capturer dans 3 biomes différents.
+- Récompenses : un indice de synergie, un 4e incubateur pendant 24 h, un appât qui attire une espèce rare.
+- Saison de 8 semaines : chaque nouvelle saison ouvre une branche de l’arbre (un nouvel élément ou un nouveau biome), de nouvelles fondatrices et de nouvelles synergies.
+
+### Technique et IHM
+
+- PWA sur GitHub Pages, sauvegarde par joueur via Google Apps Script, contenu du jeu (espèces, synergies, objectifs) en JSON dans le dépôt.
+- Créatures dessinées en SVG à partir du génome : le même code donne toujours la même créature. Style cartoon façon Clash Royale.
+- Écran en portrait, 5 onglets : Carte, Labo, Bestiaire, Combat, Carnet (objectifs, échanges, synergies).
+- Retour haptique léger seulement, à la capture et à l’éclosion.
+
+## Planche 2 : les écrans
+
+![Planche 2 : maquettes des écrans](planches/2-ecrans.png)
+
+Ces maquettes de principe montrent l’organisation et non le style final : les créatures seront dessinées en cartoon à partir de leur génome. Le Carnet, 5e onglet, regroupe les objectifs, les échanges et les synergies.
+
+## Planche 3 : l’arbre phylogénétique
+
+![Planche 3 : arbre de lignée](planches/3-arbre.png)
+
+L’arbre se lit de gauche à droite, des fondatrices capturées vers les hybrides créés. Toucher une créature affiche son génome et ses deux parents. Les noms sont des exemples.
+
+## Critères de validation
+
+- **Génome déterministe** : un même code de 28 chiffres donne le même dessin, le même nom et les mêmes stats sur deux téléphones.
+- **Croisement conforme** : sur 1 000 croisements simulés entre deux parents connus, chaque forme sort à 50 % (75 % si dominante) à 3 points près, et les mutations tombent à 5 % à 1 point près.
+- **Synergie** : un parent à queue plate croisé avec un parent à corne peut donner un enfant ailé, et la synergie s’inscrit alors dans le carnet. Une créature codée « vol » mais sans ailes se déplace autrement et transmet quand même le gène.
+- **Apparitions partagées** : deux téléphones dans la même case le même jour affichent les mêmes créatures aux mêmes points.
+- **Sécurité** : sur un trajet test autour de la maison, aucun point n’apparaît sur une route ou une voie ferrée, et la capture refuse de se lancer en mouvement.
+- **Vie privée** : la sauvegarde Apps Script ne contient aucune coordonnée GPS.
+- **Mode canapé** : le jeu reste jouable une semaine entière sans GPS.
+- **Asynchrone** : un échange proposé par Priam le soir est visible et acceptable par Mathieu le lendemain.
+- **Objectifs** : le lundi matin, chaque joueur a 3 objectifs plus un contrat et reçoit une notification ntfy.
+
+## Hors périmètre et notes
+
+**Hors périmètre**
+
+- Combats en temps réel et en direct entre deux téléphones
+- Suivi GPS en arrière-plan, appli fermée
+- Serveur dédié, comptes publics, joueurs en dehors de la famille
+- Achats, publicité et monnaie payante
+- Créatures posées à la main sur la carte
+
+**Questions ouvertes**
+
+- Nom du jeu et du dépôt GitHub
+- Liste des 10 formes de corps, de tête et de queue, et des 20 synergies de la saison 1
+- Durée d’incubation (4 h proposées) à ajuster après les premiers essais
+- Charge des données OSM : vérifier que le service gratuit tient une requête par jour et par joueur
+
+**Risques**
+
+- Le dessin automatique des hybrides doit rester beau quelle que soit la combinaison : c’est le point le plus délicat, à prototyper en premier.
+- Le rythme de jeu à la campagne dépend du nombre de biomes proches : à tester autour de chez toi.

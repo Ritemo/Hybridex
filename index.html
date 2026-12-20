@@ -1,0 +1,225 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#12162b">
+<title>Hybridex</title>
+<link rel="manifest" href="manifest.json">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="icon.svg">
+<style>
+:root {
+  --fond: #12162b; --carte: #1c2242; --carte2: #252c52; --trait: #343d6e;
+  --texte: #f1f3ff; --doux: #a4abd6;
+  --adn: #b6f23c; --rose: #ff5fa2; --cyan: #39d0ff; --or: #ffc94a;
+  --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
+  --rayon: 18px;
+}
+* { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+[hidden] { display: none !important; }
+html, body { margin: 0; height: 100%; background: var(--fond); color: var(--texte);
+  font-family: ui-rounded, "SF Pro Rounded", "Nunito", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
+body { display: flex; flex-direction: column; min-height: 100dvh; }
+button, input { font: inherit; color: inherit; }
+button { cursor: pointer; border: 0; background: none; transition: transform 160ms var(--ease-out); }
+button:active { transform: scale(0.97); }
+h1, h2 { letter-spacing: -0.02em; margin: 0; }
+
+/* En-tête */
+header { display: flex; align-items: center; gap: 10px; padding: calc(12px + env(safe-area-inset-top)) 16px 12px; }
+.logo { display: flex; align-items: center; gap: 8px; font-weight: 900; font-size: 22px; }
+.logo svg { width: 30px; height: 30px; flex-shrink: 0; }
+.logo b { color: var(--adn); }
+.puce { margin-left: auto; display: flex; align-items: center; gap: 8px; background: var(--carte); border-radius: 999px;
+  padding: 6px 12px 6px 6px; font-weight: 700; font-size: 14px; min-height: 44px; }
+.avatar { width: 32px; height: 32px; border-radius: 50%; display: grid; place-items: center; font-weight: 900; color: #12162b; flex-shrink: 0; }
+.etat { width: 9px; height: 9px; border-radius: 50%; background: var(--doux); flex-shrink: 0; }
+.etat.ok { background: var(--adn); } .etat.envoi { background: var(--cyan); }
+.etat.erreur, .etat.horsligne { background: var(--rose); }
+
+main { flex: 1; padding: 4px 16px calc(96px + env(safe-area-inset-bottom)); max-width: 560px; width: 100%; margin: 0 auto; }
+.ecran { display: none; } .ecran.actif { display: block; animation: entree 220ms var(--ease-out); }
+@keyframes entree { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
+
+.carte { background: var(--carte); border-radius: var(--rayon); padding: 16px; margin-bottom: 14px; }
+.titre { font-size: 26px; font-weight: 900; margin: 8px 0 14px; }
+.info { color: var(--doux); font-size: 14px; line-height: 1.45; max-width: 65ch; }
+.etiquette { font-size: 11.5px; font-weight: 800; letter-spacing: 0.08em; text-transform: uppercase; color: var(--doux); margin: 0 0 8px; }
+
+/* Bientôt */
+.bientot { text-align: center; padding: 36px 20px; }
+.bientot .bulle { width: 84px; height: 84px; margin: 0 auto 14px; border-radius: 28px; display: grid; place-items: center; background: var(--carte2); }
+.bientot .bulle svg { width: 44px; height: 44px; }
+.bientot h2 { font-size: 22px; margin-bottom: 6px; }
+.badge { display: inline-block; margin-top: 12px; padding: 6px 12px; border-radius: 999px; background: var(--carte2); color: var(--adn); font-weight: 800; font-size: 13px; }
+
+/* Génome */
+.chromo { margin-bottom: 12px; }
+.genes { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 6px; }
+.gene { background: var(--carte2); border-radius: 12px; padding: 8px 2px 6px; text-align: center; }
+.gene .v { font-size: 20px; font-weight: 900; font-variant-numeric: tabular-nums; }
+.gene .n { font-size: 10.5px; color: var(--doux); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.gene.zero { background: none; outline: 1.5px dashed var(--trait); }
+.gene.zero .v { color: var(--doux); }
+.code { font-family: ui-monospace, "SF Mono", Menlo, monospace; font-size: 13px; color: var(--adn); word-break: break-all; margin-top: 4px; }
+
+/* Formulaires */
+label { display: block; font-size: 13px; font-weight: 700; color: var(--doux); margin: 12px 0 6px; }
+input { width: 100%; background: var(--carte2); border: 1.5px solid transparent; border-radius: 12px; padding: 12px; min-height: 44px; outline: none; }
+input:focus { border-color: var(--cyan); }
+.bouton { display: block; width: 100%; min-height: 48px; margin-top: 14px; border-radius: 14px; font-weight: 800;
+  background: var(--adn); color: #12162b; }
+.bouton.second { background: var(--carte2); color: var(--texte); }
+.ligne { display: flex; justify-content: space-between; gap: 12px; padding: 10px 0; border-top: 1px solid var(--trait); font-size: 14px; }
+.ligne:first-of-type { border-top: 0; }
+.ligne span:last-child { color: var(--doux); text-align: right; }
+.message { font-size: 14px; margin-top: 10px; min-height: 20px; }
+.message.ok { color: var(--adn); } .message.ko { color: var(--rose); }
+
+/* Choix du joueur */
+#choix { position: fixed; inset: 0; background: var(--fond); z-index: 20; display: none; flex-direction: column;
+  justify-content: center; padding: 24px; padding-bottom: calc(24px + env(safe-area-inset-bottom)); }
+#choix.visible { display: flex; }
+#choix .logo { font-size: 38px; justify-content: center; margin-bottom: 6px; }
+#choix .logo svg { width: 48px; height: 48px; }
+#choix .info { text-align: center; margin: 0 auto 26px; }
+.joueur { display: flex; align-items: center; gap: 14px; width: 100%; max-width: 420px; margin: 0 auto 12px;
+  background: var(--carte); border-radius: var(--rayon); padding: 14px; font-size: 20px; font-weight: 800; min-height: 64px; }
+.joueur .avatar { width: 44px; height: 44px; font-size: 20px; }
+
+/* Barre d'onglets */
+nav { position: fixed; left: 0; right: 0; bottom: 0; display: grid; grid-template-columns: repeat(5, 1fr);
+  background: rgba(18, 22, 43, 0.94); backdrop-filter: blur(10px); border-top: 1px solid var(--trait);
+  padding: 6px 4px calc(6px + env(safe-area-inset-bottom)); z-index: 10; }
+nav button { display: flex; flex-direction: column; align-items: center; gap: 3px; min-height: 52px; padding: 4px 0;
+  font-size: 11px; font-weight: 700; color: var(--doux); }
+nav svg { width: 26px; height: 26px; }
+nav button.actif { color: var(--adn); }
+
+.toast { position: fixed; left: 50%; bottom: calc(84px + env(safe-area-inset-bottom)); transform: translate(-50%, 8px); opacity: 0;
+  background: var(--carte2); padding: 10px 16px; border-radius: 12px; font-size: 14px; font-weight: 700; z-index: 30;
+  transition: opacity 200ms var(--ease-out), transform 200ms var(--ease-out); pointer-events: none; max-width: 90vw; }
+.toast.visible { opacity: 1; transform: translate(-50%, 0); }
+
+@media (prefers-reduced-motion: reduce) {
+  .ecran.actif { animation: none; }
+  .toast { transition: opacity 200ms; transform: translate(-50%, 0); }
+}
+</style>
+</head>
+<body>
+
+<header>
+  <div class="logo">
+    <svg viewBox="0 0 64 64" aria-hidden="true"><use href="#helice"/></svg>
+    <span>Hybri<b>dex</b></span>
+  </div>
+  <button class="puce" id="puce" aria-label="Changer de joueur">
+    <span class="avatar" id="puce-avatar"></span><span id="puce-nom"></span><span class="etat" id="etat" title="Sauvegarde"></span>
+  </button>
+</header>
+
+<main>
+  <section class="ecran" id="ecran-carte">
+    <div class="carte bientot">
+      <div class="bulle"><svg viewBox="0 0 24 24" fill="none" stroke="var(--cyan)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 21s-7-6.1-7-11a7 7 0 0 1 14 0c0 4.9-7 11-7 11z"/><circle cx="12" cy="10" r="2.5"/></svg></div>
+      <h2>La carte</h2>
+      <p class="info">Les créatures apparaîtront autour de toi, selon les parcs, les forêts et l'eau près de chez toi.</p>
+      <span class="badge">Arrive avec le ticket #7</span>
+    </div>
+  </section>
+
+  <section class="ecran" id="ecran-labo">
+    <div class="carte bientot">
+      <div class="bulle"><svg viewBox="0 0 24 24" fill="none" stroke="var(--adn)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 3h6M10 3v6l-5 9a2 2 0 0 0 1.8 3h10.4a2 2 0 0 0 1.8-3l-5-9V3"/><path d="M7.5 15h9"/></svg></div>
+      <h2>Le labo</h2>
+      <p class="info">Ton premier œuf t'attend. Tu pourras croiser tes créatures dès que le moteur du génome sera prêt.</p>
+      <span class="badge">Arrive avec les tickets #2 et #5</span>
+    </div>
+  </section>
+
+  <section class="ecran" id="ecran-bestiaire">
+    <div class="carte bientot">
+      <div class="bulle"><svg viewBox="0 0 24 24" fill="none" stroke="var(--or)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 19.5V5a2 2 0 0 1 2-2h12v18H6a2 2 0 0 1-2-1.5z"/><path d="M4 19.5A2 2 0 0 1 6 17.5h12"/></svg></div>
+      <h2>Le bestiaire</h2>
+      <p class="info">Les 40 espèces fondatrices, tes hybrides et l'arbre de lignée de tes créations.</p>
+      <span class="badge">Arrive avec le ticket #9</span>
+    </div>
+  </section>
+
+  <section class="ecran" id="ecran-combat">
+    <div class="carte bientot">
+      <div class="bulle"><svg viewBox="0 0 24 24" fill="none" stroke="var(--rose)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14.5 17.5 3 6V3h3l11.5 11.5M13 19l6-6M16 16l4 4M19 21l2-2"/></svg></div>
+      <h2>Les combats</h2>
+      <p class="info">Des combats au tour par tour, contre l'ordi puis contre l'ombre des autres joueurs.</p>
+      <span class="badge">Arrive avec le ticket #10</span>
+    </div>
+  </section>
+
+  <section class="ecran" id="ecran-carnet">
+    <h1 class="titre">Carnet du généticien</h1>
+
+    <div class="carte">
+      <p class="etiquette">Ton nom de généticien</p>
+      <input id="pseudo" maxlength="24" autocomplete="off" aria-label="Nom de généticien">
+    </div>
+
+    <div class="carte">
+      <p class="etiquette">Ton premier œuf</p>
+      <div id="genome"></div>
+      <div class="code" id="code"></div>
+      <p class="info" style="margin-top:10px">Ce code de 28 chiffres est le génome de ton premier œuf. Il doit être le même sur ton téléphone et sur ton ordinateur.</p>
+    </div>
+
+    <div class="carte">
+      <p class="etiquette">Sauvegarde commune</p>
+      <div id="resume"></div>
+      <label for="url">Adresse du script de sauvegarde</label>
+      <input id="url" inputmode="url" placeholder="https://script.google.com/macros/s/…/exec" autocomplete="off">
+      <label for="cle">Ta clé secrète</label>
+      <input id="cle" autocomplete="off" placeholder="Donnée par le script">
+      <button class="bouton" id="relier">Relier cet appareil</button>
+      <button class="bouton second" id="delier" hidden>Délier cet appareil</button>
+      <p class="message" id="msg-sync"></p>
+    </div>
+
+    <button class="bouton second" id="changer">Changer de joueur</button>
+    <p class="info" style="text-align:center;margin-top:16px" id="version"></p>
+  </section>
+</main>
+
+<nav id="onglets">
+  <button data-ecran="carte"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 21s-7-6.1-7-11a7 7 0 0 1 14 0c0 4.9-7 11-7 11z"/><circle cx="12" cy="10" r="2.5"/></svg>Carte</button>
+  <button data-ecran="labo"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 3h6M10 3v6l-5 9a2 2 0 0 0 1.8 3h10.4a2 2 0 0 0 1.8-3l-5-9V3"/><path d="M7.5 15h9"/></svg>Labo</button>
+  <button data-ecran="bestiaire"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 19.5V5a2 2 0 0 1 2-2h12v18H6a2 2 0 0 1-2-1.5z"/><path d="M4 19.5A2 2 0 0 1 6 17.5h12"/></svg>Bestiaire</button>
+  <button data-ecran="combat"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14.5 17.5 3 6V3h3l11.5 11.5M13 19l6-6M16 16l4 4M19 21l2-2"/></svg>Combat</button>
+  <button data-ecran="carnet"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 3h11a2 2 0 0 1 2 2v16l-4-2-4 2-4-2-3 2V5a2 2 0 0 1 2-2z"/><path d="M9 8h6M9 12h6"/></svg>Carnet</button>
+</nav>
+
+<div id="choix">
+  <div class="logo">
+    <svg viewBox="0 0 64 64" aria-hidden="true"><use href="#helice"/></svg>
+    <span>Hybri<b>dex</b></span>
+  </div>
+  <p class="info">Qui joue sur cet appareil ?</p>
+  <div id="liste-joueurs"></div>
+</div>
+
+<div class="toast" id="toast" role="status"></div>
+
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <defs>
+    <g id="helice" fill="none" stroke-width="5" stroke-linecap="round">
+      <path d="M18 6c0 18 28 18 28 34s-28 16-28 18" stroke="#b6f23c"/>
+      <path d="M46 6c0 18-28 18-28 34s28 16 28 18" stroke="#ff5fa2"/>
+      <path d="M22 15h20M22 49h20M28 32h8" stroke="#39d0ff" stroke-width="4"/>
+    </g>
+  </defs>
+</svg>
+
+<script src="core.js"></script>
+<script src="sync.js"></script>
+<script src="app.js"></script>
+</body>
+</html>

@@ -1,0 +1,83 @@
+# Hybridex
+
+Trouve, capture et croise des créatures dont chaque caractère est écrit dans un génome de 28 chiffres. Un jeu familial pour Mathieu, Priam et Marion, en parties séparées et asynchrones.
+
+La spec complète, avec ses planches, est dans [docs/spec.md](docs/spec.md). Les étapes de construction sont les [issues #1 à #12](../../issues).
+
+## Comment ça marche
+
+```
+Téléphone ou ordinateur                Google Drive de Mathieu
+┌──────────────────────┐   envoi    ┌──────────────────────────────┐
+│ Appli Hybridex (PWA) │ ─────────> │ Script de sauvegarde          │
+│ partie gardée aussi  │ <───────── │ (Google Apps Script)          │
+│ sur l'appareil       │  lecture   │ dossier « Hybridex » :        │
+└──────────────────────┘            │ un fichier par joueur         │
+        ▲                           │ dossier « Hybridex secours » :│
+        │ fichiers de l'appli       │ 7 jours de copies             │
+  GitHub Pages (gratuit)            └──────────────────────────────┘
+```
+
+- L'appli fonctionne seule, sur un appareil, sans rien installer de plus.
+- Le script de sauvegarde permet de retrouver **la même partie** sur le téléphone et sur l'ordinateur. Chaque joueur a sa clé secrète et sa partie.
+- Quand deux appareils ne sont pas d'accord, c'est la modification la plus récente qui gagne. Un appareil neuf, ou qu'on vient de relier, reprend toujours la partie déjà enregistrée : il ne l'écrase jamais.
+
+## Mise en route (une seule fois)
+
+### 1. Publier l'appli
+
+1. Sur GitHub, ouvrir le dépôt **Hybridex**, puis *Settings > Pages*.
+2. Dans *Build and deployment*, choisir *Source : Deploy from a branch*, branche **main**, dossier **/ (root)**, puis *Save*.
+3. Attendre une à deux minutes. L'appli est à l'adresse **https://ritemo.github.io/Hybridex/**.
+4. Sur le téléphone, ouvrir cette adresse dans Chrome, puis menu ⋮ > *Ajouter à l'écran d'accueil*.
+
+### 2. Créer le script de sauvegarde
+
+1. Aller sur [script.google.com](https://script.google.com) avec le compte Google de Mathieu, puis *Nouveau projet*. Le renommer « Hybridex sauvegarde ».
+2. Effacer le contenu de `Code.gs`, puis coller tout le fichier [sauvegarde/Code.gs](sauvegarde/Code.gs) du dépôt. Enregistrer.
+3. En haut, choisir la fonction **creerLesCles**, puis *Exécuter*. Google demande une autorisation : l'accepter (le script n'utilise que le Drive de Mathieu).
+4. Le *Journal d'exécution* affiche une clé pour chaque joueur, par exemple `priam : 3f9a1c0b7d2e`. Les noter et donner à chacun **sa** clé.
+5. *Déployer > Nouveau déploiement*, type **Application Web** :
+   - *Exécuter en tant que* : **Moi**
+   - *Qui a accès* : **Tout le monde**
+6. *Déployer*, puis copier l'**URL de l'application Web** (elle finit par `/exec`).
+7. Vérification : ouvrir cette URL suivie de `?version=1`. La page doit afficher `"ok":true` et la liste des 3 joueurs.
+
+### 3. Relier chaque appareil
+
+Dans l'appli : choisir son prénom, onglet **Carnet**, coller l'adresse du script et sa clé, puis **Relier cet appareil**. Le point à côté du prénom passe au vert quand la sauvegarde est à jour.
+
+Pour vérifier : changer son nom de généticien sur le téléphone, puis ouvrir l'appli sur l'ordinateur. Le nom et le génome du premier œuf doivent être identiques.
+
+## Gestes courants
+
+| Je veux... | Je fais... |
+| --- | --- |
+| Jouer sur un nouvel appareil | J'ouvre l'appli, je choisis mon prénom, je relie l'appareil dans le Carnet |
+| Prêter le téléphone à Priam | Je touche mon prénom en haut à droite, puis « Priam » (sa partie reste séparée) |
+| Retrouver une partie d'hier | Dans le Drive, dossier « Hybridex secours », je copie le fichier du jour voulu à la place de celui du dossier « Hybridex » |
+| Mettre à jour le script | Je recolle `sauvegarde/Code.gs`, puis *Déployer > Gérer les déploiements > Modifier > Nouvelle version* (l'adresse ne change pas) |
+
+## En cas de problème
+
+- **Le point à côté du prénom est rose** : la clé ou l'adresse n'est pas bonne, ou l'appareil est hors ligne. Délier puis relier l'appareil dans le Carnet.
+- **« Le script ne connaît pas encore... »** : relancer `creerLesCles` dans le script.
+- **Les tests ont échoué** (alerte ntfy ou croix rouge dans l'onglet *Actions*) : la dernière modification a cassé le noyau du jeu. L'appli déjà installée continue de marcher.
+- **L'appli ne se met pas à jour sur le téléphone** : la fermer complètement et la rouvrir. Les développeurs doivent changer `VERSION` dans `sw.js` à chaque modification.
+
+### Alerte en cas d'échec des tests (facultatif)
+
+*Settings > Secrets and variables > Actions > New repository secret*, nom **NTFY_ALERTE**, valeur : le nom d'un sujet ntfy avec un suffixe au hasard (par exemple `hybridex-alerte-7k2q`). S'abonner à ce sujet dans l'appli ntfy.
+
+## Fichiers
+
+| Fichier | Rôle |
+| --- | --- |
+| `index.html` | L'écran de l'appli et son style |
+| `app.js` | Choix du joueur, onglets, Carnet |
+| `core.js` | Noyau sans écran : profil, génome, choix de la sauvegarde la plus récente |
+| `sync.js` | Échanges avec le script de sauvegarde |
+| `sw.js`, `manifest.json`, `icon.svg` | Ce qui rend l'appli installable et utilisable hors ligne |
+| `sauvegarde/Code.gs` | Le script de sauvegarde à coller dans Google Apps Script |
+| `tests/core.js` | Tests du noyau (lancés à chaque envoi sur GitHub) |
+| `docs/spec.md` | La spec du jeu et ses planches |

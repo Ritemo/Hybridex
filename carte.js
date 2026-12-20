@@ -1,0 +1,162 @@
+/* Hybridex : logique de la carte (ticket #7), sans écran.
+   - cases d'environ 500 m, identiques pour tous les joueurs
+   - biomes tirés des données OpenStreetMap (requête Overpass)
+   - apparitions déterministes : même case + même jour = mêmes créatures pour tout le monde
+   - aucune créature sur une route ou une voie ferrée, sortie selon le rythme de l'espèce
+   La position du joueur n'est jamais enregistrée : seules les cases servent de repère.
+   Utilisable dans le navigateur (window.Carte) et dans Node (tests). */
+(function (racine) {
+  'use strict';
+  const enNode = typeof module !== 'undefined' && module.exports;
+  const C = () => enNode ? require('./contenu.js') : racine.Contenu;
+  const X = () => enNode ? require('./croisement.js') : racine.Croisement;
+  const G = () => enNode ? require('./genetique.js') : racine.Genetique;
+
+  const PAS_LAT = 0.0045, PAS_LNG = 0.0065; // environ 500 m x 450 à 500 m en France
+  const MARGE = 0.0012;                     // environ 100 m de plus autour de la zone demandée
+  const PAR_CASE = 8;                       // points tirés par case et par jour
+  const ECART_ROUTE = 15;                   // mètres : pas de créature plus près d'une route ou d'un rail
+  const SAISON = 's1';
+  const OVERPASS = 'https://overpass-api.de/api/interpreter';
+
+  // ---------- Géométrie ----------
+  const RAD = Math.PI / 180;
+  function distance(a, b) { // en mètres (a, b : [lat, lng])
+    const dLat = (b[0] - a[0]) * RAD, dLng = (b[1] - a[1]) * RAD;
+    const h = Math.sin(dLat / 2) ** 2 + Math.cos(a[0] * RAD) * Math.cos(b[0] * RAD) * Math.sin(dLng / 2) ** 2;
+    return 2 * 6371000 * Math.asin(Math.sqrt(h));
+  }
+  // Distance d'un point à un segment, en mètres (projection locale, assez précise à l'échelle d'une rue)
+  function distanceSegment(p, a, b) {
+    const k = Math.cos(p[0] * RAD) * 111320, m = 110540;
+    const ax = (a[1] - p[1]) * k, ay = (a[0] - p[0]) * m, bx = (b[1] - p[1]) * k, by = (b[0] - p[0]) * m;
+    const dx = bx - ax, dy = by - ay, l2 = dx * dx + dy * dy;
+    const t = l2 ? Math.max(0, Math.min(1, -(ax * dx + ay * dy) / l2)) : 0;
+    const x = ax + t * dx, y = ay + t * dy;
+    return Math.sqrt(x * x + y * y);
+  }
+  function distanceLigne(p, ligne) {
+    let min = Infinity;
+    for (let i = 1; i < ligne.length; i++) min = Math.min(min, distanceSegment(p, ligne[i - 1], ligne[i]));
+    return min;
+  }
+  function dansPolygone(p, poly) {
+    let dedans = false;
+    for (let i = 0, j = poly.length - 1; i < poly.length; j = i++) {
+      const [yi, xi] = poly[i], [yj, xj] = poly[j];
+      if (((yi > p[0]) !== (yj > p[0])) && (p[1] < (xj - xi) * (p[0] - yi) / (yj - yi) + xi)) dedans = !dedans;
+    }
+    return dedans;
+  }
+
+  // ---------- Cases ----------
+  function caseDe(lat, lng) { return { i: Math.floor(lat / PAS_LAT), j: Math.floor(lng / PAS_LNG) }; }
+  function bornes(i, j) { return { sud: i * PAS_LAT, nord: (i + 1) * PAS_LAT, ouest: j * PAS_LNG, est: (j + 1) * PAS_LNG }; }
+  function voisines(i, j) { const l = []; for (let a = -1; a <= 1; a++) for (let b = -1; b <= 1; b++) l.push({ i: i + a, j: j + b }); return l; }
+
+  // ---------- Données OpenStreetMap ----------
+  function requete(i, j) {
+    const s = bornes(i - 1, j - 1), n = bornes(i + 1, j + 1);
+    const bb = [s.sud - MARGE, s.ouest - MARGE, n.nord + MARGE, n.est + MARGE].map(v => v.toFixed(5)).join(',');
+    return '[out:json][timeout:25];(' +
+      `way["natural"~"^(water|wood|scrub|heath|wetland|grassland)$"](${bb});` +
+      `relation["natural"~"^(water|wood)$"](${bb});` +
+      `way["landuse"~"^(forest|meadow|farmland|orchard|vineyard|grass|recreation_ground|allotments)$"](${bb});` +
+      `relation["landuse"="forest"](${bb});` +
+      `way["leisure"~"^(park|garden|nature_reserve|pitch|playground)$"](${bb});` +
+      `relation["leisure"="park"](${bb});` +
+      `way["waterway"~"^(river|stream|canal|riverbank)$"](${bb});` +
+      `way["highway"~"^(motorway|trunk|primary|secondary|tertiary|unclassified|residential|living_street|service|motorway_link|trunk_link|primary_link|secondary_link)$"](${bb});` +
+      `way["railway"~"^(rail|light_rail|tram|subway)$"](${bb});` +
+      ');out geom;';
+  }
+
+  function typeZone(t) {
+    if (!t) return null;
+    if (t.natural === 'water' || t.waterway === 'riverbank' || t.natural === 'wetland') return 'eau';
+    if (t.natural === 'wood' || t.landuse === 'forest' || t.natural === 'scrub') return 'foret';
+    if (['park', 'garden', 'nature_reserve', 'pitch', 'playground'].indexOf(t.leisure) >= 0 || ['grass', 'recreation_ground', 'allotments'].indexOf(t.landuse) >= 0) return 'parc';
+    if (['meadow', 'farmland', 'orchard', 'vineyard'].indexOf(t.landuse) >= 0 || t.natural === 'heath' || t.natural === 'grassland') return 'champ';
+    return null;
+  }
+
+  // Transforme la réponse Overpass en zones (polygones) et lignes (routes, rails, rivières)
+  function lireOsm(json) {
+    const zones = [], routes = [], rails = [], rivieres = [];
+    const pts = g => (g || []).map(p => [p.lat, p.lon]);
+    (json.elements || []).forEach(e => {
+      const t = e.tags || {};
+      if (e.type === 'way') {
+        const l = pts(e.geometry); if (l.length < 2) return;
+        if (t.highway) { routes.push(l); return; }
+        if (t.railway) { rails.push(l); return; }
+        if (t.waterway && t.waterway !== 'riverbank') { rivieres.push(l); return; }
+        const z = typeZone(t);
+        if (z && l.length >= 4) zones.push({ type: z, poly: l });
+      } else if (e.type === 'relation') {
+        const z = typeZone(t); if (!z) return;
+        (e.members || []).filter(m => m.role === 'outer' && m.geometry).forEach(m => { const l = pts(m.geometry); if (l.length >= 4) zones.push({ type: z, poly: l }); });
+      }
+    });
+    return { zones, routes, rails, rivieres };
+  }
+
+  // Ordre de priorité quand des zones se chevauchent (un étang dans un parc reste de l'eau)
+  const PRIORITE = ['eau', 'foret', 'parc', 'champ'];
+  function biomeDe(p, d) {
+    if (d.rivieres.some(l => distanceLigne(p, l) < 20)) return 'eau';
+    const dans = d.zones.filter(z => dansPolygone(p, z.poly)).map(z => z.type);
+    for (const b of PRIORITE) if (dans.indexOf(b) >= 0) return b;
+    // Hors des zones : près des rues, c'est la ville ; loin de tout, la campagne
+    return d.routes.some(l => distanceLigne(p, l) < 45) ? 'ville' : 'champ';
+  }
+  function tropPresDUneVoie(p, d) {
+    return d.routes.concat(d.rails).some(l => distanceLigne(p, l) < ECART_ROUTE);
+  }
+
+  // ---------- Apparitions ----------
+  function tirerEspece(biome, rand) {
+    const liste = C().FONDATRICES.filter(f => f.biome === biome);
+    const poids = liste.map(f => C().POIDS_RARETE[f.rarete]);
+    let r = rand() * poids.reduce((a, b) => a + b, 0);
+    for (let k = 0; k < liste.length; k++) { r -= poids[k]; if (r < 0) return liste[k]; }
+    return liste[liste.length - 1];
+  }
+  // Créatures d'une case pour un jour donné (date : 'AAAA-MM-JJ', heure de Paris)
+  function apparitions(i, j, date, d) {
+    const rand = X().graine(SAISON + ':' + date + ':' + i + ':' + j);
+    const b = bornes(i, j), out = [];
+    for (let k = 0; k < PAR_CASE; k++) {
+      const p = [b.sud + rand() * PAS_LAT, b.ouest + rand() * PAS_LNG];
+      const graineCreature = rand(); // toujours tiré, même si le point est écarté (les suivants ne bougent pas)
+      if (tropPresDUneVoie(p, d)) continue;
+      const biome = biomeDe(p, d);
+      const espece = tirerEspece(biome, X().graine(String(graineCreature)));
+      const code = X().individu(espece, X().graine('i' + graineCreature));
+      out.push({ id: date + ':' + i + ':' + j + ':' + k, lat: p[0], lng: p[1], biome, espece: espece.nom, fondatrice: espece.id, rarete: espece.rarete, code });
+    }
+    return out;
+  }
+
+  // ---------- Rythme : qui sort à quelle heure ----------
+  function sortie(code, heure) {
+    const r = G().lire(code).rythme;
+    if (r === 'diurne') return heure >= 7 && heure < 20;
+    if (r === 'nocturne') return heure >= 20 || heure < 7;
+    return (heure >= 5 && heure < 10) || (heure >= 17 && heure < 23); // crépusculaire
+  }
+
+  // Date et heure de Paris (les apparitions changent à minuit, heure française)
+  function jourParis(t) {
+    const p = new Intl.DateTimeFormat('fr-CA', { timeZone: 'Europe/Paris', year: 'numeric', month: '2-digit', day: '2-digit' }).format(t || new Date());
+    return p; // AAAA-MM-JJ
+  }
+  function heureParis(t) {
+    const p = new Intl.DateTimeFormat('fr-FR', { timeZone: 'Europe/Paris', hour: 'numeric', hourCycle: 'h23' }).formatToParts(t || new Date());
+    return +p.find(x => x.type === 'hour').value;
+  }
+
+  const api = { PAS_LAT, PAS_LNG, OVERPASS, ECART_ROUTE, distance, distanceLigne, dansPolygone, caseDe, bornes, voisines, requete, lireOsm, biomeDe, tropPresDUneVoie, apparitions, sortie, jourParis, heureParis };
+  if (enNode) module.exports = api;
+  else racine.Carte = api;
+})(typeof self !== 'undefined' ? self : this);

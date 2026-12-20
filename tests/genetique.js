@@ -9,8 +9,8 @@ function test(nom, f) { f(); n++; console.log('ok  ' + nom); }
 // Le génome de la planche 1 : corne, queue plate, pas de pattes ni d'ailes, codé « vol », Feu, nocturne
 const PLANCHE = '4247230000815215726430685477';
 
-test('lecture du génome de la planche 1', () => {
-  const f = G.lire(PLANCHE);
+test('lecture du génome de la planche 1 (sans synergie)', () => {
+  const f = G.lire(PLANCHE, { synergies: false });
   assert.strictEqual(f.caracteres.tete, 'Tête à corne');
   assert.strictEqual(f.caracteres.queue, 'Queue plate annelée');
   assert.strictEqual(f.caracteres.pattes, 'Pas de pattes');
@@ -26,7 +26,7 @@ test('lecture du génome de la planche 1', () => {
 });
 
 test('« vol » sans ailes : non exprimé, la créature rampe', () => {
-  const f = G.lire(PLANCHE);
+  const f = G.lire(PLANCHE, { synergies: false });
   assert.strictEqual(f.locomotion.code, 'vol');
   assert.strictEqual(f.locomotion.ok, false);
   assert.strictEqual(f.locomotion.exprime, 'reptation');
@@ -40,6 +40,19 @@ test('un trait émergent fait pousser des ailes et le vol s\'exprime', () => {
   assert.ok(f.caracteres.ailes.indexOf('trait émergent') > 0);
   assert.deepStrictEqual(f.absents, ['pattes']);
   assert.strictEqual(f.espece.nom, 'Pyrocornis alatus');
+});
+
+test('la synergie corne + queue plate s\'applique toute seule', () => {
+  const f = G.lire(PLANCHE);
+  assert.deepStrictEqual(f.traits, ['ailes', 'chasseur']); // carnivore, nocturne et farouche : chasseur aussi
+  assert.strictEqual(f.locomotion.exprime, 'vol');
+  assert.strictEqual(f.espece.nom, 'Pyrocornis alatus');
+});
+
+test('sans queue plate, pas d\'ailes', () => {
+  const f = G.lire('4247030000815215726430685477');
+  assert.ok(f.traits.indexOf('ailes') < 0);
+  assert.strictEqual(f.locomotion.exprime, 'reptation');
 });
 
 test('corps et tête toujours présents, même à 00', () => {
@@ -57,14 +70,14 @@ test('éléments : 00 neutre, 01-33 Feu, 34-66 Eau, 67-99 Plante', () => {
 });
 
 test('espèce définie par corps, tête et élément seulement', () => {
-  const a = G.lire(PLANCHE), b = G.lire('4949239999815215726430685477');
+  const a = G.lire(PLANCHE, { synergies: false }), b = G.lire('4949239999815215726430685477', { synergies: false });
   assert.strictEqual(a.espece.cle, b.espece.cle);
   assert.notStrictEqual(a.caracteres.corps, b.caracteres.corps); // teinte différente, même espèce
 });
 
 test('nage : possible avec des nageoires, pas avec des pattes', () => {
-  const avec = G.lire('0000004100' + '50' + '0050505050505050');
-  const sans = G.lire('0000000500' + '50' + '0050505050505050');
+  const avec = G.lire('0000004100' + '50' + '0050505050505050', { synergies: false });
+  const sans = G.lire('0000000500' + '50' + '0050505050505050', { synergies: false });
   assert.strictEqual(avec.locomotion.exprime, 'nage');
   assert.strictEqual(sans.locomotion.exprime, 'reptation');
 });

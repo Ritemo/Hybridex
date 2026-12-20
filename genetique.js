@@ -26,6 +26,27 @@
 
   function element(v) { return v === 0 ? 'neutre' : v <= 33 ? 'feu' : v <= 66 ? 'eau' : 'plante'; }
 
+  // Contenu de la saison (synergies) : chargé automatiquement s'il est présent
+  const contenu = () => (typeof module !== 'undefined' && module.exports) ? require('./contenu.js') : racine.Contenu;
+  const NOMS_GENES = ['corps', 'tete', 'queue', 'pattes', 'ailes', 'locomotion', 'regime', 'element', 'rythme', 'temperament', 'taille', 'force', 'vitalite', 'vitesse'];
+
+  // Une synergie est active si toutes ses conditions sont vraies sur les gènes bruts
+  function condition(c, genes) {
+    const v = genes[NOMS_GENES.indexOf(c.gene)];
+    if (c.formes) {
+      const categoriel = ['queue', 'pattes', 'ailes', 'locomotion', 'regime'].indexOf(c.gene) >= 0;
+      if (categoriel && v === 0) return false; // un caractère absent n'a pas de forme
+      if (c.formes.indexOf(d(v)) < 0) return false;
+    }
+    if (c.element && element(v) !== c.element) return false;
+    if (c.min !== undefined && v < c.min) return false;
+    if (c.max !== undefined && v > c.max) return false;
+    return true;
+  }
+  function synergiesActives(genes, liste) {
+    return (liste || []).filter(s => s.si.every(c => condition(c, genes)));
+  }
+
   // ---------- Locomotion : le mode codé ne s'exprime que si le corps le permet ----------
   // Mode de secours : on descend cette liste jusqu'au premier mode possible (la reptation l'est toujours)
   const SECOURS = {
@@ -64,7 +85,12 @@
     if (typeof code !== 'string' || !/^\d{28}$/.test(code)) return null;
     const g = []; for (let i = 0; i < 28; i += 2) g.push(+code.slice(i, i + 2));
     const [corps, tete, queue, pattes, ailes, loco, regime, elem, rythme, temper, taille, force, vitalite, vitesse] = g;
-    const traits = (options && options.traits) || [];
+    options = options || {};
+    let traits = options.traits;
+    if (!traits) {
+      const liste = options.synergies === false ? [] : (options.synergies || (contenu() || {}).SYNERGIES);
+      traits = synergiesActives(g, liste);
+    }
 
     // Un trait émergent peut faire apparaître un caractère absent (ex. des ailes malgré Ailes = 00)
     let dAiles = ailes === 0 ? null : d(ailes);
@@ -74,7 +100,7 @@
     const el = element(elem);
     const mouvement = locomotion(loco, morpho);
     const genre = ELEMENTS[el].prefixe + TETES_LATIN[d(tete)];
-    const epithete = traits.length ? traits[traits.length - 1].latin : CORPS_LATIN[d(corps)];
+    const epithete = traits.length ? traits[0].latin : CORPS_LATIN[d(corps)]; // le premier trait (ordre du contenu) donne son nom
 
     const caracteres = {
       corps: 'Corps ' + CORPS[d(corps)] + ' ' + TEINTES[u(corps)],
@@ -96,11 +122,29 @@
       temperament: palier(temper, [20, 40, 60, 80], ['très docile', 'docile', 'curieux', 'plutôt farouche', 'farouche']),
       taille: palier(taille, [20, 40, 60, 80], ['minuscule', 'petite', 'moyenne', 'grande', 'colossale']),
       aptitudes: { taille, force, vitalite, vitesse, temperament: temper, rythme },
-      traits: traits.map(t => t.id)
+      traits: traits.map(t => t.id),
+      synergies: traits.map(t => ({ id: t.id, nom: t.nom, effet: t.effet, dessin: t.dessin }))
     };
   }
 
-  const api = { lire, element, TABLES: { CORPS, TEINTES, TETES, QUEUES, MOTIFS, PATTES, AILES, LOCOMOTIONS, REGIMES } };
+  // Texte court d'un gène (pour le tableau des chances du labo)
+  function decrire(i, v) {
+    const absent = { 2: 'pas de queue', 3: 'pas de pattes', 4: 'pas d\'ailes', 5: 'immobile', 6: 'ne mange pas' };
+    if (i >= 2 && i <= 6 && v === 0) return absent[i];
+    switch (i) {
+      case 0: return CORPS[d(v)] + ', ' + TEINTES[u(v)];
+      case 1: return TETES[d(v)].replace(/^à /, '');
+      case 2: return QUEUES[d(v)];
+      case 3: return PATTES[d(v)];
+      case 4: return AILES[d(v)].replace(/^ailes /, '');
+      case 5: return LOCOMOTIONS[d(v)];
+      case 6: return REGIMES[d(v)];
+      case 7: return ELEMENTS[element(v)].nom;
+      default: return String(v).padStart(2, '0');
+    }
+  }
+
+  const api = { lire, element, decrire, synergiesActives, NOMS_GENES, TABLES: { CORPS, TEINTES, TETES, QUEUES, MOTIFS, PATTES, AILES, LOCOMOTIONS, REGIMES } };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   else racine.Genetique = api;
 })(typeof self !== 'undefined' ? self : this);

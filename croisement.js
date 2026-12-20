@@ -1,0 +1,103 @@
+/* Hybridex : croisements et individus (tickets #3 et #5).
+   - individu : une créature sauvage tirée d'une espèce fondatrice
+   - chances : ce que deux parents peuvent transmettre, gène par gène
+   - croiser : le génome d'un enfant (dominance, moyenne ± 5, mutation 5 %)
+   Utilisable dans le navigateur (window.Croisement) et dans Node (tests). */
+(function (racine) {
+  'use strict';
+  const enNode = typeof module !== 'undefined' && module.exports;
+  const C = () => enNode ? require('./contenu.js') : racine.Contenu;
+  const G = () => enNode ? require('./genetique.js') : racine.Genetique;
+
+  const NOMS = ['corps', 'tete', 'queue', 'pattes', 'ailes', 'locomotion', 'regime', 'element', 'rythme', 'temperament', 'taille', 'force', 'vitalite', 'vitesse'];
+  const LIBELLES = ['Corps', 'Tête', 'Queue', 'Pattes', 'Ailes', 'Locomotion', 'Régime', 'Élément', 'Rythme', 'Tempérament', 'Taille', 'Force', 'Vitalité', 'Vitesse'];
+  const CATEGORIES = [0, 1, 2, 3, 4, 5, 6]; // transmis en entier par un parent
+  const CHIFFRES = [8, 9, 10, 11, 12, 13];  // moyenne des parents ± 5
+  const ELEMENT = 7;                        // transmis en entier, 50/50
+  const MUTATION = 0.05;
+
+  const genes = code => { const g = []; for (let i = 0; i < 28; i += 2) g.push(+code.slice(i, i + 2)); return g; };
+  const code = g => g.map(v => String(Math.max(0, Math.min(99, v))).padStart(2, '0')).join('');
+  const borne = v => Math.max(0, Math.min(99, v));
+  const entier = (rand, a, b) => a + Math.floor(rand() * (b - a + 1)); // entier entre a et b inclus
+
+  // Générateur pseudo-aléatoire reproductible à partir d'un texte (même graine, même suite)
+  function graine(texte) {
+    let h = 1779033703 ^ texte.length;
+    for (let i = 0; i < texte.length; i++) { h = Math.imul(h ^ texte.charCodeAt(i), 3432918353); h = h << 13 | h >>> 19; }
+    let a = h >>> 0;
+    return () => { a |= 0; a = a + 0x6D2B79F5 | 0; let t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; };
+  }
+
+  // ---------- Individus sauvages ----------
+  // Même espèce que la fondatrice (corps, tête, élément), nuances et aptitudes qui varient
+  function individu(fondatrice, rand) {
+    const g = genes(fondatrice.code);
+    // La dizaine (la forme) ne change pas. Un caractère présent ne doit jamais tomber sur 00 (absent).
+    const nuance = i => {
+      if (i >= 2 && g[i] === 0) return;
+      const dz = Math.floor(g[i] / 10);
+      g[i] = dz * 10 + (i >= 2 && dz === 0 ? entier(rand, 1, 9) : entier(rand, 0, 9));
+    };
+    [0, 1, 2, 3, 4, 5, 6].forEach(nuance);
+    const el = G().element(g[ELEMENT]);
+    g[ELEMENT] = el === 'neutre' ? 0 : el === 'feu' ? entier(rand, 1, 33) : el === 'eau' ? entier(rand, 34, 66) : entier(rand, 67, 99);
+    CHIFFRES.forEach(i => { g[i] = borne(g[i] + entier(rand, -12, 12)); });
+    // le rythme reste dans sa plage (une espèce nocturne ne devient pas diurne)
+    const plage = v => v < 40 ? [0, 39] : v < 60 ? [40, 59] : [60, 99];
+    const [lo, hi] = plage(+fondatrice.code.slice(16, 18));
+    g[8] = Math.max(lo, Math.min(hi, g[8]));
+    return code(g);
+  }
+
+  // ---------- Dominance ----------
+  function forme(i, v) { return (CATEGORIES.indexOf(i) >= 0 && i >= 2 && v === 0) ? null : Math.floor(v / 10); }
+  function dominant(i, v) {
+    const f = forme(i, v); if (f === null) return false;
+    return ((C().DOMINANTS || {})[NOMS[i]] || []).indexOf(f) >= 0;
+  }
+  // Probabilité que l'enfant reçoive la valeur du parent A pour le gène i
+  function partA(i, va, vb) {
+    if (va === vb) return 1;
+    if (i === ELEMENT) return 0.5;
+    const da = dominant(i, va), db = dominant(i, vb);
+    if (forme(i, va) === forme(i, vb)) return 0.5; // même forme, nuances différentes
+    return da && !db ? 0.75 : db && !da ? 0.25 : 0.5;
+  }
+
+  // ---------- Ce que les parents peuvent transmettre ----------
+  function chances(codeA, codeB) {
+    const a = genes(codeA), b = genes(codeB);
+    return NOMS.map((nom, i) => {
+      if (CHIFFRES.indexOf(i) >= 0) {
+        const m = Math.round((a[i] + b[i]) / 2);
+        return { nom, libelle: LIBELLES[i], type: 'chiffre', min: borne(m - 5), max: borne(m + 5), a: a[i], b: b[i] };
+      }
+      const p = partA(i, a[i], b[i]);
+      return { nom, libelle: LIBELLES[i], type: 'categorie', a: a[i], b: b[i], pA: p, pB: 1 - p };
+    });
+  }
+
+  // ---------- Croisement ----------
+  function croiser(codeA, codeB, rand) {
+    rand = rand || Math.random;
+    const a = genes(codeA), b = genes(codeB), e = [];
+    NOMS.forEach((_, i) => {
+      if (CHIFFRES.indexOf(i) >= 0) e[i] = borne(Math.round((a[i] + b[i]) / 2) + entier(rand, -5, 5));
+      else e[i] = rand() < partA(i, a[i], b[i]) ? a[i] : b[i];
+    });
+    let enfant = code(e), mutation = null;
+    if (rand() < MUTATION) {
+      const pos = entier(rand, 0, 27), avant = +enfant[pos];
+      const pas = entier(rand, 1, 3) * (rand() < 0.5 ? -1 : 1);
+      let apres = avant + pas; if (apres < 0 || apres > 9) apres = avant - pas;
+      enfant = enfant.slice(0, pos) + apres + enfant.slice(pos + 1);
+      mutation = { position: pos, gene: LIBELLES[Math.floor(pos / 2)], avant, apres };
+    }
+    return { code: enfant, mutation };
+  }
+
+  const api = { individu, chances, croiser, graine, partA, NOMS, LIBELLES, MUTATION };
+  if (enNode) module.exports = api;
+  else racine.Croisement = api;
+})(typeof self !== 'undefined' ? self : this);

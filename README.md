@@ -22,6 +22,14 @@ Téléphone ou ordinateur                Google Drive de Mathieu
 - Le script de sauvegarde permet de retrouver **la même partie** sur le téléphone et sur l'ordinateur. Chaque joueur a sa clé secrète et sa partie.
 - Quand deux appareils ne sont pas d'accord, c'est la modification la plus récente qui gagne. Un appareil neuf, ou qu'on vient de relier, reprend toujours la partie déjà enregistrée : il ne l'écrase jamais.
 
+## Ce que fait l'appli (version 0.3)
+
+- **Labo** : tes créatures (au départ ton œuf, une Cornebrûle et une Hydrocauda). Touche-en deux pour voir ce qu'elles peuvent transmettre, gène par gène, puis lance l'incubation (3 incubateurs, 4 h). L'œuf éclot même appli fermée : seule l'heure compte. L'analyseur de génome et une galerie de 50 génomes au hasard sont en bas.
+- **Carnet** : ton premier œuf, les synergies découvertes (20 à trouver) et les indices (un de plus tous les 3 croisements). Réglage « Incubation rapide » pour tester en 1 minute.
+- **Carte** : la carte OpenStreetMap, ta position et les créatures autour de toi. Elles dépendent du lieu (parc, forêt, eau, ville, champ), du jour et de l'heure : les nocturnes ne sortent que la nuit. Deux joueurs au même endroit le même jour voient les mêmes créatures. Aucune n'apparaît sur une route ou une voie ferrée. La capture arrive avec le ticket #8.
+
+**Vie privée** : ta position ne quitte jamais le téléphone. Elle sert seulement à demander à OpenStreetMap (service Overpass) les parcs, bois, plans d'eau et rues de ton quartier, gardés en mémoire sur le téléphone pour la journée. La sauvegarde commune ne contient aucune coordonnée.
+
 ## Mise en route (une seule fois)
 
 ### 1. Publier l'appli
@@ -63,7 +71,9 @@ Pour vérifier : changer son nom de généticien sur le téléphone, puis ouvrir
 - **Le point à côté du prénom est rose** : la clé ou l'adresse n'est pas bonne, ou l'appareil est hors ligne. Délier puis relier l'appareil dans le Carnet.
 - **« Le script ne connaît pas encore... »** : relancer `creerLesCles` dans le script.
 - **Les tests ont échoué** (alerte ntfy ou croix rouge dans l'onglet *Actions*) : la dernière modification a cassé le noyau du jeu. L'appli déjà installée continue de marcher.
-- **L'appli ne se met pas à jour sur le téléphone** : la fermer complètement et la rouvrir. Les développeurs doivent changer `VERSION` dans `sw.js` à chaque modification.
+- **L'appli ne se met pas à jour sur le téléphone** : la fermer complètement et la rouvrir, deux fois si besoin. Les développeurs doivent changer `VERSION` dans `sw.js` et le `?v=` des scripts dans `index.html` à chaque modification.
+- **« Biomes indisponibles »** sur la carte : le service gratuit Overpass est surchargé. L'appli réessaie toute seule au bout d'une minute.
+- **La carte reste vide** : autoriser la localisation pour Chrome dans les réglages du téléphone.
 
 ### Alerte en cas d'échec des tests (facultatif)
 
@@ -74,10 +84,16 @@ Pour vérifier : changer son nom de généticien sur le téléphone, puis ouvrir
 | Fichier | Rôle |
 | --- | --- |
 | `index.html` | L'écran de l'appli et son style |
-| `app.js` | Choix du joueur, onglets, Carnet |
-| `core.js` | Noyau sans écran : profil, génome, choix de la sauvegarde la plus récente |
+| `app.js` | Les écrans : joueurs, Labo, Carnet, Carte, sauvegarde |
+| `core.js` | Noyau : profil, génome de départ, choix de la sauvegarde la plus récente |
+| `contenu.js` | **Le contenu de la saison** : 40 espèces fondatrices, 20 synergies, formes dominantes (à modifier pour ajouter des espèces) |
+| `genetique.js` | Lecture d'un génome de 28 chiffres : espèce, nom latin, caractères, synergies |
+| `croisement.js` | Croisements (dominance, moyenne, mutations) et créatures sauvages |
+| `dessin.js` | Dessin d'une créature à partir de son génome |
+| `partie.js` | Règles : créatures de départ, incubateurs, éclosion, carnet, indices |
+| `carte.js` | Cases de la carte, biomes OpenStreetMap, apparitions |
 | `sync.js` | Échanges avec le script de sauvegarde |
 | `sw.js`, `manifest.json`, `icon.svg` | Ce qui rend l'appli installable et utilisable hors ligne |
 | `sauvegarde/Code.gs` | Le script de sauvegarde à coller dans Google Apps Script |
-| `tests/core.js` | Tests du noyau (lancés à chaque envoi sur GitHub) |
+| `tests/` | Tests (lancés à chaque envoi sur GitHub) |
 | `docs/spec.md` | La spec du jeu et ses planches |

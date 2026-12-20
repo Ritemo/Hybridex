@@ -243,10 +243,11 @@
   // Capture ratée : la créature s'enfuit pour la journée
   function rater(profil, a, jour) { const p = completer(profil); marquer(p, a.id, jour); return p; }
 
-  // Mode canapé : 3 à 5 rencontres par jour (toujours le même nombre pour un joueur et un jour), plus les appâts
+  // Mode canapé : 3 rencontres par jour au maximum ; un appât rend une rencontre plus rare mais compte quand même
+  const CANAPE_PAR_JOUR = 3;
   function rencontresDuJour(profil, jour) {
     const p = completer(profil);
-    const total = 3 + Math.floor(X().graine('canape:' + p.joueur + ':' + jour)() * 3);
+    const total = CANAPE_PAR_JOUR;
     const utilisees = p.canape.jour === jour ? p.canape.utilisees : 0;
     return { total, restantes: Math.max(0, total - utilisees), appats: p.appats };
   }
@@ -263,7 +264,7 @@
   // Une rencontre est consommée qu'elle soit capturée ou non
   function consommer(profil, jour, avecAppat) {
     const p = completer(profil);
-    if (avecAppat) { if (p.appats > 0) p.appats--; return p; }
+    if (avecAppat && p.appats > 0) p.appats--;
     if (p.canape.jour !== jour) p.canape = { jour, utilisees: 0 };
     p.canape.utilisees++;
     return p;

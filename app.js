@@ -3,7 +3,7 @@
   'use strict';
   const H = window.Hybridex, S = window.Sync, G = window.Genetique, C = window.Contenu;
   const X = window.Croisement, D = window.Dessin, P = window.Partie, K = window.Carte, B = window.Combat, O = window.Objectifs;
-  const VERSION_APPLI = '2.0.0';
+  const VERSION_APPLI = '2.0.1';
   const COULEURS = { mathieu: '#b6f23c', priam: '#39d0ff', marion: '#ff5fa2' };
   const $ = id => document.getElementById(id);
 
@@ -1340,24 +1340,24 @@
   }
   function apresCapture() { afficherLabo(); afficherBestiaire(); afficherCarnet(); if (donnees) dessinerApparitions(); }
 
-  // ---------- Mode canapé : 3 à 5 rencontres par jour, sans bouger ----------
+  // ---------- Mode canapé : 3 rencontres par jour au maximum, sans bouger ----------
   function modeCanape() {
     const jour = jourIci(), r = P.rencontresDuJour(profil, jour);
     ouvrirModale(f => {
       f.append(el('h2', 'sous-titre', 'Mode canapé'));
       f.append(el('p', 'info', 'Explore un biome depuis chez toi. Rencontres aujourd\'hui : ' + r.restantes + ' sur ' + r.total + '. Appâts : ' + r.appats + '.'));
       let appat = false;
-      if (r.appats > 0) {
+      if (r.appats > 0 && r.restantes) {
         const l = el('label', 'interrupteur'), i = el('input'); i.type = 'checkbox';
         i.addEventListener('change', () => { appat = i.checked; });
-        l.append(el('span', '', 'Utiliser un appât (rencontre peu commune ou rare)'), i); f.append(l);
+        l.append(el('span', '', 'Utiliser un appât (rencontre peu commune ou rare, compte dans les 3)'), i); f.append(l);
       }
       const g = el('div', 'biomes-choix');
       Object.keys(C.BIOMES).forEach(b => {
         const bt = el('button', '', C.BIOMES[b].nom); bt.style.borderLeftColor = C.BIOMES[b].couleur;
-        bt.disabled = !r.restantes && !r.appats;
+        bt.disabled = !r.restantes;
         bt.addEventListener('click', () => {
-          if (!appat && !r.restantes) { toast('Plus de rencontre aujourd\'hui : reviens demain, ou utilise un appât.'); return; }
+          if (!r.restantes) { toast('Plus de rencontre aujourd\'hui : reviens demain.'); return; }
           const a = P.rencontre(profil, b, jour, appat);
           ouvrirModale(f2 => {
             const portrait = svgEl(a.code, 'cn'); portrait.setAttribute('class', 'portrait'); f2.append(portrait);
@@ -1372,7 +1372,7 @@
         g.append(bt);
       });
       f.append(g);
-      if (!r.restantes && !r.appats) f.append(el('p', 'info', 'Plus de rencontre aujourd\'hui. Reviens demain, ou gagne un appât (combat du jour, objectifs).'));
+      if (!r.restantes) f.append(el('p', 'info', 'Plus de rencontre aujourd\'hui : le mode canapé revient demain. Sur la carte, tu peux toujours capturer en te promenant.'));
       const b = el('button', 'bouton second', 'Fermer'); b.addEventListener('click', fermerModale); f.append(b);
     });
   }

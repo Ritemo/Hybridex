@@ -159,12 +159,12 @@ test('capture ratée : la créature s\'enfuit pour la journée seulement', () =>
   assert.ok(!P.dejaVue(p, 'b1', '2026-12-22'));
 });
 
-test('mode canapé : 3 à 5 rencontres par jour, toujours le même nombre', () => {
+test('mode canapé : 3 rencontres par jour au maximum, appât compris', () => {
   const p = P.completer(H.nouveauProfil('marion', T0));
   for (let d = 1; d <= 28; d++) {
     const jour = '2027-02-' + String(d).padStart(2, '0');
     const r = P.rencontresDuJour(p, jour);
-    assert.ok(r.total >= 3 && r.total <= 5);
+    assert.strictEqual(r.total, 3);
     assert.deepStrictEqual(r, P.rencontresDuJour(p, jour));
   }
   let q = p; const total = P.rencontresDuJour(q, JOUR).total;

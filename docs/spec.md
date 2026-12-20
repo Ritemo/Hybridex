@@ -27,7 +27,7 @@ Les stories sont regroupées par écran ; « joueur » désigne Mathieu, Priam o
 1. En tant que joueur, je veux voir ma position sur une carte OpenStreetMap avec les biomes autour de moi, afin de savoir où chercher.
 2. En tant que joueur, je veux voir des créatures apparaître sur des points de la carte selon le biome réel (parc, forêt, eau, ville), afin que l’endroit compte.
 3. En tant que joueur, je veux retrouver les mêmes créatures que Priam au même endroit le même jour, afin de chasser ensemble.
-4. En tant que joueur, je veux une exploration sans GPS avec 3 à 5 rencontres par jour, afin de jouer depuis le canapé.
+4. En tant que joueur, je veux une exploration sans GPS avec 3 rencontres par jour au maximum, afin de jouer depuis le canapé.
 5. En tant que parent, je veux qu’aucune créature n’apparaisse sur une route ou une voie ferrée, afin que Priam joue en sécurité.
 6. En tant que joueur, je veux que la capture ne se lance qu’à l’arrêt, afin de ne pas jouer en marchant.
 7. En tant que joueur, je veux que ma position ne quitte jamais mon téléphone, afin de protéger ma vie privée.
@@ -142,7 +142,7 @@ Chaque synergie découverte est notée dans le carnet du généticien. Des indic
 - Aucun point sur une route, un chemin de fer ou dans l’eau profonde : un point trop proche est écarté.
 - La capture se lance à moins de 40 m de la créature, et seulement à l’arrêt.
 - La position reste dans le téléphone : la sauvegarde ne contient que le biome et l’espèce capturée.
-- Mode canapé, sans GPS : 3 à 5 rencontres par jour dans un biome au choix, moins variées que sur la carte.
+- Mode canapé, sans GPS : 3 rencontres par jour au maximum (appât compris) dans un biome au choix, moins variées que sur la carte.
 
 **L’écologie sur la carte.** Le rythme fixe l’heure de sortie : les nocturnes n’apparaissent qu’après le coucher du soleil, les crépusculaires à l’aube et le soir. La locomotion fixe le lieu : les nageurs près de l’eau, les fouisseurs en forêt et dans les champs, les volants partout. Le régime fixe l’appât : un appât à fruits attire les frugivores pendant 30 minutes.
 

@@ -22,7 +22,7 @@ test('lecture du génome de la planche 1 (sans synergie)', () => {
   assert.strictEqual(f.temperament, 'plutôt farouche');
   assert.strictEqual(f.taille, 'petite');
   assert.deepStrictEqual(f.aptitudes, { taille: 30, force: 68, vitalite: 54, vitesse: 77, temperament: 64, rythme: 72 });
-  assert.strictEqual(f.espece.nom, 'Pyrocornis brevis');
+  assert.strictEqual(f.espece.nom, 'Pyrocornis brevis planicaudus');
 });
 
 test('« vol » sans ailes : non exprimé, la créature rampe', () => {
@@ -39,14 +39,14 @@ test('un trait émergent fait pousser des ailes et le vol s\'exprime', () => {
   assert.strictEqual(f.locomotion.exprime, 'vol');
   assert.ok(f.caracteres.ailes.indexOf('trait émergent') > 0);
   assert.deepStrictEqual(f.absents, ['pattes']);
-  assert.strictEqual(f.espece.nom, 'Pyrocornis alatus');
+  assert.strictEqual(f.espece.nom, 'Pyrocornis alatus penniplanicaudus');
 });
 
 test('la synergie corne + queue plate s\'applique toute seule', () => {
   const f = G.lire(PLANCHE);
   assert.deepStrictEqual(f.traits, ['ailes', 'chasseur']); // carnivore, nocturne et farouche : chasseur aussi
   assert.strictEqual(f.locomotion.exprime, 'vol');
-  assert.strictEqual(f.espece.nom, 'Pyrocornis alatus');
+  assert.strictEqual(f.espece.nom, 'Pyrocornis alatus membraniplanicaudus');
 });
 
 test('sans queue plate, pas d\'ailes', () => {
@@ -129,6 +129,10 @@ test('espèce : élément, corps, tête, queue et ailes ; noms communs tous diff
     }));
   });
   assert.strictEqual(vus.size, 400 * 11 * 7, 'deux espèces ont le même nom commun');
+  const sous = new Set();
+  ['x', 0, 1, 2, 3, 4, 5, 6, 7, 8, 9].forEach(q => ['x', 0, 1, 2, 3, 4, 5].forEach(a => sous.add(G.sousEspece(['9', '9', 'neutre', q, a].join('-')))));
+  assert.strictEqual(sous.size, 77, 'deux sous-espèces ont le même nom latin');
+  C.FONDATRICES.forEach(f => assert.strictEqual(G.lire(f.code).espece.nom.split(' ').length, 2, f.nom));
   // même corps, même tête, même élément mais ailes différentes : deux espèces
   const avec = G.lire('4007004000000000000000000000'.slice(0, 8) + '15' + '000000005050505050'), sans = G.lire('4007004000' + '000000005050505050');
   assert.notStrictEqual(avec.espece.cle, sans.espece.cle);

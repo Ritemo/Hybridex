@@ -46,6 +46,18 @@
     });
     return fondatrices;
   }
+  // Nom latin de sous-espèce (3e mot) : ailes et queue. Les 40 fondatrices gardent leur binôme (Hydrorhina longus).
+  const AILES_LAT = ['brachy', 'penni', 'membrani', 'elytri', 'veli', 'tempori'];
+  const QUEUES_LAT = ['tenui', 'hirsuti', 'plani', 'aculei', 'clavi', 'spiri', 'flabelli', 'furci', 'prehensi', 'luci'];
+  function sousEspece(cle) {
+    if (chargerFondatrices().exactes[cle]) return '';
+    const [, , , q, a] = cle.split('-');
+    if (q === 'x' && a === 'x') return 'nudus';
+    if (q === 'x') return AILES_LAT[+a] + 'pterus';
+    if (a === 'x') return QUEUES_LAT[+q] + 'caudus';
+    return AILES_LAT[+a] + QUEUES_LAT[+q] + 'caudus';
+  }
+
   // Ruisseaucroc plumé à queue plate ; une variante de fondatrice ne cite que ce qui change (Hydrocauda plumé, Cornebrûle sans queue)
   function nomCommun(cle) {
     const F = chargerFondatrices();
@@ -167,7 +179,12 @@
 
     return {
       code,
-      espece: { cle: cleEspece(d(corps), d(tete), el, queue === 0 ? null : d(queue), dAiles), nom: genre + ' ' + epithete, nomCommun: options.sansNom ? null : nomCommun(cleEspece(d(corps), d(tete), el, queue === 0 ? null : d(queue), dAiles)) },
+      espece: (() => {
+        const cle = cleEspece(d(corps), d(tete), el, queue === 0 ? null : d(queue), dAiles);
+        if (options.sansNom) return { cle, nom: genre + ' ' + epithete, nomCommun: null };
+        const sous = sousEspece(cle);
+        return { cle, nom: genre + ' ' + epithete + (sous ? ' ' + sous : ''), nomCommun: nomCommun(cle) };
+      })(),
       element: ELEMENTS[el].nom,
       caracteres,
       absents: [['queue', queue], ['pattes', pattes], ['ailes', ailes]].filter(x => x[1] === 0 && !(x[0] === 'ailes' && dAiles !== null)).map(x => x[0]),
@@ -200,7 +217,7 @@
     }
   }
 
-  const api = { lire, element, decrire, maladies, nomCommun, synergiesActives, NOMS_GENES, TABLES: { CORPS, TEINTES, TETES, QUEUES, MOTIFS, PATTES, AILES, LOCOMOTIONS, REGIMES } };
+  const api = { lire, element, decrire, maladies, nomCommun, sousEspece, synergiesActives, NOMS_GENES, TABLES: { CORPS, TEINTES, TETES, QUEUES, MOTIFS, PATTES, AILES, LOCOMOTIONS, REGIMES } };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   else racine.Genetique = api;
 })(typeof self !== 'undefined' ? self : this);

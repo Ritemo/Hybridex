@@ -21,14 +21,17 @@
 
   // ---------- Saisons : 8 semaines chacune à partir du lundi 21 décembre 2026 ----------
   const DEBUT = '2026-12-21';
+  // Chaque saison met un type d'objectif en avant (toujours présent dans les 3 objectifs de la semaine)
   const SAISONS = [
-    { id: 's1', nom: 'Les Pionniers', texte: '40 espèces fondatrices, 20 synergies à découvrir.' }
+    { id: 's1', nom: 'Les Pionniers', texte: 'Explorer : 40 espèces fondatrices à rencontrer.', favori: 'captures' },
+    { id: 's2', nom: 'Les Hybrideurs', texte: 'Croiser : 44 synergies et 1 600 espèces à découvrir.', favori: 'especes' },
+    { id: 's3', nom: 'Les Champions', texte: 'Combattre : les meilleures équipes de la famille.', favori: 'victoires' }
   ];
   function saison(jour) {
     const semaines = Math.max(0, Math.floor((new Date(lundi(jour)) - new Date(DEBUT)) / (7 * 864e5)));
     const numero = Math.floor(semaines / 8) + 1;
-    const def = SAISONS[Math.min(numero, SAISONS.length) - 1];
-    return { numero, id: def.id, nom: def.nom, texte: def.texte, semaine: (semaines % 8) + 1, prochaine: numero > SAISONS.length ? null : numero };
+    const def = SAISONS[(numero - 1) % SAISONS.length]; // après la dernière, les thèmes reviennent
+    return { numero, id: def.id, nom: def.nom, texte: def.texte, favori: def.favori, semaine: (semaines % 8) + 1 };
   }
 
   // ---------- Catalogue ----------
@@ -53,15 +56,28 @@
   }
   const RECOMPENSES = { indice: 'Un indice de synergie', appat: 'Un appât (rencontre rare en mode canapé)', objet: 'Un objet pour une combinaison impossible', incubateur: 'Un 4e incubateur pendant 24 h' };
 
-  // Les objectifs d'une semaine : 3 types différents + 1 contrat
-  function tirer(cleSemaine) {
+  // Lundi (AAAA-MM-JJ) d'une semaine '2026-S52'
+  function lundiDeSemaine(cle) {
+    const [an, s] = cle.split('-S').map(Number), j4 = new Date(Date.UTC(an, 0, 4)), d = new Date(j4);
+    d.setUTCDate(j4.getUTCDate() - (j4.getUTCDay() + 6) % 7 + (s - 1) * 7);
+    return d.toISOString().slice(0, 10);
+  }
+  // Les objectifs d'une semaine : 3 types différents (dont celui que la saison met en avant) + 1 contrat.
+  // facile : objectifs allégés (cibles divisées par deux, seuils plus bas), pour les plus jeunes joueurs.
+  function tirer(cleSemaine, facile) {
     const rand = X().graine('objectifs:' + cleSemaine);
     const types = ['captures', 'biomes', 'eclosions', 'victoires', 'record', 'especes'];
     for (let i = types.length - 1; i > 0; i--) { const j = Math.floor(rand() * (i + 1)); [types[i], types[j]] = [types[j], types[i]]; }
+    const favori = saison(lundiDeSemaine(cleSemaine)).favori;
+    if (favori && types.indexOf(favori) > 2) { types.splice(types.indexOf(favori), 1); types.unshift(favori); }
     const recompenses = ['indice', 'appat', 'objet'];
     const objectifs = types.slice(0, 3).map((t, k) => Object.assign(objectif(t, rand), { id: 'o' + (k + 1), recompense: recompenses[k] }));
     const contrats = ['synergie', 'volant', 'grandesVictoires', 'grandesEspeces'];
     const contrat = Object.assign(objectif(contrats[Math.floor(rand() * contrats.length)], rand), { id: 'contrat', recompense: 'incubateur', contrat: true });
+    if (facile) objectifs.concat([contrat]).forEach(o => {
+      if (o.type === 'record') { o.n -= 15; o.texte = o.texte.replace(/≥ \d+/, '≥ ' + o.n); return; }
+      if (o.n > 1) { const avant = o.n; o.n = Math.max(1, Math.ceil(o.n / 2)); o.texte = o.texte.replace(String(avant), String(o.n)); if (o.n === 1) o.texte = o.texte.replace('créatures', 'créature').replace('espèces nouvelles', 'espèce nouvelle').replace('biomes différents', 'biome').replace('œufs', 'œuf').replace('combats', 'combat'); }
+    });
     return { semaine: cleSemaine, objectifs, contrat, tous: objectifs.concat([contrat]) };
   }
 

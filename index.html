@@ -230,6 +230,8 @@ details.pliable .carte { background: var(--carte2); }
 .trio button .n { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 100%; color: var(--texte); }
 .adverses { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
 .adverses svg { width: 100%; height: auto; }
+.adverse { text-align: center; font-size: 11px; font-weight: 800; min-width: 0; }
+.adverse .n { color: var(--doux); display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; line-height: 1.2; min-height: 2.4em; }
 .ombre { display: flex; align-items: center; gap: 10px; padding: 10px 0; border-top: 1px solid var(--trait); }
 .ombre:first-of-type { border-top: 0; }
 .ombre .mini { display: flex; flex: 1; min-width: 0; }
@@ -309,12 +311,133 @@ button.pastille { border: 0; min-height: 36px; }
 .mutation.grav-effacement, .mutation.grav-inversion { color: var(--or); }
 .mutation.grav-doublon { color: var(--rose); }
 
+
+/* ---------- Version 2.0 ---------- */
+/* Noms sur deux lignes au lieu d'être coupés */
+.bestiole .n, .case-espece .n, .trio button .n, .combattant .n, .choix-grille button .n {
+  white-space: normal; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden;
+  line-height: 1.2; min-height: 2.4em; overflow-wrap: anywhere; text-overflow: clip; }
+.bestiole { flex-basis: 112px; }
+
+/* Onglets du carnet */
+.segments { display: grid; grid-template-columns: repeat(3, 1fr); gap: 4px; background: var(--carte); border-radius: 14px; padding: 4px; margin: 0 0 14px; position: sticky; top: 0; z-index: 5; }
+.segments button { min-height: 44px; border-radius: 11px; font-weight: 800; font-size: 14px; color: var(--doux); transition: background 160ms ease, color 160ms ease, transform 160ms var(--ease-out); }
+.segments button.actif { background: var(--carte2); color: var(--texte); }
+.onglet-carnet { display: none; } .onglet-carnet.actif { display: block; animation: entree 200ms var(--ease-out); }
+.bandeau-saison { background: linear-gradient(135deg, #2a2560 0%, #1c2242 70%); }
+.bandeau-saison .saison { margin: 0 0 4px; font-size: 15px; }
+.bandeau-saison .info { margin: 0; }
+
+/* Classement */
+.rang { display: flex; align-items: center; gap: 12px; padding: 10px 0; border-top: 1px solid var(--trait); }
+.rang:first-child { border-top: 0; }
+.rang .place { width: 28px; height: 28px; border-radius: 50%; display: grid; place-items: center; font-weight: 900; font-size: 13px; background: var(--carte2); flex-shrink: 0; font-variant-numeric: tabular-nums; }
+.rang .place.p1 { background: var(--or); color: #12162b; } .rang .place.p2 { background: #c9cbe0; color: #12162b; } .rang .place.p3 { background: #d08a4e; color: #12162b; }
+.rang .qui { flex: 1; min-width: 0; } .rang .qui .t { font-weight: 800; } .rang .qui .s { font-size: 12.5px; color: var(--doux); }
+.rang .pts { font-weight: 900; font-size: 18px; font-variant-numeric: tabular-nums; }
+.rang.toi .qui .t { color: var(--adn); }
+
+/* Labo : ce qui peut naître */
+.issues { display: grid; gap: 8px; }
+.issue { display: flex; align-items: center; gap: 10px; background: var(--carte2); border-radius: 14px; padding: 6px 12px 6px 6px; }
+.issue svg { width: 56px; height: 56px; flex-shrink: 0; }
+.issue .corps-issue { flex: 1; min-width: 0; }
+.issue .t { font-weight: 800; font-size: 14px; line-height: 1.25; }
+.issue .s { font-size: 12px; color: var(--doux); font-style: italic; }
+.issue .pct { font-weight: 900; font-size: 17px; font-variant-numeric: tabular-nums; }
+.issue .piste { height: 5px; border-radius: 3px; background: var(--fond); overflow: hidden; margin-top: 5px; }
+.issue .piste div { height: 100%; background: var(--cyan); transform-origin: left; }
+.tag { display: inline-block; margin-left: 6px; padding: 1px 7px; border-radius: 999px; font-size: 10.5px; font-weight: 900; font-style: normal; vertical-align: 2px; }
+.tag.neuf { background: var(--or); color: #12162b; } .tag.a { background: var(--adn); color: #12162b; } .tag.b { background: var(--rose); color: #12162b; }
+.issue.autres { justify-content: space-between; padding: 10px 12px; font-size: 13px; color: var(--doux); }
+.detail-genes { margin-top: 10px; }
+.detail-genes summary { min-height: 44px; display: flex; align-items: center; font-weight: 800; font-size: 14px; color: var(--doux); cursor: pointer; list-style: none; }
+.detail-genes summary::-webkit-details-marker { display: none; }
+.detail-genes summary::after { content: '+'; margin-left: auto; font-size: 20px; }
+.detail-genes[open] summary::after { content: '−'; }
+
+/* Éclosion : héritage */
+.heritage { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin: 6px 0 12px; }
+.heritage .cote { background: var(--carte); border-radius: 14px; padding: 10px; }
+.heritage .cote .t { font-size: 12px; font-weight: 900; margin-bottom: 6px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.heritage .cote.a .t { color: var(--adn); } .heritage .cote.b .t { color: var(--rose); }
+.heritage .puces { display: flex; flex-wrap: wrap; gap: 4px; }
+.heritage .puces span { font-size: 12px; font-weight: 700; background: var(--carte2); padding: 3px 8px; border-radius: 999px; }
+.verdict-espece { text-align: center; font-size: 14px; font-weight: 700; color: var(--doux); margin: 0 0 6px; }
+
+/* Bestiaire : lignées */
+.piste-progres.fine { height: 6px; margin-top: 6px; }
+.piste-progres.fine .rempli { background: var(--cyan); }
+.grille-lignees { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; margin-bottom: 8px; }
+.lignee { background: var(--carte); border-radius: 16px; padding: 8px 10px 10px; text-align: left; min-width: 0; }
+.lignee svg { width: 100%; height: auto; display: block; }
+.lignee .t { font-weight: 900; font-size: 14px; line-height: 1.2; overflow-wrap: anywhere; }
+.lignee .s { font-size: 12px; color: var(--doux); margin-top: 2px; }
+.lignee .pastilles4 { display: flex; gap: 4px; margin-top: 6px; }
+.lignee .pastilles4 i { flex: 1; height: 6px; border-radius: 3px; background: var(--carte2); }
+.lignee .pastilles4 i.ok { background: var(--cyan); }
+.variante { display: flex; align-items: center; gap: 10px; padding: 8px 0; border-top: 1px solid var(--trait); width: 100%; text-align: left; }
+.variante:first-of-type { border-top: 0; }
+.variante svg { width: 64px; height: 64px; flex-shrink: 0; }
+.variante .t { font-weight: 800; } .variante .s { font-size: 12.5px; color: var(--doux); font-style: italic; }
+.variante.inconnue svg { filter: brightness(0) invert(0.25); opacity: 0.55; }
+.variante.inconnue .t { color: var(--doux); }
+
+/* Arbre de lignée */
+.arbre-outils { display: flex; gap: 8px; align-items: center; margin: 4px 0 8px; }
+.arbre-outils button { width: 44px; height: 44px; border-radius: 12px; background: var(--carte); font-size: 20px; font-weight: 900; }
+.arbre-outils .info { margin: 0 0 0 auto; font-size: 12.5px; text-align: right; }
+.arbre-vue { position: relative; height: 58dvh; border-radius: 18px; background: radial-gradient(circle at 30% 20%, #20275040 0%, transparent 60%), var(--carte); overflow: hidden; touch-action: none; cursor: grab; }
+.arbre-vue svg { position: absolute; left: 0; top: 0; overflow: visible; }
+.arbre-vue .noeud { cursor: pointer; transition: opacity 200ms ease; }
+.arbre-vue .lien { transition: opacity 200ms ease; }
+.arbre-vue.focus .noeud:not(.lie), .arbre-vue.focus .lien:not(.lie) { opacity: 0.15; }
+.arbre-carte { display: flex; align-items: center; gap: 10px; background: var(--carte); border-radius: 14px; padding: 8px 10px; margin-top: 8px; min-height: 64px; }
+.arbre-carte svg { width: 52px; height: 52px; flex-shrink: 0; }
+.arbre-carte .corps-a { flex: 1; min-width: 0; } .arbre-carte .t { font-weight: 800; } .arbre-carte .s { font-size: 12.5px; color: var(--doux); }
+
+/* Tutoriel */
+#tuto { position: fixed; inset: 0; z-index: 2600; display: none; background: var(--fond); padding: calc(16px + env(safe-area-inset-top)) 20px calc(20px + env(safe-area-inset-bottom)); }
+#tuto.visible { display: block; }
+.tuto-dedans { max-width: 460px; height: 100%; margin: 0 auto; display: flex; flex-direction: column; }
+.tuto-passer { align-self: flex-end; min-height: 44px; padding: 0 12px; color: var(--doux); font-weight: 800; }
+.tuto-piste { flex: 1; overflow: hidden; position: relative; }
+.tuto-page { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center;
+  transition: transform 320ms var(--ease-out), opacity 240ms var(--ease-out); }
+.tuto-page .scene { width: 100%; max-width: 320px; height: 220px; position: relative; display: grid; place-items: center; }
+.tuto-page h2 { font-size: 26px; font-weight: 900; margin: 18px 0 8px; }
+.tuto-page p { color: var(--doux); font-size: 16px; line-height: 1.45; margin: 0; max-width: 34ch; }
+.tuto-points { display: flex; justify-content: center; gap: 8px; margin: 12px 0 4px; }
+.tuto-points i { width: 8px; height: 8px; border-radius: 4px; background: var(--trait); transition: width 200ms var(--ease-out), background 200ms ease; }
+.tuto-points i.actif { width: 22px; background: var(--adn); }
+.scene .flot { animation: flotter 2.6s ease-in-out infinite; }
+@keyframes flotter { 50% { transform: translateY(-6px); } }
+
+/* Fête */
+.fete { position: fixed; inset: 0; z-index: 3200; pointer-events: none; overflow: hidden; }
+.fete i { position: absolute; left: 50%; top: 42%; width: 10px; height: 14px; border-radius: 3px; opacity: 0;
+  animation: confetti 1100ms var(--ease-out) forwards; animation-delay: var(--t); }
+@keyframes confetti {
+  0% { opacity: 1; transform: translate(-50%, -50%) rotate(0) scale(0.6); }
+  70% { opacity: 1; }
+  100% { opacity: 0; transform: translate(calc(-50% + var(--dx)), calc(-50% + var(--dy))) rotate(var(--r)) scale(1); }
+}
+.fete .eclat { position: absolute; left: 50%; top: 42%; width: 240px; height: 240px; margin: -120px 0 0 -120px; border-radius: 50%;
+  background: radial-gradient(circle, rgba(255, 201, 74, 0.45) 0%, transparent 65%); animation: eclat 700ms var(--ease-out) forwards; }
+@keyframes eclat { from { opacity: 1; transform: scale(0.6); } to { opacity: 0; transform: scale(1.6); } }
+
+@media (hover: hover) and (pointer: fine) {
+  .lignee:hover, .case-espece:hover, .bestiole:hover { background: var(--carte2); }
+}
 @media (prefers-reduced-motion: reduce) {
   .combattant, .combattant .pv div { transition: none; }
   #modale .feuille { transition: opacity 200ms; transform: none; }
   .barre .rempli { transition: none; }
   .ecran.actif { animation: none; }
   .toast { transition: opacity 200ms; transform: translate(-50%, 0); }
+  .fete i { display: none; } .scene .flot { animation: none; }
+  .tuto-page { transition: opacity 200ms; }
+  .onglet-carnet.actif { animation: none; }
 }
 </style>
 </head>
@@ -350,7 +473,11 @@ button.pastille { border: 0; min-height: 36px; }
     <div class="carte" id="panneau-croisement" hidden>
       <div class="duel" id="duel"></div>
       <div class="avis-compat" id="avis-compat"></div>
+      <p class="etiquette" style="margin-top:14px">Ce qui peut naître</p>
+      <div class="issues" id="issues"></div>
+      <details class="detail-genes"><summary>Détail gène par gène</summary>
       <table class="chances" id="chances"></table>
+      </details>
       <button class="bouton" id="lancer">Lancer l'incubation</button>
       <p class="message ko" id="msg-lancer"></p>
     </div>
@@ -378,14 +505,16 @@ button.pastille { border: 0; min-height: 36px; }
     <div class="carte">
       <div class="ligne-progres"><span id="nb-fondatrices"></span><span id="nb-hybrides"></span></div>
       <div class="piste-progres"><div class="rempli" id="progres-bestiaire"></div></div>
+      <div class="piste-progres fine"><div class="rempli" id="progres-especes"></div></div>
       <button class="bouton" id="voir-arbre">Voir l'arbre de lignée</button>
     </div>
     <h2 class="sous-titre">Espèces fondatrices</h2>
     <div class="filtres" id="filtres-biome"></div>
     <div class="grille-bestiaire" id="grille-fondatrices"></div>
-    <h2 class="sous-titre">Espèces nouvelles</h2>
+    <h2 class="sous-titre">Mes lignées</h2>
     <p class="info" id="aide-hybrides"></p>
-    <div class="grille-bestiaire" id="grille-hybrides"></div>
+    <div class="filtres" id="filtres-element"></div>
+    <div class="grille-lignees" id="grille-hybrides"></div>
   </section>
 
   <section class="ecran" id="ecran-combat">
@@ -415,7 +544,17 @@ button.pastille { border: 0; min-height: 36px; }
 
   <section class="ecran" id="ecran-carnet">
     <h1 class="titre">Carnet du généticien</h1>
-    <p class="saison" id="saison"></p>
+    <div class="segments" id="segments-carnet" role="tablist">
+      <button data-onglet="saison" class="actif" role="tab">Saison</button>
+      <button data-onglet="decouvertes" role="tab">Découvertes</button>
+      <button data-onglet="reglages" role="tab">Réglages</button>
+    </div>
+
+    <div class="onglet-carnet actif" data-onglet="saison">
+    <div class="carte bandeau-saison">
+      <p class="saison" id="saison"></p>
+      <p class="info" id="saison-texte"></p>
+    </div>
 
     <div class="carte">
       <p class="etiquette">Objectifs de la semaine</p>
@@ -424,15 +563,47 @@ button.pastille { border: 0; min-height: 36px; }
     </div>
 
     <div class="carte">
+      <p class="etiquette">Classement de la semaine</p>
+      <div id="classement"></div>
+    </div>
+
+    <div class="carte">
       <p class="etiquette">Échanges et prêts</p>
       <div id="echanges"></div>
     </div>
+    </div>
+
+    <div class="onglet-carnet" data-onglet="reglages">
 
     <div class="carte">
       <p class="etiquette">Ton nom de généticien</p>
       <input id="pseudo" maxlength="24" autocomplete="off" aria-label="Nom de généticien">
     </div>
 
+    <div class="carte">
+      <p class="etiquette">Réglages</p>
+      <label class="interrupteur"><span>Sons</span><input type="checkbox" id="sons"></label>
+      <label class="interrupteur"><span>Mode test : éclosion instantanée</span><input type="checkbox" id="rapide"></label>
+      <button class="bouton second" id="revoir-tuto">Revoir le tutoriel</button>
+    </div>
+
+    <div class="carte">
+      <p class="etiquette">Sauvegarde commune</p>
+      <div id="resume"></div>
+      <label for="url">Adresse du script de sauvegarde</label>
+      <input id="url" inputmode="url" placeholder="https://script.google.com/macros/s/…/exec" autocomplete="off">
+      <label for="cle">Ta clé secrète</label>
+      <input id="cle" autocomplete="off" placeholder="Donnée par le script">
+      <button class="bouton" id="relier">Relier cet appareil</button>
+      <button class="bouton second" id="delier" hidden>Délier cet appareil</button>
+      <p class="message" id="msg-sync"></p>
+    </div>
+
+    <button class="bouton second" id="changer">Changer de joueur</button>
+    <p class="info" style="text-align:center;margin-top:16px" id="version"></p>
+    </div>
+
+    <div class="onglet-carnet" data-onglet="decouvertes">
     <div class="carte">
       <p class="etiquette">Ton premier œuf</p>
       <p class="nom-espece" id="oeuf-nom"></p>
@@ -453,25 +624,7 @@ button.pastille { border: 0; min-height: 36px; }
       <div id="indices"></div>
     </div>
 
-    <div class="carte">
-      <p class="etiquette">Réglages</p>
-      <label class="interrupteur"><span>Mode test : éclosion instantanée</span><input type="checkbox" id="rapide"></label>
     </div>
-
-    <div class="carte">
-      <p class="etiquette">Sauvegarde commune</p>
-      <div id="resume"></div>
-      <label for="url">Adresse du script de sauvegarde</label>
-      <input id="url" inputmode="url" placeholder="https://script.google.com/macros/s/…/exec" autocomplete="off">
-      <label for="cle">Ta clé secrète</label>
-      <input id="cle" autocomplete="off" placeholder="Donnée par le script">
-      <button class="bouton" id="relier">Relier cet appareil</button>
-      <button class="bouton second" id="delier" hidden>Délier cet appareil</button>
-      <p class="message" id="msg-sync"></p>
-    </div>
-
-    <button class="bouton second" id="changer">Changer de joueur</button>
-    <p class="info" style="text-align:center;margin-top:16px" id="version"></p>
   </section>
 </main>
 
@@ -504,6 +657,15 @@ button.pastille { border: 0; min-height: 36px; }
   </div>
 </div>
 
+<div id="tuto" role="dialog" aria-modal="true" aria-label="Tutoriel">
+  <div class="tuto-dedans">
+    <button class="tuto-passer" id="tuto-passer">Passer</button>
+    <div class="tuto-piste" id="tuto-piste"></div>
+    <div class="tuto-points" id="tuto-points"></div>
+    <button class="bouton" id="tuto-suivant">Suivant</button>
+  </div>
+</div>
+
 <div class="toast" id="toast" role="status"></div>
 
 <div id="modale" role="dialog" aria-modal="true"><div class="feuille" id="feuille"></div></div>
@@ -518,16 +680,16 @@ button.pastille { border: 0; min-height: 36px; }
   </defs>
 </svg>
 
-<script src="core.js?v=1.6.2"></script>
-<script src="contenu.js?v=1.6.2"></script>
-<script src="genetique.js?v=1.6.2"></script>
-<script src="croisement.js?v=1.6.2"></script>
-<script src="dessin.js?v=1.6.2"></script>
-<script src="partie.js?v=1.6.2"></script>
-<script src="carte.js?v=1.6.2"></script>
-<script src="combat.js?v=1.6.2"></script>
-<script src="objectifs.js?v=1.6.2"></script>
-<script src="sync.js?v=1.6.2"></script>
-<script src="app.js?v=1.6.2"></script>
+<script src="core.js?v=2.0.0"></script>
+<script src="contenu.js?v=2.0.0"></script>
+<script src="genetique.js?v=2.0.0"></script>
+<script src="croisement.js?v=2.0.0"></script>
+<script src="dessin.js?v=2.0.0"></script>
+<script src="partie.js?v=2.0.0"></script>
+<script src="carte.js?v=2.0.0"></script>
+<script src="combat.js?v=2.0.0"></script>
+<script src="objectifs.js?v=2.0.0"></script>
+<script src="sync.js?v=2.0.0"></script>
+<script src="app.js?v=2.0.0"></script>
 </body>
 </html>

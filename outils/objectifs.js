@@ -6,6 +6,7 @@ const O = require('../objectifs.js');
 const jour = O.jourParis(new Date());
 const cle = O.semaine(jour), t = O.tirer(cle), s = O.saison(jour);
 const lignes = t.objectifs.map(o => '• ' + o.texte).concat(['★ Contrat : ' + t.contrat.texte]);
+lignes.push('(Objectifs allégés pour Priam dans son appli.)');
 const titre = 'Hybridex : objectifs de la semaine';
 const message = 'Saison ' + s.numero + ' (' + s.nom + '), semaine ' + s.semaine + ' sur 8\n' + lignes.join('\n');
 console.log(titre + '\n' + message);

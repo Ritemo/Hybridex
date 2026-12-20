@@ -10,6 +10,7 @@
   const X = () => enNode ? require('./croisement.js') : racine.Croisement;
   const G = () => enNode ? require('./genetique.js') : racine.Genetique;
   const O = () => enNode ? require('./objectifs.js') : racine.Objectifs;
+  const H = () => enNode ? require('./core.js') : racine.Hybridex;
 
   const NB_INCUBATEURS = 3;
   const MINUTE = 60 * 1000;
@@ -37,8 +38,8 @@
     }
     p.prochain = Math.max(p.prochain || 0, p.creatures.length + 1);
     if (!p.especes) p.especes = [];
-    // Version 1.6 : une espèce se définit aussi par sa queue et ses ailes ; les anciennes clés (3 parties) sont recalculées
-    const ancienne = k => String(k).split('-').length < 5;
+    // Version 2.0 : une espèce = élément, corps, tête, avec ou sans ailes, avec ou sans queue ; les anciennes clés sont recalculées
+    const ancienne = k => !G().cleValide(k);
     if (p.especes.some(ancienne)) p.especes = [];
     if (p.creees && Object.keys(p.creees).some(ancienne)) p.creees = {};
     if (p.nomsEspeces && Object.keys(p.nomsEspeces).some(ancienne)) Object.keys(p.nomsEspeces).filter(ancienne).forEach(k => delete p.nomsEspeces[k]);
@@ -174,7 +175,7 @@
     const k = p.incubateurs.findIndex((x, i) => !x && i < nb);
     if (k < 0) return { erreur: 'Tous les incubateurs sont occupés.' };
     const r = X().croiser(a.code, b.code, rand);
-    p.incubateurs[k] = { parents: [idA, idB], code: r.code, mutation: r.mutation, debut: maintenant, fin: maintenant + duree(p, a.code, b.code), pretDe: a.pretDe || b.pretDe || null,
+    p.incubateurs[k] = { parents: [idA, idB], codesParents: [a.code, b.code], code: r.code, mutation: r.mutation, debut: maintenant, fin: maintenant + duree(p, a.code, b.code), pretDe: a.pretDe || b.pretDe || null,
       niveau: 1 + Math.max(a.niveau || 1, b.niveau || 1) };
     // Les parents restent dans la collection (bestiaire, combats, échanges) mais ne peuvent plus être croisés
     [a, b].forEach(x => { if (!x.pretDe) x.utilisee = true; });
@@ -190,7 +191,7 @@
     if (!oeuf) return { erreur: 'Incubateur vide.' };
     if (maintenant < oeuf.fin) return { erreur: 'L\'œuf n\'est pas encore prêt.' };
     const avant = p.especes.length;
-    const c = { id: nouvelId(p), code: oeuf.code, origine: 'croisement', parents: oeuf.parents, pretDe: oeuf.pretDe || null, mutation: oeuf.mutation || null, ne: maintenant, surnom: '', niveau: oeuf.niveau || 2 };
+    const c = { id: nouvelId(p), code: oeuf.code, origine: 'croisement', parents: oeuf.parents, codesParents: oeuf.codesParents || null, pretDe: oeuf.pretDe || null, mutation: oeuf.mutation || null, ne: maintenant, surnom: '', niveau: oeuf.niveau || 2 };
     const nouvelles = obtenir(p, c, maintenant);
     // Espèce jamais vue et qui n'est pas une fondatrice : elle entre au registre et pourra vivre dans la nature
     const cle = G().lire(c.code).espece.cle;
@@ -314,7 +315,7 @@
     const cle = O().semaine(O().jourParis(new Date(maintenant)));
     const s = p.semaine.cle === cle ? p.semaine : {};
     const reclames = p.objectifsReclames[cle] || [];
-    const t = O().tirer(cle);
+    const t = O().tirer(cle, !!(H().JOUEURS.find(j => j.id === p.joueur) || {}).facile);
     return { cle, contrat: t.contrat, objectifs: t.objectifs, tous: t.tous.map(o => Object.assign({}, o, { progres: O().progres(o, s), reclame: reclames.indexOf(o.id) >= 0 })) };
   }
   function reclamer(profil, id, maintenant) {

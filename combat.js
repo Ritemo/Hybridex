@@ -20,6 +20,15 @@
     if (mal('trisomie-m')) attaque *= 1.05;
     if (mal('trisomie-e')) { vitesse += 10; attaque *= 0.95; }
     if (mal('trisomie-a')) { pv = Math.round(pv * 1.15); vitesse -= 10; }
+    // Synergies de la version 2.0 : bonus chiffrés, ou effet d'une autre synergie (« comme »)
+    const defs = f.traits.map(id => (C().SYNERGIES || []).find(s => s.id === id)).filter(Boolean);
+    defs.forEach(s => {
+      if (!s.bonus) return;
+      if (s.bonus.pv) pv = Math.round(pv * s.bonus.pv);
+      if (s.bonus.attaque) attaque *= s.bonus.attaque;
+      if (s.bonus.vitesse) vitesse += s.bonus.vitesse;
+    });
+    const traits = f.traits.concat(defs.filter(s => s.comme).map(s => s.comme));
     return {
       pv, attaque, vitesse,
       maladies: m,
@@ -27,7 +36,7 @@
       volant: VOLANTS.indexOf(f.locomotion.exprime) >= 0,
       regime: f.regime,
       petite: a.taille < 20,
-      traits: f.traits
+      traits
     };
   }
   const a = (c, t) => c.traits.indexOf(t) >= 0;

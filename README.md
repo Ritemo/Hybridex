@@ -38,7 +38,10 @@ Téléphone ou ordinateur                Google Drive de Mathieu
   - **Espèces créées dans la nature** : une espèce nouvelle créée au labo entre au registre et peut ensuite apparaître dans la nature (environ une créature sur cinq, dans le biome qui lui correspond), pour tous les joueurs si la sauvegarde commune est reliée.
 - **Bestiaire** : les 40 fondatrices (en silhouette tant qu'on ne les a pas), les espèces nouvelles créées au labo et l'arbre de lignée.
 - **Combats** : ton équipe de 3 contre 3, au tour par tour (Feu bat Plante, Plante bat Eau, Eau bat Feu ; le plus rapide joue en premier ; les volants esquivent). Un combat du jour contre l'ordi (la première victoire rapporte un appât) et les « ombres » des autres joueurs : leur équipe de défense, jouée par l'ordi.
-- **Carnet** : la saison (8 semaines), les 3 objectifs de la semaine et le contrat (récompenses : indices, appâts, 4e incubateur pendant 24 h), les échanges 1 contre 1 et les prêts pour reproduction, les synergies découvertes et les indices. Réglage « Mode test » : les œufs éclosent tout de suite.
+- **Carnet**, en trois onglets :
+  - *Saison* : la saison (8 semaines, avec un thème), les 3 objectifs de la semaine et le contrat (plus faciles pour Priam), le classement de la famille, les échanges et les prêts ;
+  - *Découvertes* : le premier œuf, les 44 synergies et les indices ;
+  - *Réglages* : nom, sons, mode test (éclosion instantanée), revoir le tutoriel, sauvegarde commune, changer de joueur.
 
 Les échanges, les prêts, les ombres et les noms d'espèces passent par la sauvegarde commune : il faut l'avoir installée et reliée (voir plus bas).
 
@@ -67,7 +70,7 @@ Les échanges, les prêts, les ombres et les noms d'espèces passent par la sauv
 
 ### 3. Relier chaque appareil
 
-Dans l'appli : choisir son prénom, onglet **Carnet**, coller l'adresse du script et sa clé, puis **Relier cet appareil**. Le point à côté du prénom passe au vert quand la sauvegarde est à jour.
+Dans l'appli : choisir son prénom, onglet **Carnet > Réglages**, coller l'adresse du script et sa clé, puis **Relier cet appareil**. Le point à côté du prénom passe au vert quand la sauvegarde est à jour.
 
 Pour vérifier : changer son nom de généticien sur le téléphone, puis ouvrir l'appli sur l'ordinateur. Le nom et le génome du premier œuf doivent être identiques.
 
@@ -75,17 +78,17 @@ Pour vérifier : changer son nom de généticien sur le téléphone, puis ouvrir
 
 | Je veux... | Je fais... |
 | --- | --- |
-| Jouer sur un nouvel appareil | J'ouvre l'appli, je choisis mon prénom, je relie l'appareil dans le Carnet |
+| Jouer sur un nouvel appareil | J'ouvre l'appli, je choisis mon prénom, je relie l'appareil dans Carnet > Réglages |
 | Prêter le téléphone à Priam | Je touche mon prénom en haut à droite, puis « Priam » (sa partie reste séparée) |
 | Retrouver une partie d'hier | Dans le Drive, dossier « Hybridex secours », je copie le fichier du jour voulu à la place de celui du dossier « Hybridex » |
-| Mettre à jour le script | Je recolle `sauvegarde/Code.gs`, puis *Déployer > Gérer les déploiements > Modifier > Nouvelle version* (l'adresse ne change pas). La version 3 est nécessaire pour les échanges, les prêts, les ombres et le registre des espèces créées |
-| Proposer un échange | Carnet > Échanges et prêts > Proposer un échange : je choisis le joueur, sa créature, puis la mienne. L'autre accepte ou refuse quand il ouvre l'appli |
+| Mettre à jour le script | Je recolle `sauvegarde/Code.gs`, puis *Déployer > Gérer les déploiements > Modifier > Nouvelle version* (l'adresse ne change pas). La version 4 est nécessaire pour le classement de la famille ; la version 3 suffit pour les échanges, les prêts, les ombres et le registre des espèces créées |
+| Proposer un échange | Carnet > Saison > Échanges et prêts > Proposer un échange : je choisis le joueur, sa créature, puis la mienne. L'autre accepte ou refuse quand il ouvre l'appli |
 | Prêter une créature | Carnet > Prêter une créature : son génome sert une fois de parent dans le labo de l'autre, et la créature reste à moi |
 | Ajouter une espèce ou une synergie | Une ligne dans `contenu.js` (les tests vérifient qu'elle est valide) |
 
 ## En cas de problème
 
-- **Le point à côté du prénom est rose** : la clé ou l'adresse n'est pas bonne, ou l'appareil est hors ligne. Délier puis relier l'appareil dans le Carnet.
+- **Le point à côté du prénom est rose** : la clé ou l'adresse n'est pas bonne, ou l'appareil est hors ligne. Délier puis relier l'appareil dans Carnet > Réglages.
 - **« Le script ne connaît pas encore... »** : relancer `creerLesCles` dans le script.
 - **« Échanges indisponibles » ou « Ombres indisponibles »** : le script de sauvegarde est trop ancien (il faut la version 3). Le mettre à jour (voir Gestes courants).
 - **Les tests ont échoué** (alerte ntfy ou croix rouge dans l'onglet *Actions*) : la dernière modification a cassé le noyau du jeu. L'appli déjà installée continue de marcher.

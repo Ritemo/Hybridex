@@ -36,8 +36,8 @@ test('seules les fondatrices rares ont déjà une synergie', () => {
   C.FONDATRICES.filter(f => f.rarete < 3).forEach(f => assert.deepStrictEqual(G.lire(f.code).traits, [], f.nom));
 });
 
-test('20 synergies bien formées, avec un indice et un effet', () => {
-  assert.strictEqual(C.SYNERGIES.length, 20);
+test('44 synergies bien formées, avec un indice et un effet', () => {
+  assert.strictEqual(C.SYNERGIES.length, 44);
   const ids = new Set();
   C.SYNERGIES.forEach(s => {
     assert.ok(!ids.has(s.id)); ids.add(s.id);

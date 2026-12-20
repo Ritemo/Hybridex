@@ -19,11 +19,10 @@
   const ELEMENTS = { neutre: { nom: 'Neutre', prefixe: 'Aequi' }, feu: { nom: 'Feu', prefixe: 'Pyro' }, eau: { nom: 'Eau', prefixe: 'Hydro' }, plante: { nom: 'Plante', prefixe: 'Sylva' } };
 
   // ---------- Espèces et noms communs ----------
-  // Une espèce = élément + corps + tête + queue + ailes (forme de chaque partie, ou absente).
-  // Teinte, motif, pattes et aptitudes varient au sein d'une même espèce.
-  // Les ailes 5 à 9 sont toutes des « ailes de saison » : une seule classe.
-  const classeAiles = a => a === null || a === undefined ? 'x' : String(Math.min(a, 5));
-  const cleEspece = (corps, tete, el, q, a) => [corps, tete, el, q === null || q === undefined ? 'x' : q, classeAiles(a)].join('-');
+  // Une espèce = élément + corps + tête + avec ou sans ailes + avec ou sans queue : 400 × 4 = 1 600 espèces.
+  // La forme exacte de la queue et des ailes, la teinte, le motif, les pattes et les aptitudes varient au sein d'une espèce.
+  const cleEspece = (corps, tete, el, q, a) => [corps, tete, el, q === null || q === undefined ? 'n' : 'q', a === null || a === undefined ? 'n' : 'a'].join('-');
+  const cleValide = cle => /^\d-\d-[a-z]+-[qn]-[an]$/.test(String(cle));
 
   const DEBUTS = {
     feu: ['Braise', 'Flamme', 'Tison', 'Cendre', 'Brasier', 'Étincelle', 'Fournaise', 'Lave', 'Charbon', 'Volcan'],
@@ -32,8 +31,6 @@
     neutre: ['Pierre', 'Brume', 'Galet', 'Nuage', 'Poussière', 'Silex', 'Ombre', 'Sable', 'Cristal', 'Argile']
   };
   const FINS = ['boule', 'crête', 'tenne', 'bec', 'corne', 'museau', 'trompe', 'croc', 'couronne', 'œil'];
-  const AILES_NOM = ['manchot', 'plumé', 'membraneux', 'cuirassé', 'planeur', 'saisonnier'];
-  const QUEUES_NOM = ['fine', 'touffue', 'plate', 'en dard', 'en massue', 'enroulée', 'en éventail', 'fourchue', 'préhensile', 'lumineuse'];
   let fondatrices = null; // cle complète -> nom, et base (corps-tête-élément) -> { nom, q, a }
   function chargerFondatrices() {
     if (fondatrices) return fondatrices;
@@ -46,29 +43,26 @@
     });
     return fondatrices;
   }
-  // Nom latin de sous-espèce (3e mot) : ailes et queue. Les 40 fondatrices gardent leur binôme (Hydrorhina longus).
-  // Chaque forme a sa propre terminaison : -atus, -urus, -ifer, -alis, -iger, -ilis...
-  const QUEUES_LAT = ['flagellatus', 'comatus', 'planurus', 'aculeatus', 'claviger', 'spiralis', 'flabellifer', 'furcatus', 'prehensilis', 'lucifer'];
-  const AILES_SEULES = ['brachypterus', 'pennatus', 'membranaceus', 'elytratus', 'velifer', 'vernalis'];
-  const AILES_PREFIXE = ['brachy', 'penni', 'membrani', 'elytri', 'veli', 'verni'];
+  // Nom de base d'une lignée (corps-tête-élément) : la fondatrice, sinon le nom fabriqué
+  function nomBase(base) {
+    const ref = chargerFondatrices().bases[base], [cp, tt, el] = base.split('-');
+    return ref ? ref.nom : DEBUTS[el][+cp] + FINS[+tt];
+  }
+  // Nom latin : binôme pour les 40 fondatrices, puis un 3e mot pour les autres :
+  // caudatus (queue, pas d'ailes), volucer (ailes et queue), pinnatus (ailes, pas de queue), nudus (ni l'un ni l'autre)
   function sousEspece(cle) {
     if (chargerFondatrices().exactes[cle]) return '';
     const [, , , q, a] = cle.split('-');
-    if (q === 'x' && a === 'x') return 'nudus';
-    if (q === 'x') return AILES_SEULES[+a];
-    if (a === 'x') return QUEUES_LAT[+q];
-    return AILES_PREFIXE[+a] + QUEUES_LAT[+q];
+    return q === 'q' ? (a === 'a' ? 'volucer' : 'caudatus') : (a === 'a' ? 'pinnatus' : 'nudus');
   }
-
-  // Ruisseaucroc plumé à queue plate ; une variante de fondatrice ne cite que ce qui change (Hydrocauda plumé, Cornebrûle sans queue)
+  // Nom commun : Ruisseaucroc, Ruisseaucroc ailé, Ruisseaucroc sans queue ; une variante de fondatrice ne cite que ce qui change
   function nomCommun(cle) {
     const F = chargerFondatrices();
     if (F.exactes[cle]) return F.exactes[cle];
-    const [cp, tt, el, q, a] = cle.split('-'), ref = F.bases[cp + '-' + tt + '-' + el];
-    const mots = [ref ? ref.nom : DEBUTS[el][+cp] + FINS[+tt]];
-    const montrerA = !ref || ref.a !== a, montrerQ = !ref || ref.q !== q;
-    if (montrerA) { if (a !== 'x') mots.push(AILES_NOM[+a]); else if (ref) mots.push('sans ailes'); }
-    if (montrerQ) { if (q !== 'x') mots.push('à queue ' + QUEUES_NOM[+q]); else if (ref) mots.push('sans queue'); }
+    const [cp, tt, el, q, a] = cle.split('-'), ref = F.bases[cp + '-' + tt + '-' + el] || { nom: DEBUTS[el][+cp] + FINS[+tt], q: 'q', a: 'n' };
+    const mots = [ref.nom];
+    if (a !== ref.a) mots.push(a === 'a' ? 'ailé' : 'sans ailes');
+    if (q !== ref.q) mots.push(q === 'q' ? 'à queue' : 'sans queue');
     return mots.join(' ');
   }
 
@@ -219,7 +213,7 @@
     }
   }
 
-  const api = { lire, element, decrire, maladies, nomCommun, sousEspece, synergiesActives, NOMS_GENES, TABLES: { CORPS, TEINTES, TETES, QUEUES, MOTIFS, PATTES, AILES, LOCOMOTIONS, REGIMES } };
+  const api = { lire, element, decrire, maladies, nomCommun, nomBase, sousEspece, cleValide, synergiesActives, NOMS_GENES, TABLES: { CORPS, TEINTES, TETES, QUEUES, MOTIFS, PATTES, AILES, LOCOMOTIONS, REGIMES } };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   else racine.Genetique = api;
 })(typeof self !== 'undefined' ? self : this);

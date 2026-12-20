@@ -9,7 +9,7 @@
  *            hybridex-echanges.json (échanges et prêts), hybridex-noms.json (noms donnés aux espèces).
  * Copies de secours : dossier « Hybridex secours », une copie par jour et par joueur, 7 jours gardés.
  */
-const VERSION_SCRIPT = 3;
+const VERSION_SCRIPT = 4;
 const JOUEURS = ['mathieu', 'priam', 'marion'];
 const COPIES_GARDEES = 7;
 const DUREE_ECHANGES = 30 * 24 * 3600 * 1000; // on oublie les échanges terminés au bout de 30 jours
@@ -64,7 +64,9 @@ function vitrines(joueur) {
     return {
       joueur: j, pseudo: p.pseudo || j,
       defense: ids.map(function (id) { return parId[id]; }).filter(function (c) { return c; }).map(function (c) { return { code: c.code, surnom: c.surnom || '' }; }),
-      creatures: (p.creatures || []).slice(-60).map(function (c) { return { id: c.id, code: c.code, surnom: c.surnom || '' }; })
+      creatures: (p.creatures || []).slice(-60).map(function (c) { return { id: c.id, code: c.code, surnom: c.surnom || '' }; }),
+      // Pour le classement de la famille (version 4)
+      stats: { especes: (p.especes || []).length, victoires: (p.combats || {}).victoires || 0, semaine: p.semaine || {} }
     };
   }).filter(function (x) { return x; });
 }

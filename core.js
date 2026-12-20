@@ -5,7 +5,7 @@
 
   const JOUEURS = [
     { id: 'mathieu', nom: 'Mathieu' },
-    { id: 'priam', nom: 'Priam' },
+    { id: 'priam', nom: 'Priam', facile: true }, // objectifs allégés
     { id: 'marion', nom: 'Marion' }
   ];
 

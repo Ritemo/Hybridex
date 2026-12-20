@@ -44,4 +44,15 @@ test('saisons de 8 semaines', () => {
   assert.strictEqual(O.saison('2026-12-01').numero, 1); // avant le début : saison 1
 });
 
+
+test('saisons : thème mis en avant, et objectifs allégés pour Priam', () => {
+  ['2026-S52', '2027-S08', '2027-S16'].forEach(cle => {
+    const t = O.tirer(cle), f = O.tirer(cle, true);
+    const fav = O.saison(cle === '2026-S52' ? '2026-12-21' : cle === '2027-S08' ? '2027-02-22' : '2027-04-19').favori;
+    assert.ok(t.objectifs.some(o => o.type === fav), cle + ' : objectif ' + fav);
+    t.tous.forEach((o, i) => { assert.ok(f.tous[i].n <= o.n); assert.ok(!/undefined/.test(f.tous[i].texte)); });
+  });
+  assert.strictEqual(O.saison('2027-02-22').nom, 'Les Hybrideurs');
+  assert.strictEqual(O.saison('2027-06-14').nom, 'Les Pionniers'); // les thèmes reviennent
+});
 console.log(n + ' tests réussis');

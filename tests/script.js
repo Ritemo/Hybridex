@@ -42,7 +42,7 @@ const bete = (id, code) => ({ id, code: code || '4247030000815215556430685477', 
 test('version et joueurs sans clé', () => {
   const m = monde();
   const r = m.get({ version: '1' });
-  assert.strictEqual(r.version, 3);
+  assert.strictEqual(r.version, 4);
   assert.deepStrictEqual(r.joueurs, ['mathieu', 'priam', 'marion']);
 });
 
@@ -66,6 +66,7 @@ test('vitrines : les autres joueurs seulement, avec leur équipe de défense', (
   m.post({ joueur: 'priam', cle: 'kp', profil: partie('priam', 1, [bete('c1'), bete('c2')], { defense: ['c2'] }) });
   m.post({ joueur: 'marion', cle: 'kn', profil: partie('marion', 1, [bete('c1')]) });
   const v = m.get({ joueur: 'priam', cle: 'kp', autres: '1' }).autres;
+  v.forEach(x => assert.ok(x.stats && typeof x.stats.especes === 'number', 'statistiques pour le classement'));
   assert.deepStrictEqual(v.map(x => x.joueur), ['marion']);
   const v2 = m.get({ joueur: 'marion', cle: 'kn', autres: '1' }).autres;
   assert.strictEqual(v2[0].defense.length, 1);

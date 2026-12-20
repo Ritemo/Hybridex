@@ -208,6 +208,16 @@ L’arbre se lit de gauche à droite, des fondatrices capturées vers les hybrid
   - Yeux vairons (unités de la tête et de la queue à 7) : un œil de chaque couleur, sans effet.
   - Environ 13 % des génomes au hasard en ont au moins une ; aucune fondatrice de référence n'en a.
 
+## Ajouts de la version 2.0
+
+- Espèces regroupées : une espèce = élément + corps + tête + avec ou sans ailes + avec ou sans queue, soit 1 600 espèces. La forme exacte de la queue et des ailes devient une variation individuelle. Une lignée (corps + tête + élément) a 4 variantes.
+- Noms : Ruisseaucroc, Ruisseaucroc ailé, Ruisseaucroc sans queue ; variantes des fondatrices nommées d'après elles (Hydrocauda ailé). Latin : binôme pour les fondatrices, puis caudatus, volucer, pinnatus ou nudus.
+- 44 synergies (24 nouvelles, découvertes seulement par croisement) ; les 40 fondatrices restent les mêmes.
+- Saisons à thème (Pionniers : captures, Hybrideurs : espèces, Champions : combats), qui reviennent ensuite ; objectifs allégés pour Priam.
+- Labo : « Ce qui peut naître » (300 croisements simulés, espèces les plus probables, nouvelles signalées) ; à l'éclosion, ce que le bébé tient de chaque parent.
+- Bestiaire : lignées avec leurs 4 variantes ; arbre de lignée dessiné, zoomable, avec la famille d'une créature mise en avant.
+- Carnet en trois onglets, classement de la famille (script de sauvegarde version 4), tutoriel de 4 écrans, petite fête et sons désactivables pour les découvertes.
+
 ## Critères de validation
 
 - **Génome déterministe** : un même code de 28 chiffres donne le même dessin, le même nom et les mêmes stats sur deux téléphones.

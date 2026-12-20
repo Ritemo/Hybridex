@@ -198,6 +198,16 @@ L’arbre se lit de gauche à droite, des fondatrices capturées vers les hybrid
 - **Mutations graduées** (toujours 5 % des croisements) : légère (60 %), effacement d'un caractère (15 %), inversion de deux aptitudes (15 %), doublon : une aptitude +25 et une autre -15 (10 %).
 - **Espèces créées dans la nature** : registre partagé des espèces nouvelles créées au labo ; environ une créature sauvage sur cinq peut appartenir à l'une d'elles, dans le biome qui lui correspond (eau pour les nageurs et l'élément Eau, champ pour les herbivores, sinon forêt, parc ou ville selon l'élément).
 
+## Ajouts de la version 1.3
+
+- **Niveau** = place dans l'arbre de lignée (génération) ; l'arbre range une colonne par niveau. Tous les niveaux se croisent entre eux.
+- **Maladies génétiques visibles**, lues dans le génome (même code, même créature) :
+  - Trisomie d'un chromosome : deux gènes voisins identiques et présents dans le même chromosome. Morphologie : la partie du second gène est dessinée en double (+5 % d'attaque). Écologie : aura double, +10 de vitesse, -5 % d'attaque. Aptitudes : gigantisme, +15 % de points de vie, -10 de vitesse.
+  - Albinisme (unités du corps et de la tête à 0) : blanc aux yeux roses, -10 % de points de vie le jour, +10 % d'esquive la nuit.
+  - Mélanisme (unités à 9) : tout noir, +15 % d'esquive la nuit.
+  - Yeux vairons (unités de la tête et de la queue à 7) : un œil de chaque couleur, sans effet.
+  - Environ 13 % des génomes au hasard en ont au moins une ; aucune fondatrice de référence n'en a.
+
 ## Critères de validation
 
 - **Génome déterministe** : un même code de 28 chiffres donne le même dessin, le même nom et les mêmes stats sur deux téléphones.

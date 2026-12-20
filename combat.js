@@ -14,11 +14,15 @@
 
   // ---------- Statistiques de combat ----------
   function stats(code) {
-    const f = G().lire(code), a = f.aptitudes;
+    const f = G().lire(code), a = f.aptitudes, m = (f.maladies || []).map(x => x.id), mal = id => m.indexOf(id) >= 0;
+    // Maladies génétiques : des effets mêlés, jamais seulement négatifs
+    let pv = 60 + a.vitalite + Math.round(a.taille / 3), attaque = 12 + a.force * 0.35, vitesse = a.vitesse;
+    if (mal('trisomie-m')) attaque *= 1.05;
+    if (mal('trisomie-e')) { vitesse += 10; attaque *= 0.95; }
+    if (mal('trisomie-a')) { pv = Math.round(pv * 1.15); vitesse -= 10; }
     return {
-      pv: 60 + a.vitalite + Math.round(a.taille / 3),
-      attaque: 12 + a.force * 0.35,
-      vitesse: a.vitesse,
+      pv, attaque, vitesse,
+      maladies: m,
       element: f.element,
       volant: VOLANTS.indexOf(f.locomotion.exprime) >= 0,
       regime: f.regime,
@@ -28,8 +32,9 @@
   }
   const a = (c, t) => c.traits.indexOf(t) >= 0;
 
-  function combattant(code, camp, k, nom) {
+  function combattant(code, camp, k, nom, nuit) {
     const s = stats(code);
+    if (!nuit && s.maladies.indexOf('albinisme') >= 0) s.pv = Math.round(s.pv * 0.9); // fragile au soleil
     return Object.assign(s, { code, camp, k, nom: nom || G().lire(code).espece.nom, max: s.pv, poison: 0, etourdi: false, controleUtilise: false, criUtilise: false, ralenti: 0 });
   }
 
@@ -39,7 +44,7 @@
     return {
       nuit: !!options.nuit,
       rand: options.rand || Math.random,
-      equipes: [codesA.map((c, k) => combattant(c, 0, k, nomsA[k])), codesB.map((c, k) => combattant(c, 1, k, nomsB[k]))],
+      equipes: [codesA.map((c, k) => combattant(c, 0, k, nomsA[k], options.nuit)), codesB.map((c, k) => combattant(c, 1, k, nomsB[k], options.nuit))],
       file: [], tour: 0, journal: [], fini: false, gagnant: null
     };
   }
@@ -99,6 +104,8 @@
     if (a(def, 'camouflage')) p += 0.15;
     if (def.petite) p += 0.1;
     if (a(def, 'luminescence') && e.nuit) p += 0.2;
+    if (e.nuit && def.maladies.indexOf('albinisme') >= 0) p += 0.1;
+    if (e.nuit && def.maladies.indexOf('melanisme') >= 0) p += 0.15;
     return Math.min(p, 0.6);
   }
 

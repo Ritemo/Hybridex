@@ -77,6 +77,13 @@ test('le venin empoisonne, le souffle de feu touche toute l\'équipe', () => {
   assert.ok(e2.journal.filter(j => j.type === 'coup' || j.type === 'esquive').filter(j => j.qui.camp === 0).length === 3);
 });
 
+test('maladies en combat : gigantisme plus résistant mais plus lent', () => {
+  const sain = K.stats('4247031200815215555440415477'), geant = K.stats('4247031200815215555440405477');
+  assert.ok(geant.pv > sain.pv && geant.vitesse < sain.vitesse);
+  const albinos = '4070031200815215555430685477';
+  assert.ok(K.creer([albinos], [albinos], { nuit: false }).equipes[0][0].pv < K.creer([albinos], [albinos], { nuit: true }).equipes[0][0].pv);
+});
+
 test('adversaires du jour : 3 créatures, les mêmes toute la journée', () => {
   const eq = [code('Matouflet'), code('Rataupe'), code('Crabouille')];
   const a = K.adversairesDuJour('2026-12-20', 'priam', eq), b = K.adversairesDuJour('2026-12-20', 'priam', eq);

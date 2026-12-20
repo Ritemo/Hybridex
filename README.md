@@ -22,7 +22,7 @@ Téléphone ou ordinateur                Google Drive de Mathieu
 - Le script de sauvegarde permet de retrouver **la même partie** sur le téléphone et sur l'ordinateur. Chaque joueur a sa clé secrète et sa partie.
 - Quand deux appareils ne sont pas d'accord, c'est la modification la plus récente qui gagne. Un appareil neuf, ou qu'on vient de relier, reprend toujours la partie déjà enregistrée : il ne l'écrase jamais.
 
-## Ce que fait l'appli (version 1.2)
+## Ce que fait l'appli (version 1.3)
 
 - **Au premier lancement** : chaque joueur tape 28 chiffres au hasard, qui deviennent le code génétique de sa première bestiole.
 
@@ -31,7 +31,8 @@ Téléphone ou ordinateur                Google Drive de Mathieu
 - **Labo** : touche deux créatures pour voir ce qu'elles peuvent transmettre, gène par gène, puis lance l'incubation (3 incubateurs). La durée dépend des parents : 5 min pour deux créatures proches, jusqu'à 1 h pour deux créatures très différentes. L'œuf éclot même appli fermée. Le premier qui crée une espèce nouvelle lui donne son nom. En bas : l'analyseur de génome.
 - **Règles du labo** :
   - Une créature ne se croise **qu'une fois** : ensuite elle reste dans la collection (bestiaire, combats, échanges) mais n'apparaît plus dans le labo. Il faut donc capturer pour continuer à croiser.
-  - **Niveaux** : niveau 1 pour une créature sauvage, niveau du parent le plus élevé + 1 pour un enfant. Tous les niveaux se croisent entre eux.
+  - **Niveaux** : la place dans l'arbre de lignée. Niveau 1 pour une créature sauvage ou de départ, niveau du parent le plus élevé + 1 pour un enfant. Tous les niveaux se croisent entre eux (un hybride avec un hybride, ou avec une créature de base). L'arbre range une colonne par niveau.
+  - **Maladies génétiques**, visibles sur la créature et dans sa fiche : trisomie du chromosome Morphologie (une partie du corps en double), Écologie (créature survoltée, aura double), Aptitudes (gigantisme), albinisme, mélanisme, yeux vairons. Elles se lisent dans le génome (deux gènes voisins identiques pour une trisomie), arrivent avec les croisements et les mutations, et ont des effets mêlés en combat.
   - **Combinaisons impossibles**, sauf condition : Feu × Plante (objet Cendre fertile), volante × plongeuse (la nuit, de 22 h à 6 h), minuscule × colossale (objet Potion d'harmonie), fouisseuse × nageuse (au bord de l'eau, position vérifiée avec la carte). Les objets se trouvent en capturant (environ une fois sur cinq) et avec les objectifs de la semaine.
   - **Mutations** (5 % des croisements) : légères le plus souvent (une nuance change), parfois un effacement (un caractère disparaît), une inversion (deux aptitudes s'échangent) ou un doublon (une aptitude +25, une autre -15).
   - **Espèces créées dans la nature** : une espèce nouvelle créée au labo entre au registre et peut ensuite apparaître dans la nature (environ une créature sur cinq, dans le biome qui lui correspond), pour tous les joueurs si la sauvegarde commune est reliée.

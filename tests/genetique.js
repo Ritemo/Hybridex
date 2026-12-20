@@ -93,6 +93,26 @@ test('même code, même fiche (10 000 génomes)', () => {
   }
 });
 
+test('maladies génétiques : trisomies, albinisme, mélanisme, yeux vairons', () => {
+  const ids = c => G.lire(c).maladies.map(m => m.id + (m.partie ? ':' + m.partie : ''));
+  assert.deepStrictEqual(ids('4247030000815215555430685477'), []);
+  assert.deepStrictEqual(ids('4223230000815215555430685477'), ['trisomie-m:queue']);
+  assert.deepStrictEqual(ids('4247031200815215727230685477'), ['trisomie-e']);
+  assert.deepStrictEqual(ids('4247031200815215555440405477'), ['trisomie-a']);
+  assert.deepStrictEqual(ids('4070031200815215555430685477'), ['albinisme']);
+  assert.deepStrictEqual(ids('4979031200815215555430685477'), ['melanisme']);
+  assert.deepStrictEqual(ids('4247271200815215555430685477'), ['vairons']);
+  assert.deepStrictEqual(ids('4247000000815215555430685477'), [], 'des caractères absents (00) ne font pas de trisomie');
+  G.lire('4223230000815215555430685477').maladies.forEach(m => assert.ok(m.nom && m.texte && m.effet));
+});
+
+test('maladies rares : moins d\'une créature sur six au hasard, aucune fondatrice', () => {
+  let s = 3, n = 0; const rand = () => { s = (s * 1103515245 + 12345) % 2147483648; return s / 2147483648; };
+  for (let i = 0; i < 20000; i++) { let c = ''; for (let k = 0; k < 28; k++) c += Math.floor(rand() * 10); if (G.lire(c).maladies.length) n++; }
+  assert.ok(n / 20000 < 0.17 && n / 20000 > 0.05, n / 200 + ' %');
+  require('../contenu.js').FONDATRICES.forEach(f => assert.deepStrictEqual(G.lire(f.code).maladies, [], f.nom));
+});
+
 test('un code mal formé ne donne pas de fiche', () => {
   assert.strictEqual(G.lire('42'), null);
   assert.strictEqual(G.lire(null), null);

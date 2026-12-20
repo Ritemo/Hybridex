@@ -3,7 +3,7 @@
   'use strict';
   const H = window.Hybridex, S = window.Sync, G = window.Genetique, C = window.Contenu;
   const X = window.Croisement, D = window.Dessin, P = window.Partie, K = window.Carte, B = window.Combat, O = window.Objectifs;
-  const VERSION_APPLI = '1.2.0';
+  const VERSION_APPLI = '1.3.0';
   const COULEURS = { mathieu: '#b6f23c', priam: '#39d0ff', marion: '#ff5fa2' };
   const $ = id => document.getElementById(id);
 
@@ -189,6 +189,11 @@
       tete.append(ligne(k, v.charAt(0).toUpperCase() + v.slice(1), f.absents.indexOf(c) >= 0));
     });
     z.append(tete);
+    if (f.maladies && f.maladies.length) {
+      const ma = el('div', 'carte'); ma.append(el('p', 'etiquette', 'Maladies génétiques'));
+      f.maladies.forEach(m => { const l = el('div', 'synergie'), t = el('div'); t.append(el('div', 't', m.nom), el('div', 's', m.texte), el('div', 's', m.effet)); l.append(el('div', 'ic maladie', '⚠'), t); ma.append(l); });
+      z.append(ma);
+    }
     if (f.synergies.length) {
       const sy = el('div', 'carte'); sy.append(el('p', 'etiquette', 'Synergies'));
       f.synergies.forEach(s => { const l = el('div', 'synergie'), t = el('div'); t.append(el('div', 't', s.nom), el('div', 's', s.effet)); l.append(el('div', 'ic', '✦'), t); sy.append(l); });
@@ -466,17 +471,12 @@
   // Arbre de lignée : chaque créature reliée à ses deux parents, génération par génération
   function montrerArbre() {
     const parId = {}; profil.creatures.forEach(c => { parId[c.id] = c; });
+    // Colonnes de l'arbre = niveaux (1 : sauvage ou de départ, puis chaque génération née au labo)
     const gen = {};
-    const generation = c => {
-      if (gen[c.id] !== undefined) return gen[c.id];
-      gen[c.id] = 0;
-      const ps = (c.parents || []).map(id => parId[id]).filter(Boolean);
-      gen[c.id] = ps.length ? 1 + Math.max.apply(null, ps.map(generation)) : 0;
-      return gen[c.id];
-    };
-    profil.creatures.forEach(generation);
+    profil.creatures.forEach(c => { gen[c.id] = (c.niveau || 1) - 1; });
     const colonnes = [];
     profil.creatures.forEach(c => { (colonnes[gen[c.id]] = colonnes[gen[c.id]] || []).push(c); });
+    for (let i = 0; i < colonnes.length; i++) colonnes[i] = colonnes[i] || []; // un niveau sans créature reste une colonne vide
     const L = 118, Hn = 112, pos = {};
     colonnes.forEach((col, x) => col.forEach((c, y) => { pos[c.id] = { x: 12 + x * L, y: 12 + y * Hn }; }));
     const largeur = 24 + colonnes.length * L, hauteur = 24 + Math.max.apply(null, colonnes.map(c => c.length)) * Hn;
@@ -495,7 +495,7 @@
     });
     ouvrirModale(f => {
       f.append(el('h2', 'sous-titre', 'Arbre de lignée'));
-      f.append(el('p', 'info', colonnes.length > 1 ? 'De gauche à droite : tes créatures de départ et tes captures, puis leurs descendants. Touche une créature pour voir sa fiche.' : 'Croise tes créatures au labo pour faire pousser ton arbre.'));
+      f.append(el('p', 'info', colonnes.length > 1 ? 'Une colonne par niveau : niveau 1 à gauche (créatures sauvages et de départ), puis chaque génération née au labo. Touche une créature pour voir sa fiche.' : 'Croise tes créatures au labo pour faire pousser ton arbre.'));
       const z = el('div', 'arbre-zone');
       z.innerHTML = '<svg xmlns="http://www.w3.org/2000/svg" width="' + largeur + '" height="' + hauteur + '" viewBox="0 0 ' + largeur + ' ' + hauteur + '">' + liens + noeuds + '</svg>';
       z.addEventListener('click', e => { const g = e.target.closest('g[data-id]'); if (g) montrerCreature(parId[g.dataset.id]); });

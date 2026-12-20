@@ -110,7 +110,7 @@
   }
 
   // ---------- Tête ----------
-  function tete(type, x, y, c, temperament, traits) {
+  function tete(type, x, y, c, temperament, traits, pupilles) {
     const r = 25, ivoire = '#fff1c9';
     let avant = '', apres = '';
     switch (type) {
@@ -128,8 +128,10 @@
     }
     // Yeux (regard vers la droite), un seul gros œil pour le type 9
     const rouges = traits.indexOf('chasseur') >= 0;
+    pupilles = pupilles || [];
+    let n = 0;
     const oeil = (ox, oy, rr) => `<circle cx="${ox}" cy="${oy}" r="${rr}" fill="#ffffff" stroke="${TRAIT}" stroke-width="2.5"/>` +
-      `<circle cx="${ox + rr * 0.3}" cy="${oy + rr * 0.1}" r="${rr * 0.55}" fill="${rouges ? '#ff3b5c' : TRAIT}"/>` +
+      `<circle cx="${ox + rr * 0.3}" cy="${oy + rr * 0.1}" r="${rr * 0.55}" fill="${pupilles[n++] || (rouges ? '#ff3b5c' : TRAIT)}"/>` +
       `<circle cx="${ox + rr * 0.5}" cy="${oy - rr * 0.25}" r="${rr * 0.2}" fill="#ffffff"/>`;
     const yeux = type === 9 ? oeil(x + 4, y - 4, 13) : oeil(x - 2, y - 5, 7.5) + oeil(x + 14, y - 7, 7.5);
     const sourcils = temperament >= 80 && type !== 9 ? `<path d="M${x - 9} ${y - 16} L${x + 3} ${y - 12} M${x + 8} ${y - 15} L${x + 21} ${y - 20}" stroke="${TRAIT}" stroke-width="3" stroke-linecap="round"/>` : '';
@@ -188,7 +190,11 @@
     if (!f) return '';
     const g = []; for (let i = 0; i < 28; i += 2) g.push(+code.slice(i, i + 2));
     const d = v => Math.floor(v / 10), u = v => v % 10;
-    const c = TEINTES[u(g[0])];
+    const maladies = (f.maladies || []).map(m => m.id), a = id => maladies.indexOf(id) >= 0;
+    const partie = ((f.maladies || []).find(m => m.id === 'trisomie-m') || {}).partie;
+    // Albinisme : blanc aux yeux roses ; mélanisme : tout noir ; yeux vairons : une couleur par œil
+    const c = a('albinisme') ? '#f4f1ea' : a('melanisme') ? '#34374f' : TEINTES[u(g[0])];
+    const pupilles = a('albinisme') ? ['#ff5f8f', '#ff5f8f'] : a('vairons') ? ['#2f8bff', '#9a5b26'] : null;
     const b = corps(d(g[0]));
     const dessins = f.synergies.map(s => s.dessin);
     // Ailes : celles du gène, ou celles qu'une synergie fait pousser
@@ -198,7 +204,7 @@
     const sansPattes = g[3] === 0 || d(g[3]) === 4;
     // Sans pattes, le corps se pose au sol ; en vol, la créature flotte au-dessus de son ombre
     const decalage = volant ? -16 : sansPattes ? Math.round(SOL - 4 - b.bas) : 0;
-    const echelle = f1(0.74 + g[10] / 99 * 0.36);
+    const echelle = f1(Math.min(1.15, (0.74 + g[10] / 99 * 0.36) * (a('trisomie-a') ? 1.18 : 1))); // trisomie Aptitudes : gigantisme
     const id = 'h' + code + (options.id || '');
     const [tx, ty] = b.tete;
     const fx = effets(dessins, b, tx, ty, c, id);
@@ -208,15 +214,27 @@
     const facettes = b.facettes ? `<path d="M100 62 L100 170 M54 92 L146 144 M146 92 L54 144" stroke="${clair(c, 0.5)}" stroke-width="2" opacity="0.7"/>` : '';
     const reflet = `<ellipse cx="${b.cx - b.rx * 0.35}" cy="${b.cy - b.ry * 0.45}" rx="${Math.min(14, b.rx * 0.25)}" ry="${Math.min(8, b.ry * 0.18)}" fill="#ffffff" opacity="0.45" transform="rotate(-25 ${b.cx - b.rx * 0.35} ${b.cy - b.ry * 0.45})"/>`;
 
+    // Trisomie Morphologie : la partie concernée est en double
+    const double = p2 => partie === p2;
+    const decale = (svgPartie, dx, dy) => `<g transform="translate(${dx} ${dy})">${svgPartie}</g>`;
+    // Trisomie Écologie : aura double et petits éclairs
+    const survolte = a('trisomie-e') ? `<ellipse cx="${b.cx}" cy="${b.cy}" rx="${b.rx + 26}" ry="${b.ry + 24}" fill="none" stroke="${AURA[f.element]}" stroke-width="3" opacity="0.55"/>` +
+      `<ellipse cx="${b.cx}" cy="${b.cy}" rx="${b.rx + 36}" ry="${b.ry + 34}" fill="none" stroke="${AURA[f.element]}" stroke-width="2" stroke-dasharray="6 6" opacity="0.45"/>` : '';
+    const eclairs = a('trisomie-e') ? [[b.cx - b.rx - 14, b.cy - b.ry], [b.cx + b.rx + 6, b.cy - b.ry + 30]].map(([x, y]) => `<path d="M${x} ${y} l6 -10 l-2 8 l7 -2 l-8 12 l2 -8 Z" fill="#ffe66b" stroke="${TRAIT}" stroke-width="1.5" stroke-linejoin="round"/>`).join('') : '';
     const creature =
-      fx.derriere +
+      survolte + fx.derriere +
+      (typeAiles !== null && double('ailes') ? decale(ailes(typeAiles, b, sombre(c, 0.1)), -14, 12) : '') +
       (typeAiles !== null ? ailes(typeAiles, b, c) : '') +
+      (g[2] !== 0 && double('queue') ? decale(queue(d(g[2]), b.queue[0], b.queue[1], sombre(c, 0.1)), 4, 16) : '') +
       (g[2] === 0 ? '' : queue(d(g[2]), b.queue[0], b.queue[1], c)) +
+      (g[3] !== 0 && double('pattes') ? decale(pattes(d(g[3]), b, sombre(c, 0.25)), 17, -4) : '') +
       (g[3] === 0 ? '' : pattes(d(g[3]), b, c)) +
+      (double('tete') ? `<g transform="translate(${f1(tx - 30)} ${f1(ty + 4)}) scale(0.78) translate(${-tx} ${-ty})">${tete(d(g[1]), tx, ty, sombre(c, 0.08), g[9], f.traits, pupilles)}</g>` : '') +
       corpsSvg + ventre + (g[2] === 0 ? '' : motif(u(g[2]), b, c, id)) + facettes + reflet +
+      (double('corps') ? forme('ellipse', c, `cx="${b.cx - b.rx * 0.25}" cy="${b.cy - b.ry * 0.85}" rx="${f1(b.rx * 0.38)}" ry="${f1(b.ry * 0.32)}"`) : '') +
       (typeAiles === 3 ? elytres(b, c) : '') +
-      tete(d(g[1]), tx, ty, c, g[9], f.traits) +
-      fx.devant;
+      tete(d(g[1]), tx, ty, c, g[9], f.traits, pupilles) +
+      fx.devant + eclairs;
 
     const ombre = `<ellipse cx="100" cy="${SOL + 2}" rx="${volant ? 34 : 52}" ry="${volant ? 6 : 9}" fill="${AURA[f.element]}" opacity="${volant ? 0.3 : 0.45}"/>`;
     const taille = options.taille ? ` width="${options.taille}" height="${options.taille}"` : '';

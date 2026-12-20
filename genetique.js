@@ -43,6 +43,21 @@
     if (c.max !== undefined && v > c.max) return false;
     return true;
   }
+  // Maladies génétiques : se lisent dans les gènes bruts. Renvoie les identifiants (dans l'ordre du contenu).
+  // trisomie : deux gènes voisins identiques et présents dans un même chromosome ; pour la Morphologie,
+  // la partie en double est celle du second gène de la paire.
+  function maladies(g) {
+    const out = [];
+    const paire = (debut, fin) => { for (let i = debut; i < fin; i++) if (g[i] !== 0 && g[i] === g[i + 1]) return i + 1; return -1; };
+    const m = paire(0, 4); if (m >= 0) out.push({ id: 'trisomie-m', partie: ['corps', 'tete', 'queue', 'pattes', 'ailes'][m] });
+    if (paire(5, 9) >= 0) out.push({ id: 'trisomie-e' });
+    if (paire(10, 13) >= 0) out.push({ id: 'trisomie-a' });
+    if (u(g[0]) === 0 && u(g[1]) === 0) out.push({ id: 'albinisme' });
+    else if (u(g[0]) === 9 && u(g[1]) === 9) out.push({ id: 'melanisme' });
+    if (u(g[1]) === 7 && g[2] !== 0 && u(g[2]) === 7) out.push({ id: 'vairons' });
+    return out;
+  }
+
   function synergiesActives(genes, liste) {
     return (liste || []).filter(s => s.si.every(c => condition(c, genes)));
   }
@@ -123,6 +138,7 @@
       taille: palier(taille, [20, 40, 60, 80], ['minuscule', 'petite', 'moyenne', 'grande', 'colossale']),
       aptitudes: { taille, force, vitalite, vitesse, temperament: temper, rythme },
       traits: traits.map(t => t.id),
+      maladies: maladies(g).map(x => { const def = ((contenu() || {}).MALADIES || []).find(y => y.id === x.id) || {}; return { id: x.id, partie: x.partie || null, nom: def.nom || x.id, texte: def.texte || '', effet: def.effet || '' }; }),
       synergies: traits.map(t => ({ id: t.id, nom: t.nom, effet: t.effet, dessin: t.dessin }))
     };
   }
@@ -144,7 +160,7 @@
     }
   }
 
-  const api = { lire, element, decrire, synergiesActives, NOMS_GENES, TABLES: { CORPS, TEINTES, TETES, QUEUES, MOTIFS, PATTES, AILES, LOCOMOTIONS, REGIMES } };
+  const api = { lire, element, decrire, maladies, synergiesActives, NOMS_GENES, TABLES: { CORPS, TEINTES, TETES, QUEUES, MOTIFS, PATTES, AILES, LOCOMOTIONS, REGIMES } };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   else racine.Genetique = api;
 })(typeof self !== 'undefined' ? self : this);

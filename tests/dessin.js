@@ -43,6 +43,14 @@ test('les ailes poussent sur le dessin avec la synergie', () => {
   assert.ok(/C0|L/.test(avec) && avec !== sans);
 });
 
+test('les maladies se voient sur le dessin', () => {
+  const sain = D.svg('4247030000815215555430685477');
+  ['4223230000815215555430685477', '4247031200815215727230685477', '4070031200815215555430685477', '4979031200815215555430685477', '4247271200815215555430685477']
+    .forEach(c => assert.notStrictEqual(D.svg(c).replace(/h\d{28}/g, ''), sain.replace(/h\d{28}/g, ''), c));
+  assert.ok(/#f4f1ea/.test(D.svg('4070031200815215555430685477')), 'albinisme : blanc');
+  assert.ok(/#34374f/.test(D.svg('4979031200815215555430685477')), 'mélanisme : noir');
+});
+
 test('un code invalide ne dessine rien', () => {
   assert.strictEqual(D.svg('12'), '');
 });

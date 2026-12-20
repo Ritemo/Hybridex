@@ -24,40 +24,40 @@
     ['Ramureau', 'parc', 1, 13, 11, 61, 6, 12, 84, 33, 72, 15, 70, 30, 40, 35, 80],
     ['Mousseron', 'parc', 1, 73, 4, 0, 0, 0, 32, 91, 88, 50, 10, 35, 20, 70, 15],
     ['Scarabraise', 'parc', 2, 60, 41, 31, 23, 32, 81, 74, 20, 30, 65, 12, 55, 30, 60],
-    ['Lumignole', 'parc', 3, 52, 95, 92, 7, 25, 86, 36, 10, 80, 85, 15, 30, 30, 85],
-    ['Bourdonnet', 'parc', 1, 62, 27, 37, 22, 21, 83, 25, 69, 10, 45, 8, 25, 25, 75],
-    ['Pigeonard', 'parc', 1, 29, 5, 60, 8, 18, 80, 66, 0, 25, 30, 45, 35, 50, 50],
+    ['Lumignole', 'parc', 3, 52, 95, 92, 7, 25, 86, 36, 10, 80, 85, 15, 30, 31, 85],
+    ['Bourdonnet', 'parc', 1, 62, 27, 36, 22, 21, 83, 25, 69, 10, 45, 8, 25, 26, 75],
+    ['Pigeonard', 'parc', 1, 29, 5, 60, 8, 18, 80, 66, 0, 25, 30, 45, 35, 50, 51],
     // ----- Forêt -----
     ['Cornebrûle', 'foret', 2, 42, 47, 3, 0, 0, 81, 52, 15, 72, 55, 30, 68, 54, 77],
-    ['Sylvestre', 'foret', 2, 23, 53, 14, 74, 0, 5, 4, 85, 45, 35, 65, 65, 80, 35],
+    ['Sylvestre', 'foret', 2, 23, 53, 14, 74, 0, 5, 4, 85, 45, 35, 65, 66, 80, 35],
     ['Hiboulin', 'foret', 1, 8, 6, 65, 3, 16, 85, 53, 70, 85, 30, 35, 45, 40, 60],
-    ['Fouillerot', 'foret', 1, 18, 56, 2, 65, 0, 44, 31, 77, 55, 35, 28, 40, 45, 45],
+    ['Fouillerot', 'foret', 1, 18, 56, 2, 65, 0, 44, 31, 77, 55, 35, 28, 40, 45, 46],
     ['Ronceline', 'foret', 2, 33, 72, 84, 0, 0, 36, 57, 95, 55, 82, 50, 70, 45, 55],
-    ['Champilou', 'foret', 1, 70, 20, 0, 4, 0, 5, 83, 0, 42, 50, 15, 20, 60, 30],
+    ['Champilou', 'foret', 1, 70, 21, 0, 4, 0, 5, 83, 0, 42, 50, 15, 20, 60, 30],
     ['Cerfeuille', 'foret', 2, 51, 84, 11, 76, 0, 12, 7, 74, 30, 80, 75, 55, 60, 80],
     ['Ombrelune', 'foret', 3, 86, 96, 76, 36, 28, 75, 38, 30, 90, 70, 25, 50, 35, 70],
     // ----- Eau -----
-    ['Hydrocauda', 'eau', 1, 15, 54, 25, 83, 0, 54, 44, 50, 30, 30, 45, 40, 55, 50],
-    ['Canardeau', 'eau', 1, 44, 33, 13, 85, 0, 52, 46, 45, 20, 45, 35, 35, 45, 55],
-    ['Méduselle', 'eau', 1, 77, 1, 0, 55, 0, 65, 42, 60, 70, 10, 30, 30, 40, 25],
+    ['Hydrocauda', 'eau', 1, 15, 54, 25, 83, 0, 54, 44, 50, 30, 31, 45, 40, 55, 50],
+    ['Canardeau', 'eau', 1, 44, 33, 13, 85, 0, 52, 46, 45, 20, 45, 35, 36, 45, 55],
+    ['Méduselle', 'eau', 1, 77, 1, 0, 55, 0, 65, 42, 60, 70, 10, 30, 31, 40, 25],
     ['Anguillon', 'eau', 2, 35, 73, 7, 42, 0, 53, 48, 39, 75, 72, 55, 60, 50, 65],
     ['Crabouille', 'eau', 1, 81, 23, 0, 34, 0, 6, 71, 55, 50, 55, 25, 55, 60, 30],
     ['Grenouillard', 'eau', 1, 43, 3, 0, 87, 0, 26, 34, 48, 55, 35, 30, 35, 40, 60],
     ['Ondine', 'eau', 2, 54, 15, 66, 47, 0, 57, 90, 62, 45, 50, 50, 40, 50, 70],
-    ['Cristalac', 'eau', 3, 95, 45, 22, 45, 0, 68, 85, 36, 80, 88, 75, 75, 70, 40],
+    ['Cristalac', 'eau', 3, 95, 45, 22, 45, 0, 68, 85, 36, 80, 88, 75, 76, 70, 40],
     // ----- Ville -----
-    ['Rataupe', 'ville', 1, 19, 58, 1, 12, 0, 14, 76, 0, 50, 55, 20, 40, 40, 75],
-    ['Néonis', 'ville', 2, 56, 29, 99, 2, 26, 73, 21, 25, 55, 60, 12, 30, 30, 80],
-    ['Ferraille', 'ville', 2, 99, 79, 49, 18, 0, 3, 88, 0, 35, 25, 72, 70, 75, 20],
+    ['Rataupe', 'ville', 1, 19, 58, 1, 12, 0, 14, 76, 0, 50, 55, 20, 40, 41, 75],
+    ['Néonis', 'ville', 2, 56, 29, 99, 2, 26, 73, 21, 25, 55, 60, 12, 30, 31, 80],
+    ['Ferraille', 'ville', 2, 98, 79, 49, 18, 0, 3, 88, 0, 35, 25, 72, 70, 75, 20],
     ['Moustiquet', 'ville', 1, 69, 64, 39, 21, 23, 87, 23, 5, 70, 85, 5, 35, 15, 85],
-    ['Matouflet', 'ville', 1, 1, 57, 17, 10, 0, 22, 54, 28, 52, 65, 30, 50, 45, 70],
-    ['Gargouillot', 'ville', 3, 29, 44, 70, 62, 22, 71, 81, 0, 85, 90, 50, 75, 75, 35],
+    ['Matouflet', 'ville', 1, 1, 57, 16, 10, 0, 22, 54, 28, 52, 65, 30, 50, 45, 70],
+    ['Gargouillot', 'ville', 3, 29, 44, 70, 62, 22, 71, 81, 0, 85, 90, 50, 75, 76, 35],
     ['Pavelin', 'ville', 1, 78, 25, 0, 91, 0, 31, 2, 58, 48, 5, 22, 15, 60, 5],
     ['Moineline', 'ville', 1, 8, 16, 61, 5, 10, 82, 11, 0, 15, 45, 15, 20, 30, 70],
     // ----- Champ -----
-    ['Lapinard', 'champ', 1, 9, 53, 10, 11, 0, 28, 6, 68, 45, 70, 30, 30, 45, 80],
+    ['Lapinard', 'champ', 1, 9, 53, 10, 11, 0, 28, 6, 68, 45, 70, 30, 31, 45, 80],
     ['Taupinel', 'champ', 1, 78, 55, 4, 63, 0, 45, 32, 83, 62, 30, 28, 45, 50, 30],
-    ['Épillon', 'champ', 1, 52, 18, 18, 9, 0, 24, 3, 79, 10, 50, 34, 25, 35, 60],
+    ['Épillon', 'champ', 1, 52, 18, 19, 9, 0, 24, 3, 79, 10, 50, 34, 25, 35, 60],
     ['Bœufrond', 'champ', 1, 28, 42, 13, 72, 0, 1, 9, 71, 30, 12, 88, 70, 90, 20],
     ['Pointillou', 'champ', 1, 70, 2, 0, 24, 30, 82, 35, 12, 20, 30, 6, 25, 30, 50],
     ['Corbrâle', 'champ', 2, 16, 37, 64, 1, 22, 88, 75, 31, 58, 62, 42, 50, 40, 72],
@@ -125,6 +125,18 @@
     corps: [2, 4], tete: [4, 7], queue: [1], pattes: [1], ailes: [], locomotion: [0], regime: [6]
   };
 
+  // ---------- Maladies génétiques (visibles sur la créature) ----------
+  // Elles se lisent dans le génome (même code, même créature) et viennent des croisements et des mutations.
+  // Trisomie : deux gènes voisins identiques (et présents) dans un même chromosome, comme un chromosome en trois exemplaires.
+  const MALADIES = [
+    { id: 'trisomie-m', nom: 'Trisomie du chromosome Morphologie', texte: 'Une partie du corps est en double.', effet: 'Attaque un peu plus forte (+5 %).' },
+    { id: 'trisomie-e', nom: 'Trisomie du chromosome Écologie', texte: 'Créature survoltée, entourée d\'une aura double.', effet: 'Plus rapide (+10), mais frappe un peu moins fort (-5 %).' },
+    { id: 'trisomie-a', nom: 'Trisomie du chromosome Aptitudes', texte: 'Gigantisme : elle est beaucoup plus grande que ses semblables.', effet: 'Plus de points de vie (+15 %), mais plus lente (-10).' },
+    { id: 'albinisme', nom: 'Albinisme', texte: 'Corps tout blanc et yeux roses.', effet: 'Fragile au soleil (-10 % de points de vie le jour), plus discrète la nuit (+10 % d\'esquive).' },
+    { id: 'melanisme', nom: 'Mélanisme', texte: 'Corps tout noir.', effet: 'Esquive mieux la nuit (+15 %).' },
+    { id: 'vairons', nom: 'Yeux vairons', texte: 'Un œil de chaque couleur.', effet: 'Aucun effet en combat.' }
+  ];
+
   // ---------- Combinaisons impossibles, sauf avec un objet, à un moment ou dans un lieu précis ----------
   // a / b : conditions sur chacun des deux parents (dans un sens ou dans l'autre)
   //   element : 'Feu' | 'Eau' | 'Plante' | 'Neutre' ; locomotion : liste des modes exprimés ; tailleMax / tailleMin
@@ -144,7 +156,7 @@
   // Créatures de départ : l'œuf du joueur, plus une Cornebrûle et une Hydrocauda (de quoi découvrir les ailes)
   const DEPART = ['Cornebrûle', 'Hydrocauda'];
 
-  const api = { BIOMES, POIDS_RARETE, FONDATRICES, SYNERGIES, DOMINANTS, DEPART, INCOMPATIBILITES, OBJETS, MOMENTS };
+  const api = { BIOMES, POIDS_RARETE, FONDATRICES, SYNERGIES, DOMINANTS, DEPART, INCOMPATIBILITES, OBJETS, MOMENTS, MALADIES };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   else racine.Contenu = api;
 })(typeof self !== 'undefined' ? self : this);

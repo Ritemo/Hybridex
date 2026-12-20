@@ -18,9 +18,13 @@
   const REGIMES = ['herbivore', 'frugivore', 'nectarivore', 'insectivore', 'piscivore', 'carnivore', 'omnivore', 'charognard', 'minéralivore', 'photosynthèse'];
   const ELEMENTS = { neutre: { nom: 'Neutre', prefixe: 'Aequi' }, feu: { nom: 'Feu', prefixe: 'Pyro' }, eau: { nom: 'Eau', prefixe: 'Hydro' }, plante: { nom: 'Plante', prefixe: 'Sylva' } };
 
-  // ---------- Noms communs ----------
-  // Les fondatrices gardent leur nom ; les autres espèces reçoivent un nom fabriqué : début selon l'élément et le corps,
-  // fin selon la tête (Braisecorne, Bullebec, Moussecroc...). Une espèce baptisée par un joueur garde le nom choisi (dans l'appli).
+  // ---------- Espèces et noms communs ----------
+  // Une espèce = élément + corps + tête + queue + ailes (forme de chaque partie, ou absente).
+  // Teinte, motif, pattes et aptitudes varient au sein d'une même espèce.
+  // Les ailes 5 à 9 sont toutes des « ailes de saison » : une seule classe.
+  const classeAiles = a => a === null || a === undefined ? 'x' : String(Math.min(a, 5));
+  const cleEspece = (corps, tete, el, q, a) => [corps, tete, el, q === null || q === undefined ? 'x' : q, classeAiles(a)].join('-');
+
   const DEBUTS = {
     feu: ['Braise', 'Flamme', 'Tison', 'Cendre', 'Brasier', 'Étincelle', 'Fournaise', 'Lave', 'Charbon', 'Volcan'],
     eau: ['Flot', 'Bulle', 'Vague', 'Ondée', 'Ruisseau', 'Écume', 'Perle', 'Marée', 'Goutte', 'Givre'],
@@ -28,18 +32,30 @@
     neutre: ['Pierre', 'Brume', 'Galet', 'Nuage', 'Poussière', 'Silex', 'Ombre', 'Sable', 'Cristal', 'Argile']
   };
   const FINS = ['boule', 'crête', 'tenne', 'bec', 'corne', 'museau', 'trompe', 'croc', 'couronne', 'œil'];
-  let parCle = null;
+  const AILES_NOM = ['manchot', 'plumé', 'membraneux', 'cuirassé', 'planeur', 'saisonnier'];
+  const QUEUES_NOM = ['fine', 'touffue', 'plate', 'en dard', 'en massue', 'enroulée', 'en éventail', 'fourchue', 'préhensile', 'lumineuse'];
+  let fondatrices = null; // cle complète -> nom, et base (corps-tête-élément) -> { nom, q, a }
+  function chargerFondatrices() {
+    if (fondatrices) return fondatrices;
+    const C = contenu(); if (!C) return { exactes: {}, bases: {} };
+    fondatrices = { exactes: {}, bases: {} };
+    C.FONDATRICES.forEach(f => {
+      const cle = lire(f.code, { sansNom: true }).espece.cle, [cp, tt, el, q, a] = cle.split('-');
+      fondatrices.exactes[cle] = f.nom;
+      fondatrices.bases[cp + '-' + tt + '-' + el] = { nom: f.nom, q, a };
+    });
+    return fondatrices;
+  }
+  // Ruisseaucroc plumé à queue plate ; une variante de fondatrice ne cite que ce qui change (Hydrocauda plumé, Cornebrûle sans queue)
   function nomCommun(cle) {
-    if (!parCle) {
-      parCle = {};
-      ((contenu() || {}).FONDATRICES || []).forEach(f => {
-        const c = f.code, k = d(+c.slice(0, 2)) + '-' + d(+c.slice(2, 4)) + '-' + element(+c.slice(14, 16));
-        parCle[k] = f.nom;
-      });
-    }
-    if (parCle[cle]) return parCle[cle];
-    const [cp, tt, el] = cle.split('-');
-    return DEBUTS[el][+cp] + FINS[+tt];
+    const F = chargerFondatrices();
+    if (F.exactes[cle]) return F.exactes[cle];
+    const [cp, tt, el, q, a] = cle.split('-'), ref = F.bases[cp + '-' + tt + '-' + el];
+    const mots = [ref ? ref.nom : DEBUTS[el][+cp] + FINS[+tt]];
+    const montrerA = !ref || ref.a !== a, montrerQ = !ref || ref.q !== q;
+    if (montrerA) { if (a !== 'x') mots.push(AILES_NOM[+a]); else if (ref) mots.push('sans ailes'); }
+    if (montrerQ) { if (q !== 'x') mots.push('à queue ' + QUEUES_NOM[+q]); else if (ref) mots.push('sans queue'); }
+    return mots.join(' ');
   }
 
   // ---------- Petits outils ----------
@@ -151,7 +167,7 @@
 
     return {
       code,
-      espece: { cle: d(corps) + '-' + d(tete) + '-' + el, nom: genre + ' ' + epithete, nomCommun: nomCommun(d(corps) + '-' + d(tete) + '-' + el) },
+      espece: { cle: cleEspece(d(corps), d(tete), el, queue === 0 ? null : d(queue), dAiles), nom: genre + ' ' + epithete, nomCommun: options.sansNom ? null : nomCommun(cleEspece(d(corps), d(tete), el, queue === 0 ? null : d(queue), dAiles)) },
       element: ELEMENTS[el].nom,
       caracteres,
       absents: [['queue', queue], ['pattes', pattes], ['ailes', ailes]].filter(x => x[1] === 0 && !(x[0] === 'ailes' && dAiles !== null)).map(x => x[0]),

@@ -3,7 +3,7 @@
   'use strict';
   const H = window.Hybridex, S = window.Sync, G = window.Genetique, C = window.Contenu;
   const X = window.Croisement, D = window.Dessin, P = window.Partie, K = window.Carte, B = window.Combat, O = window.Objectifs;
-  const VERSION_APPLI = '1.5.0';
+  const VERSION_APPLI = '1.6.0';
   const COULEURS = { mathieu: '#b6f23c', priam: '#39d0ff', marion: '#ff5fa2' };
   const $ = id => document.getElementById(id);
 
@@ -28,13 +28,13 @@
   // Nom affiché : surnom, sinon nom de la fondatrice de la même espèce, sinon nom latin.
   // Une créature qui porte une synergie garde son nom latin, qui la distingue (Pyrocornis alatus).
   const NOM_COMMUN = {};
-  C.FONDATRICES.forEach(f => { NOM_COMMUN[G.lire(f.code, { synergies: false }).espece.cle] = f.nom; });
+  C.FONDATRICES.forEach(f => { NOM_COMMUN[G.lire(f.code).espece.cle] = f.nom; });
   let especesPartagees = {};
   try { especesPartagees = JSON.parse(localStorage.getItem('hbx_especes') || '{}'); } catch (e) { especesPartagees = {}; }
   // Espèces créées au labo (par tous les joueurs si la sauvegarde commune est reliée) : elles vivent aussi dans la nature
   function especesCreees() {
     const toutes = Object.assign({}, (profil && profil.creees) || {}, especesPartagees);
-    return Object.keys(toutes).map(cle => ({ cle, code: toutes[cle].code, niveau: toutes[cle].niveau || 2, nom: nomEspece(cle) }));
+    return Object.keys(toutes).filter(cle => cle.split('-').length === 5).map(cle => ({ cle, code: toutes[cle].code, niveau: toutes[cle].niveau || 2, nom: nomEspece(cle) }));
   }
   let nomsPartages = {};
   try { nomsPartages = JSON.parse(localStorage.getItem('hbx_noms') || '{}'); } catch (e) { nomsPartages = {}; }

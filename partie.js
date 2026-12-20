@@ -37,6 +37,11 @@
     }
     p.prochain = Math.max(p.prochain || 0, p.creatures.length + 1);
     if (!p.especes) p.especes = [];
+    // Version 1.6 : une espèce se définit aussi par sa queue et ses ailes ; les anciennes clés (3 parties) sont recalculées
+    const ancienne = k => String(k).split('-').length < 5;
+    if (p.especes.some(ancienne)) p.especes = [];
+    if (p.creees && Object.keys(p.creees).some(ancienne)) p.creees = {};
+    if (p.nomsEspeces && Object.keys(p.nomsEspeces).some(ancienne)) Object.keys(p.nomsEspeces).filter(ancienne).forEach(k => delete p.nomsEspeces[k]);
     p.creatures.forEach(c => { const k = G().lire(c.code).espece.cle; if (p.especes.indexOf(k) < 0) p.especes.push(k); });
     p.equipe = (p.equipe || []).filter(id => p.creatures.some(c => c.id === id));
     p.defense = (p.defense || []).filter(id => p.creatures.some(c => c.id === id));
@@ -52,6 +57,7 @@
     p.combats = p.combats || { victoires: 0, defaites: 0, jourGagne: '' };
     p.nomsEspeces = p.nomsEspeces || {};
     p.creees = p.creees || {};
+    p.creatures.forEach(c => { if (c.parents) { const k = G().lire(c.code).espece.cle; if (!estFondatrice(k) && !p.creees[k]) p.creees[k] = { code: c.code, niveau: c.niveau || 2 }; } });
     p.objets = p.objets || {}; // espèces nouvelles créées par ce joueur : { cle: { code, niveau } }
     // Niveau : 1 pour une créature sauvage ou de départ, niveau du parent le plus élevé + 1 pour un enfant
     const parId = {}; p.creatures.forEach(c => { parId[c.id] = c; });
@@ -82,7 +88,7 @@
   const creature = (p, id) => p.creatures.find(c => c.id === id);
   let clesFondatrices = null;
   function estFondatrice(cle) {
-    if (!clesFondatrices) clesFondatrices = C().FONDATRICES.map(f => G().lire(f.code, { synergies: false }).espece.cle);
+    if (!clesFondatrices) clesFondatrices = C().FONDATRICES.map(f => G().lire(f.code).espece.cle);
     return clesFondatrices.indexOf(cle) >= 0;
   }
   const disponibles = p => completer(p).creatures.filter(c => !c.utilisee);

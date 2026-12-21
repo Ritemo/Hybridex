@@ -17,6 +17,8 @@ function renforts(p, noms) {
 }
 function test(nom, f) { f(); n++; console.log('ok  ' + nom); }
 const T0 = Date.UTC(2026, 11, 20, 12);
+// Le premier œuf d'un profil neuf est tiré au hasard : on fixe le hasard pour que les tests donnent toujours le même résultat
+Math.random = X.graine('tests-partie');
 
 test('une partie neuve reçoit 3 créatures, toujours les mêmes, sans changer de date', () => {
   const neuf = H.nouveauProfil('priam', T0, X.graine('oeuf'));

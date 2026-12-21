@@ -90,7 +90,12 @@
   }
   function duree(p, codeA, codeB) {
     if (p.reglages && p.reglages.rapide) return 0;
-    return (5 + 4 * (codeA && codeB ? ecart(codeA, codeB) : 14)) * MINUTE;
+    // De l'instantané à 2 h : plus les parents sont différents, plus c'est long, avec une part de surprise
+    // (toujours la même pour un couple donné) ; environ un couple sur six éclot tout de suite.
+    if (!codeA || !codeB) return 60 * MINUTE;
+    const e = ecart(codeA, codeB), alea = X().graine('duree:' + [codeA, codeB].sort().join(':'));
+    if (e === 0 || alea() < 0.16) return 0;
+    return Math.max(1, Math.min(120, Math.round(Math.pow(e / 14, 1.2) * 120 * (0.55 + 0.6 * alea())))) * MINUTE;
   }
   const creature = (p, id) => p.creatures.find(c => c.id === id);
   let clesFondatrices = null;
@@ -182,7 +187,9 @@
     if (k < 0) return { erreur: 'Tous les incubateurs sont occupés.' };
     const r = X().croiser(a.code, b.code, rand);
     p.incubateurs[k] = { parents: [idA, idB], codesParents: [a.code, b.code], code: r.code, mutation: r.mutation, debut: maintenant, fin: maintenant + duree(p, a.code, b.code), pretDe: a.pretDe || b.pretDe || null,
-      niveau: 1 + Math.max(a.niveau || 1, b.niveau || 1) };
+      niveau: 1 + Math.max(a.niveau || 1, b.niveau || 1),
+      // Chromatique : 1 chance sur 150, 1 sur 40 si un parent l'est déjà (tirage propre à l'œuf)
+      chroma: X().graine('chroma:' + r.code + ':' + maintenant)() < (a.chroma || b.chroma ? 1 / 40 : 1 / 150) };
     // Les parents restent dans la collection (bestiaire, combats, échanges) mais ne peuvent plus être croisés
     [a, b].forEach(x => { if (!x.pretDe) x.utilisee = true; });
     // Un génome prêté ne sert qu'une fois
@@ -197,7 +204,7 @@
     if (!oeuf) return { erreur: 'Incubateur vide.' };
     if (maintenant < oeuf.fin) return { erreur: 'L\'œuf n\'est pas encore prêt.' };
     const avant = p.especes.length;
-    const c = { id: nouvelId(p), code: oeuf.code, origine: 'croisement', parents: oeuf.parents, codesParents: oeuf.codesParents || null, pretDe: oeuf.pretDe || null, mutation: oeuf.mutation || null, ne: maintenant, surnom: '', niveau: oeuf.niveau || 2 };
+    const c = { id: nouvelId(p), code: oeuf.code, origine: 'croisement', parents: oeuf.parents, codesParents: oeuf.codesParents || null, pretDe: oeuf.pretDe || null, mutation: oeuf.mutation || null, ne: maintenant, surnom: '', niveau: oeuf.niveau || 2, chroma: !!oeuf.chroma };
     const nouvelles = obtenir(p, c, maintenant);
     p.totaux.eclosions++;
     // Espèce jamais vue et qui n'est pas une fondatrice : elle entre au registre et pourra vivre dans la nature
@@ -241,7 +248,7 @@
     if (dejaVue(p, a.id, jour)) return { erreur: 'Cette créature n\'est plus là.' };
     marquer(p, a.id, jour);
     const avant = p.especes.length;
-    const c = { id: nouvelId(p), code: a.code, origine: 'capture', biome: a.biome, parents: null, ne: maintenant, surnom: '', niveau: a.niveau || 1 };
+    const c = { id: nouvelId(p), code: a.code, origine: 'capture', biome: a.biome, parents: null, ne: maintenant, surnom: '', niveau: a.niveau || 1, chroma: !!a.chroma };
     const nouvelles = obtenir(p, c, maintenant);
     const s = suivre(p, maintenant); s.captures++; if (s.biomes.indexOf(a.biome) < 0) s.biomes.push(a.biome);
     p.totaux.captures++;
@@ -267,7 +274,7 @@
     const poids = liste.map(f => C().POIDS_RARETE[f.rarete]);
     let r = rand() * poids.reduce((s, x) => s + x, 0), espece = liste[liste.length - 1];
     for (let i = 0; i < liste.length; i++) { r -= poids[i]; if (r < 0) { espece = liste[i]; break; } }
-    return { id: 'canape:' + jour + ':' + k, biome, espece: espece.nom, rarete: espece.rarete, code: X().individu(espece, rand), appat: !!avecAppat };
+    return { id: 'canape:' + jour + ':' + k, biome, espece: espece.nom, rarete: espece.rarete, code: X().individu(espece, rand), appat: !!avecAppat, chroma: rand() < 1 / 200 };
   }
   // Une rencontre est consommée qu'elle soit capturée ou non
   function consommer(profil, jour, avecAppat) {

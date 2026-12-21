@@ -30,7 +30,8 @@
       malade: creatures.some(c => (G().lire(c.code).maladies || []).length) ? 1 : 0,
       echanges: creatures.filter(c => c.origine === 'echange').length,
       prets: creatures.filter(c => c.pretDe).length,
-      surnoms: creatures.filter(c => c.surnom).length
+      surnoms: creatures.filter(c => c.surnom).length,
+      chroma: creatures.filter(c => c.chroma).length
     };
   }
 
@@ -66,7 +67,8 @@
     ['malade', '🩹', 'Drôle de génome', 'Obtenir une créature avec une maladie génétique', 'malade', 1],
     ['echange', '🤝', 'Troc', 'Faire un échange avec un autre joueur', 'echanges', 1],
     ['pret', '🎁', 'Coup de main', 'Croiser avec un génome prêté', 'prets', 1],
-    ['surnom', '🏷️', 'Parrain', 'Donner un surnom à une créature', 'surnoms', 1]
+    ['surnom', '🏷️', 'Parrain', 'Donner un surnom à une créature', 'surnoms', 1],
+    ['chroma', '✨', 'Chromatique !', 'Obtenir une créature chromatique', 'chroma', 1]
   ].map(([id, symbole, nom, texte, mesure, cible]) => ({ id, symbole, nom, texte, mesure, cible }));
 
   // État de tous les succès : obtenu, date, progression

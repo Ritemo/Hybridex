@@ -9,6 +9,8 @@
 
   const TRAIT = '#1b1f3b';
   const TEINTES = ['#ff5a5f', '#ff9f43', '#ffd93d', '#6bdc5a', '#2fd6c3', '#4aa3ff', '#9b6bff', '#ff7ac6', '#c68a5a', '#a9b1c7'];
+  // Couleurs chromatiques : chaque teinte a sa version rare (nacrée, décalée sur le cercle des couleurs)
+  const CHROMA = ['#c9a7ff', '#ff8fd8', '#9ff7d0', '#ffe27a', '#ffb3c7', '#b6ff8a', '#7ff0ff', '#ffc070', '#e6e9ff', '#ffd1a8'];
   const AURA = { Feu: '#ff7a3d', Eau: '#39d0ff', Plante: '#b6f23c', Neutre: '#c9cbe0' };
   const SOL = 174;
 
@@ -162,7 +164,7 @@
         `<circle cx="${f1(ix - rr * 0.18)}" cy="${f1(iy - rr * 0.24)}" r="${f1(rr * 0.22)}" fill="#ffffff"/>` +
         `<circle cx="${f1(ix + rr * 0.22)}" cy="${f1(iy + rr * 0.2)}" r="${f1(rr * 0.1)}" fill="#ffffff" opacity="0.9"/>` + paupiere;
     };
-    const yeux = type === 9 ? oeil(x + 4, y - 4, 13.5) : oeil(x - 2, y - 5, 8.5) + oeil(x + 15, y - 7, 8.5);
+    const yeux = '<g class="a-yeux">' + (type === 9 ? oeil(x + 4, y - 4, 13.5) : oeil(x - 2, y - 5, 8.5) + oeil(x + 15, y - 7, 8.5)) + '</g>';
     const sourcils = temperament >= 80 && type !== 9 ? `<path d="M${x - 11} ${y - 18} L${x + 3} ${y - 14} M${x + 9} ${y - 17} L${x + 23} ${y - 22}" stroke="${TRAIT}" stroke-width="3" stroke-linecap="round"/>` : '';
     const joue = `<ellipse cx="${x + 3}" cy="${y + 11}" rx="5.5" ry="3.2" fill="#ff7ac6" opacity="0.55"/><ellipse cx="${x + 23}" cy="${y + 6}" rx="3.5" ry="2.5" fill="#ff7ac6" opacity="0.45"/>`;
     // Bouche selon le régime : croc pour les mangeurs de viande ou de poisson, langue pour les gourmands, sourire sinon
@@ -241,7 +243,8 @@
     const maladies = (f.maladies || []).map(m => m.id), a = id => maladies.indexOf(id) >= 0;
     const partie = ((f.maladies || []).find(m => m.id === 'trisomie-m') || {}).partie;
     // Albinisme : blanc aux yeux roses ; mélanisme : tout noir ; yeux vairons : une couleur par œil
-    const c = a('albinisme') ? '#f4f1ea' : a('melanisme') ? '#34374f' : TEINTES[u(g[0])];
+    // Chromatique (rare) : teinte décalée et reflets irisés
+    const c = options.chroma ? CHROMA[u(g[0])] : a('albinisme') ? '#f4f1ea' : a('melanisme') ? '#34374f' : TEINTES[u(g[0])];
     const pupilles = a('albinisme') ? ['#ff5f8f', '#ff5f8f'] : a('vairons') ? ['#2f8bff', '#9a5b26'] : null;
     const b = corps(d(g[0]));
     const dessins = f.synergies.map(s => s.dessin);
@@ -274,9 +277,9 @@
     const creature =
       survolte + fx.derriere +
       (typeAiles !== null && double('ailes') ? decale(ailes(typeAiles, b, sombre(c, 0.1)), -14, 12) : '') +
-      (typeAiles !== null ? ailes(typeAiles, b, c) : '') +
+      (typeAiles !== null ? '<g class="a-ailes">' + ailes(typeAiles, b, c) + '</g>' : '') +
       (g[2] !== 0 && double('queue') ? decale(queue(d(g[2]), b.queue[0], b.queue[1], sombre(c, 0.1)), 4, 16) : '') +
-      (g[2] === 0 ? '' : queue(d(g[2]), b.queue[0], b.queue[1], c)) +
+      (g[2] === 0 ? '' : '<g class="a-queue">' + queue(d(g[2]), b.queue[0], b.queue[1], c) + '</g>') +
       (g[3] !== 0 && double('pattes') ? decale(pattes(d(g[3]), b, sombre(c, 0.25)), 17, -4) : '') +
       (g[3] === 0 ? '' : pattes(d(g[3]), b, c)) +
       (double('tete') ? `<g transform="translate(${f1(tx - 30)} ${f1(ty + 4)}) scale(0.78) translate(${-tx} ${-ty})">${tete(d(g[1]), tx, ty, sombre(c, 0.08), g[9], f.traits, pupilles)}</g>` : '') +
@@ -296,13 +299,17 @@
     const socle = rang >= 2 ? `<ellipse cx="100" cy="${SOL + 2}" rx="${volant ? 36 : 54}" ry="${volant ? 7 : 11}" fill="none" stroke="#ffc94a" stroke-width="3" opacity="0.9"/>` : '';
     const halo = rang >= 4 ? `<circle cx="100" cy="100" r="92" fill="url(#${id}h)" opacity="0.6"/>` : '';
     const etoiles = rang >= 3 ? etoile(24, 40, 8) + etoile(176, 52, 6) + (rang >= 4 ? etoile(160, 20, 7) + etoile(38, 16, 5) : '') : '';
+    // Chromatique : petites étincelles irisées autour
+    const irise = options.chroma ? [[30, 70, 7, '#ff9bf0'], [170, 90, 6, '#8ff3ff'], [150, 24, 5, '#fff59b'], [48, 30, 4.5, '#b4a1ff']].map(([x, y, r, col]) => `<path class="a-scintille" d="M${x} ${y - r} L${x + r * 0.28} ${y - r * 0.28} L${x + r} ${y} L${x + r * 0.28} ${y + r * 0.28} L${x} ${y + r} L${x - r * 0.28} ${y + r * 0.28} L${x - r} ${y} L${x - r * 0.28} ${y - r * 0.28} Z" fill="${col}" stroke="#ffffff" stroke-width="1"/>`).join('') : '';
     const taille = options.taille ? ` width="${options.taille}" height="${options.taille}"` : '';
     return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 200"${taille} role="img" aria-label="${f.espece.nom}">` +
       `<defs><clipPath id="${id}"><${b.el} ${b.svg}/></clipPath>` +
-      `<radialGradient id="${id}g" cx="0.35" cy="0.3" r="0.85"><stop offset="0" stop-color="${clair(c, 0.4)}"/><stop offset="0.55" stop-color="${c}"/><stop offset="1" stop-color="${sombre(c, 0.2)}"/></radialGradient>` +
+      (options.chroma
+        ? `<linearGradient id="${id}g" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#ffd6f6"/><stop offset="0.35" stop-color="${c}"/><stop offset="0.7" stop-color="#9ff1ff"/><stop offset="1" stop-color="${sombre(c, 0.15)}"/></linearGradient>`
+        : `<radialGradient id="${id}g" cx="0.35" cy="0.3" r="0.85"><stop offset="0" stop-color="${clair(c, 0.4)}"/><stop offset="0.55" stop-color="${c}"/><stop offset="1" stop-color="${sombre(c, 0.2)}"/></radialGradient>`) +
       `<radialGradient id="${id}s"><stop offset="0" stop-color="#000000" stop-opacity="0.45"/><stop offset="1" stop-color="#000000" stop-opacity="0"/></radialGradient>` +
       `<radialGradient id="${id}h"><stop offset="0.45" stop-color="#ffe66b" stop-opacity="0.55"/><stop offset="1" stop-color="#ffe66b" stop-opacity="0"/></radialGradient></defs>` + halo + ombre + socle +
-      `<g transform="translate(100 ${SOL}) scale(${echelle}) translate(-100 ${-SOL + decalage})">${creature}</g>` + etoiles + '</svg>';
+      `<g transform="translate(100 ${SOL}) scale(${echelle}) translate(-100 ${-SOL + decalage})"><g class="a-corps${volant ? ' vole' : ''}">${creature}</g></g>` + etoiles + irise + '</svg>';
   }
 
   const api = { svg, TEINTES };

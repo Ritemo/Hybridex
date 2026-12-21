@@ -134,7 +134,8 @@
     if (['herbivore', 'frugivore'].indexOf(f.regime) >= 0) return 'champ';
     return { Plante: 'foret', Feu: 'parc', Neutre: 'ville' }[f.element] || 'ville';
   }
-  const PART_HYBRIDES = 0.2; // une créature sur cinq peut être une espèce créée par un joueur, si le biome en a
+  const PART_HYBRIDES = 0.2;
+  const CHANCE_CHROMA = 1 / 200; // créatures chromatiques dans la nature // une créature sur cinq peut être une espèce créée par un joueur, si le biome en a
 
   // Créatures d'une case pour un jour donné (date : 'AAAA-MM-JJ', heure de Paris).
   // creees : espèces créées par les joueurs [{ cle, code, niveau, nom }], les mêmes pour tous grâce à la sauvegarde commune.
@@ -157,14 +158,16 @@
       if (ici.length && r2() < PART_HYBRIDES) {
         const h = ici[Math.floor(r2() * ici.length)];
         const code = X().individu({ code: h.code }, X().graine('i' + graineCreature));
-        out.push({ id: date + ':' + i + ':' + j + ':' + k + moment, lat: p[0], lng: p[1], biome, espece: h.nom || G().lire(h.code).espece.nom, fondatrice: null, cle: h.cle, rarete: 3, niveau: h.niveau || 2, code });
+        out.push({ id: date + ':' + i + ':' + j + ':' + k + moment, lat: p[0], lng: p[1], biome, espece: h.nom || G().lire(h.code).espece.nom, fondatrice: null, cle: h.cle, rarete: 3, niveau: h.niveau || 2, code,
+          chroma: X().graine('c' + graineCreature + moment)() < CHANCE_CHROMA });
         continue;
       }
       const espece = tirerEspece(biome, X().graine(String(graineCreature) + moment), heure);
       let code = X().individu(espece, X().graine('i' + graineCreature + moment));
       // l'individu garde le rythme de son espèce (sinon il pourrait ne pas sortir à cette heure)
       if (moment) code = code.slice(0, 16) + espece.code.slice(16, 18) + code.slice(18);
-      out.push({ id: date + ':' + i + ':' + j + ':' + k + moment, lat: p[0], lng: p[1], biome, espece: espece.nom, fondatrice: espece.id, rarete: espece.rarete, niveau: 1, code });
+      out.push({ id: date + ':' + i + ':' + j + ':' + k + moment, lat: p[0], lng: p[1], biome, espece: espece.nom, fondatrice: espece.id, rarete: espece.rarete, niveau: 1, code,
+        chroma: X().graine('c' + graineCreature + moment)() < CHANCE_CHROMA });
     }
     return out;
   }

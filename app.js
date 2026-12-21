@@ -3,7 +3,7 @@
   'use strict';
   const H = window.Hybridex, S = window.Sync, G = window.Genetique, C = window.Contenu;
   const X = window.Croisement, D = window.Dessin, P = window.Partie, K = window.Carte, B = window.Combat, O = window.Objectifs;
-  const VERSION_APPLI = '2.2.0';
+  const VERSION_APPLI = '2.3.0';
   const COULEURS = { mathieu: '#b6f23c', priam: '#39d0ff', marion: '#ff5fa2' };
   const $ = id => document.getElementById(id);
 
@@ -11,14 +11,27 @@
 
   // ---------- Outils ----------
   function el(tag, classe, texte) { const e = document.createElement(tag); if (classe) e.className = classe; if (texte !== undefined) e.textContent = texte; return e; }
-  function svgEl(code, id, rang) { const t = document.createElement('template'); t.innerHTML = D.svg(code, { id: id || '', rang: rang || 0 }); return t.content.firstChild; }
-  // Dessin d'une créature de la collection, avec les ornements de son rang
-  const dessinDe = (c, id) => svgEl(c.code, id, P.rang(c.xp));
+  // Dessin d'une créature ; « vivant » : elle respire, cligne des yeux, remue la queue (décalage propre à chacune)
+  function svgEl(code, id, rang, chroma) {
+    const t = document.createElement('template');
+    t.innerHTML = D.svg(code, { id: id || '', rang: rang || 0, chroma: !!chroma });
+    const svg = t.content.firstChild;
+    if (svg && svg.classList) {
+      svg.classList.add('vivant');
+      let h = 0; for (let i = 0; i < code.length; i++) h = (h * 31 + code.charCodeAt(i)) % 997;
+      svg.style.setProperty('--d', '-' + (h % 50) / 10 + 's');
+    }
+    return svg;
+  }
+  // Dessin d'une créature de la collection, avec les ornements de son rang et ses couleurs chromatiques
+  const dessinDe = (c, id) => svgEl(c.code, id, P.rang(c.xp), c.chroma);
   let minuterieToast = null;
   function toast(texte) {
     const t = $('toast'); t.textContent = texte; t.classList.add('visible');
     clearTimeout(minuterieToast); minuterieToast = setTimeout(() => t.classList.remove('visible'), 2600);
   }
+  // Rareté : étoiles pleines dorées, étoiles vides atténuées
+  function etoiles(n) { const z = el('span', 'pastille etoiles'); z.append(document.createTextNode('★'.repeat(n))); if (n < 3) z.append(el('span', 'vide', '★'.repeat(3 - n))); z.setAttribute('aria-label', n + ' étoile' + (n > 1 ? 's' : '') + ' sur 3'); return z; }
   const reduit = () => window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
   // Léger retour haptique seulement : une impulsion courte, jamais de série
   // Sons synthétisés (aucun fichier), désactivables dans Réglages ; fête : confettis (simple éclat si mouvements réduits)
@@ -367,7 +380,8 @@
   function montrerCreature(c, entete) {
     ouvrirModale(f => {
       if (entete) f.append(entete);
-      const portrait = svgEl(c.code, 'p', P.rang(c.xp)); portrait.setAttribute('class', 'portrait'); f.append(portrait);
+      const portrait = svgEl(c.code, 'p', P.rang(c.xp), c.chroma); portrait.classList.add('portrait'); f.append(portrait);
+      if (c.chroma) { const t = el('p', 'centre-txt'); t.append(el('span', 'chroma-tag', '✨ Chromatique')); f.append(t); }
       if (c.id && profil.creatures.some(x => x.id === c.id)) { // rang gagné en combat
         const pr = P.progression(c), z = el('div', 'rang-creature'), piste = el('div', 'piste-progres'), r = el('div', 'rempli');
         r.style.transform = 'scaleX(' + pr.part + ')'; piste.append(r);
@@ -407,7 +421,8 @@
     const r = $('mes-creatures'), defile = r.scrollLeft; r.innerHTML = '';
     const prets = (profil.prets || []).map(x => ({ id: 'pret:' + x.id, code: x.code, surnom: x.surnom, pretDe: x.de }));
     prets.concat(profil.creatures.slice().reverse().filter(c => !c.utilisee)).forEach(c => {
-      const b = el('button', 'bestiole' + (c.pretDe ? ' pret' : ''));
+      const b = el('button', 'bestiole' + (c.pretDe ? ' pret' : '') + (c.chroma ? ' chroma' : ''));
+      if (c.chroma) b.append(el('span', 'chroma-tag', '✨'));
       const k = selection.indexOf(c.id);
       if (k === 0) b.classList.add('a'); if (k === 1) b.classList.add('b');
       b.append(el('span', 'lettre', k === 0 ? 'A' : 'B'), dessinDe(c, c.id.replace(/\W/g, '')), el('div', 'n', c.pretDe ? 'Prêt de ' + nomJoueur(c.pretDe) : nomDe(c.code, c.surnom)));
@@ -508,7 +523,8 @@
     selection = [];
     vibrer(12);
     if (r.compat && r.compat.par === 'objet') toast(C.OBJETS[r.compat.objet].nom + ' utilisée');
-    if (profil.reglages.rapide) { afficherLabo(); faireEclore(r.incubateur); return; } // mode test : instantané
+    // Mode test, ou couple qui éclot tout de suite : on enchaîne sur l'éclosion
+    if (profil.reglages.rapide || profil.incubateurs[r.incubateur].fin <= Date.now()) { afficherLabo(); faireEclore(r.incubateur); return; }
     toast('Œuf placé dans l\'incubateur ' + (r.incubateur + 1));
     demanderNotifications();
     afficherLabo();
@@ -539,13 +555,41 @@
     });
   }
 
-  function faireEclore(k) {
+  // L'œuf tremble, se fissure, éclate dans un éclat de lumière, puis la créature apparaît.
+  // Rayons dorés pour une nouvelle espèce, irisés pour une chromatique. Touche pour passer.
+  function animerEclosion(c, special) {
+    return new Promise(fin => {
+      const z = el('div', 'eclosion' + (special.nouvelle ? ' nouvelle' : '') + (c.chroma ? ' chroma' : ''));
+      const scene = el('div', 'eclosion-scene'), oeuf = el('div', 'eclosion-oeuf'), bete = el('div', 'eclosion-bete'), texte = el('p', 'eclosion-texte');
+      oeuf.innerHTML = '<svg viewBox="0 0 120 150"><defs><radialGradient id="oeufg" cx="0.35" cy="0.3" r="0.8"><stop offset="0" stop-color="#ffffff"/><stop offset="1" stop-color="#ffe7a6"/></radialGradient></defs>' +
+        '<ellipse cx="60" cy="82" rx="48" ry="62" fill="url(#oeufg)" stroke="#1b1f3b" stroke-width="5"/>' +
+        '<path d="M22 76 l14 -12 l14 12 l14 -12 l14 12 l14 -12 l12 10" fill="none" stroke="#ffc94a" stroke-width="6" stroke-linejoin="round"/>' +
+        '<path class="fissure f1" d="M60 22 l-6 18 l10 10 l-8 16" fill="none" stroke="#1b1f3b" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>' +
+        '<path class="fissure f2" d="M30 110 l14 -10 l6 12 l14 -14 l10 10 l14 -8" fill="none" stroke="#1b1f3b" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+      bete.append(dessinDe(c, 'ecl'));
+      texte.textContent = c.chroma ? '✨ Chromatique !' : special.nouvelle ? 'Nouvelle espèce !' : 'Éclosion !';
+      scene.append(el('div', 'rayons'), oeuf, bete, el('div', 'eclair'));
+      z.append(scene, texte, el('p', 'info', 'Touche pour continuer'));
+      document.body.append(z);
+      const duree = reduit() ? 500 : 2900;
+      requestAnimationFrame(() => z.classList.add('joue'));
+      setTimeout(() => son('eclosion'), reduit() ? 0 : 1750);
+      let parti = false;
+      const finir = () => { if (parti) return; parti = true; z.classList.add('sort'); setTimeout(() => { z.remove(); fin(); }, 220); };
+      setTimeout(() => z.classList.add('pret'), duree);
+      z.addEventListener('click', () => { if (z.classList.contains('pret') || reduit()) finir(); else { z.classList.add('pret', 'vite'); } });
+      setTimeout(finir, duree + 2600);
+    });
+  }
+
+  async function faireEclore(k) {
     const r = P.eclore(profil, k, Date.now());
     if (r.erreur) { toast(r.erreur); return; }
     enregistrerPartie(r.profil);
     vibrer(20);
     afficherLabo(); afficherCarnet();
-    if (r.nouvelleEspece || r.nouvelles.length) setTimeout(() => feter('decouverte'), 250); else son('eclosion');
+    await animerEclosion(r.creature, { nouvelle: !!r.nouvelleEspece });
+    if (r.nouvelleEspece || r.nouvelles.length || r.creature.chroma) feter('decouverte');
     const entete = el('div');
     entete.append(el('p', 'revelation', 'Éclosion !'), heritage(r.creature));
     r.nouvelles.forEach(id => { const s = C.SYNERGIES.find(x => x.id === id); entete.append(el('p', 'revelation', 'Nouvelle synergie : ' + s.nom)); });
@@ -801,7 +845,7 @@
         const gp = parents.map(p => p && p.c ? parentsDe(p.c) : []);
         if (gp.some(x => x.length)) {
           scene.append(el('p', 'gen', 'Grands-parents'));
-          const r = el('div', 'rangee quatre');
+          const r = el('div', 'fam quatre');
           gp.forEach((paire, i) => {
             if (!paire.length) { // parent sans parents connus : une seule case, plus parlante que deux « ? »
               const p = parents[i] && parents[i].c, cs = el('div', 'noeud-p vide double');
@@ -814,7 +858,7 @@
         }
         if (parents.length) {
           scene.append(el('p', 'gen', 'Parents'));
-          const r = el('div', 'rangee deux');
+          const r = el('div', 'fam deux');
           parents.forEach((p, i) => { const cs = caseFamille(p, 'moyen', i ? 'b' : 'a'); cs.dataset.id = 'p' + i; cs.dataset.vers = 'centre'; r.append(cs); });
           scene.append(r);
         } else scene.append(el('p', 'gen', courant.origine === 'capture' ? 'Capturée dans la nature : pas de parents connus' : 'Créature de départ : pas de parents connus'));
@@ -832,7 +876,7 @@
         const enfants = enfantsDe(courant.id);
         scene.append(el('p', 'gen', enfants.length ? H.compter(enfants.length, 'enfant') : 'Pas encore d\'enfant'));
         if (enfants.length) {
-          const r = el('div', 'rangee enfants');
+          const r = el('div', 'fam enfants');
           enfants.forEach(c => { const cs = caseFamille({ c }, 'moyen', c.parents[0] === courant.id ? 'a' : 'b'); cs.dataset.depuis = 'centre'; r.append(cs); });
           scene.append(r);
         } else if (!courant.utilisee) scene.append(el('p', 'info centre-txt', 'Croise-la au labo pour lui donner des enfants.'));
@@ -1321,6 +1365,7 @@
 
   // ---------- Carte ----------
   const RAYON_CAPTURE = 100; // mètres
+  let teintes = null, marqueurs = [];
   let leaflet = null, carte = null, calque = null, moi = null, zoneCapture = null, suivi = null, position = null, heurePosition = 0, caseCourante = null, donnees = null, apparitionsVues = [];
   function charger(url, type) {
     return new Promise((ok, ko) => {
@@ -1337,6 +1382,7 @@
     } catch (e) { avisCarte('La carte n\'a pas pu se charger. Vérifie ta connexion, ou joue en mode canapé.', true); return false; }
     carte = leaflet.map('carte', { zoomControl: false, attributionControl: true }).setView([46.6, 2.4], 5);
     leaflet.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', { maxZoom: 19, attribution: '© OpenStreetMap' }).addTo(carte);
+    teintes = leaflet.layerGroup().addTo(carte); // biomes colorés, sous les créatures
     calque = leaflet.layerGroup().addTo(carte);
     return true;
   }
@@ -1381,6 +1427,7 @@
     // Zone de capture autour du joueur
     if (!zoneCapture) zoneCapture = leaflet.circle(position, { radius: RAYON_CAPTURE, color: '#39d0ff', weight: 1.5, opacity: 0.6, fillColor: '#39d0ff', fillOpacity: 0.07, interactive: false }).addTo(carte);
     else zoneCapture.setLatLng(position);
+    majPortee();
     if (premier) carte.setView(position, 16);
     const c = K.caseDe(position[0], position[1]);
     if (!caseCourante || c.i !== caseCourante.i || c.j !== caseCourante.j || !donnees) { caseCourante = c; await chargerZone(c); }
@@ -1439,18 +1486,41 @@
 
   function dessinerApparitions() {
     if (!donnees || !caseCourante) return;
-    calque.clearLayers();
+    calque.clearLayers(); marqueurs = [];
     const jour = K.jourParis(), heure = K.heureParis();
     apparitionsVues = [];
+    dessinerBiomes();
     const creees = especesCreees();
     K.voisines(caseCourante.i, caseCourante.j).forEach(c => K.apparitions(c.i, c.j, jour, donnees, creees, heure).forEach(a => {
       if (!K.sortie(a.code, heure) || P.dejaVue(profil, a.id, jour)) return; // déjà capturée ou enfuie aujourd'hui
       apparitionsVues.push(a);
-      const html = '<div class="marqueur">' + D.svg(a.code, { id: 'm' + a.id.replace(/\W/g, '') }) + '</div>';
-      leaflet.marker([a.lat, a.lng], { icon: leaflet.divIcon({ className: '', html, iconSize: [52, 52], iconAnchor: [26, 44] }) })
+      // Les créatures flottent (chacune à son rythme), les rares brillent, les chromatiques scintillent
+      let h = 0; for (let i = 0; i < a.id.length; i++) h = (h * 31 + a.id.charCodeAt(i)) % 997;
+      const html = '<div class="marqueur r' + (a.rarete || 1) + (a.chroma ? ' chroma' : '') + '" style="--d:-' + (h % 30) / 10 + 's">' +
+        D.svg(a.code, { id: 'm' + a.id.replace(/\W/g, ''), chroma: a.chroma }) + (a.chroma ? '<span class="m-chroma">✨</span>' : '') + '</div>';
+      const m = leaflet.marker([a.lat, a.lng], { icon: leaflet.divIcon({ className: '', html, iconSize: [52, 52], iconAnchor: [26, 44] }), zIndexOffset: a.chroma ? 500 : a.rarete * 50 })
         .on('click', () => montrerApparition(a)).addTo(calque);
+      marqueurs.push({ a, m });
     }));
     majBandeau();
+    majPortee();
+  }
+  // Créatures à portée de capture : contour doré et petit rebond
+  function majPortee() {
+    if (!position) return;
+    marqueurs.forEach(({ a, m }) => {
+      const e = m.getElement && m.getElement(), d = e && e.querySelector('.marqueur');
+      if (d) d.classList.toggle('a-portee', K.distance(position, [a.lat, a.lng]) <= RAYON_CAPTURE);
+    });
+  }
+  // Biomes teintés (forêts, parcs, champs, eau) pour un rendu de carte de jeu
+  const TEINTES_BIOME = { foret: '#2f9e57', parc: '#7fd36a', champ: '#f0c75a', eau: '#3aa0ff' };
+  let biomesDessines = null;
+  function dessinerBiomes() {
+    if (!teintes || !donnees || biomesDessines === donnees) return;
+    biomesDessines = donnees; teintes.clearLayers();
+    donnees.zones.forEach(z => leaflet.polygon(z.poly, { stroke: true, color: TEINTES_BIOME[z.type], weight: 1, opacity: 0.35, fillColor: TEINTES_BIOME[z.type], fillOpacity: z.type === 'eau' ? 0.35 : 0.28, interactive: false }).addTo(teintes));
+    donnees.rivieres.forEach(l => leaflet.polyline(l, { color: TEINTES_BIOME.eau, weight: 5, opacity: 0.45, interactive: false }).addTo(teintes));
   }
   function majBandeau() {
     if (!position || !donnees) return;
@@ -1462,11 +1532,12 @@
   function montrerApparition(a) {
     const dist = position ? Math.round(K.distance(position, [a.lat, a.lng])) : null;
     ouvrirModale(f => {
-      const portrait = svgEl(a.code, 'ap'); portrait.setAttribute('class', 'portrait'); f.append(portrait);
+      const portrait = svgEl(a.code, 'ap', 0, a.chroma); portrait.classList.add('portrait'); f.append(portrait);
+      if (a.chroma) { const t = el('p', 'centre-txt'); t.append(el('span', 'chroma-tag', '✨ Chromatique : très rare, couleurs spéciales')); f.append(t); }
       const c = el('div', 'carte');
       c.append(titre(a.code));
       const sous = el('div', 'sous');
-      sous.append(el('span', 'pastille', C.BIOMES[a.biome].nom), el('span', 'pastille etoiles', '★'.repeat(a.rarete) + '☆'.repeat(3 - a.rarete)), el('span', 'pastille', 'Niv. ' + (a.niveau || 1)));
+      sous.append(el('span', 'pastille', C.BIOMES[a.biome].nom), etoiles(a.rarete), el('span', 'pastille', 'Niv. ' + (a.niveau || 1)));
       if (a.cle) sous.append(el('span', 'pastille', 'Espèce créée par un joueur'));
       if (dist !== null) sous.append(el('span', 'pastille', 'à ' + (dist < 1000 ? dist + ' m' : (dist / 1000).toFixed(1).replace('.', ',') + ' km')));
       c.append(sous);
@@ -1482,51 +1553,133 @@
 
 
   // ---------- Capture (ticket #8) : un anneau se resserre, il faut toucher quand il recouvre le cercle vert ----------
+  // ---------- Capture : une scène du biome et trois petits jeux tirés au hasard ----------
+  // Décor dessiné selon le biome, de jour ou de nuit
+  function decorBiome(biome, nuit) {
+    const ciel = nuit ? ['#141a3a', '#2c3170'] : ['#7fcfff', '#e4f6ff'];
+    let sol = '', fond = '';
+    const arbre = (x, y, k) => `<rect x="${x - 4 * k}" y="${y - 10 * k}" width="${8 * k}" height="${22 * k}" fill="#6b4a2f"/><path d="M${x} ${y - 70 * k} L${x + 30 * k} ${y - 16 * k} L${x - 30 * k} ${y - 16 * k} Z M${x} ${y - 92 * k} L${x + 24 * k} ${y - 46 * k} L${x - 24 * k} ${y - 46 * k} Z" fill="${nuit ? '#1f5a3a' : '#2f8f4e'}"/>`;
+    if (biome === 'foret') { fond = [30, 90, 160, 240, 310].map((x, i) => arbre(x, 170 + (i % 2) * 8, 0.9 + (i % 3) * 0.15)).join(''); sol = nuit ? '#1d3b2a' : '#4c8f3f'; }
+    else if (biome === 'parc') { fond = [[40, 150, 34], [120, 160, 26], [280, 152, 38], [210, 166, 22]].map(([x, y, r]) => `<circle cx="${x}" cy="${y}" r="${r}" fill="${nuit ? '#2a6b3a' : '#5fc06a'}"/>`).join('') + [20, 70, 250, 300, 330].map(x => `<circle cx="${x}" cy="${222}" r="4" fill="#ff8fc8"/>`).join(''); sol = nuit ? '#2d5a33' : '#79cf6a'; }
+    else if (biome === 'champ') { fond = `<path d="M0 175 Q170 150 340 172 L340 260 L0 260 Z" fill="${nuit ? '#6b5a2a' : '#f0c75a'}"/>` + [0, 1, 2, 3, 4, 5].map(k => `<path d="M${-20 + k * 70} 260 L${120 + k * 40} 178" stroke="${nuit ? '#5a4a20' : '#d9a83a'}" stroke-width="3"/>`).join('') + `<path d="M10 178 h320 M30 170 v18 M110 170 v18 M190 170 v18 M270 170 v18" stroke="#8a6a44" stroke-width="3"/>`; sol = nuit ? '#5a4a20' : '#e8bb4a'; }
+    else if (biome === 'eau') { fond = `<rect x="0" y="168" width="340" height="92" fill="${nuit ? '#1b3f7a' : '#3aa0ff'}"/>` + [190, 212, 236].map(y => `<path d="M0 ${y} q20 -6 40 0 t40 0 t40 0 t40 0 t40 0 t40 0 t40 0 t40 0 t40 0" fill="none" stroke="#ffffff" stroke-opacity="0.45" stroke-width="2"/>`).join('') + [18, 30, 318, 328].map(x => `<path d="M${x} 176 v-46" stroke="#4f8a3a" stroke-width="3"/><ellipse cx="${x}" cy="128" rx="3" ry="9" fill="#7a4a2a"/>`).join(''); sol = nuit ? '#244a3a' : '#7fcf8a'; }
+    else { fond = [[0, 70, 60], [64, 100, 50], [118, 60, 70], [192, 90, 56], [252, 50, 88]].map(([x, h, w]) => `<rect x="${x}" y="${175 - h}" width="${w}" height="${h}" fill="${nuit ? '#262b55' : '#9aa4c8'}"/>` + [0, 1, 2].map(r => `<rect x="${x + 10}" y="${185 - h + r * 20}" width="10" height="10" fill="${nuit ? '#ffd36b' : '#dfe6ff'}" opacity="${nuit ? 0.8 : 0.9}"/>`).join('')).join('') + `<path d="M300 175 v-60 q0 -8 10 -8 h10" stroke="#3a3f5e" stroke-width="4" fill="none"/><circle cx="322" cy="110" r="6" fill="${nuit ? '#ffe28a' : '#ffffff'}"/>`; sol = nuit ? '#3a3f5e' : '#b9c0d6'; }
+    const nuitSvg = nuit ? [[40, 30], [90, 18], [150, 40], [220, 22], [300, 36], [270, 60], [60, 70]].map(([x, y]) => `<circle cx="${x}" cy="${y}" r="1.6" fill="#ffffff"/>`).join('') + '<circle cx="290" cy="40" r="16" fill="#fff4c9"/><circle cx="298" cy="34" r="14" fill="#2c3170"/>' : '<circle cx="290" cy="42" r="20" fill="#fff3a6" opacity="0.9"/>';
+    return `<svg class="decor" viewBox="0 0 340 260" preserveAspectRatio="xMidYMax slice" xmlns="http://www.w3.org/2000/svg"><defs><linearGradient id="ciel" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${ciel[0]}"/><stop offset="1" stop-color="${ciel[1]}"/></linearGradient></defs>` +
+      `<rect width="340" height="260" fill="url(#ciel)"/>${nuitSvg}<rect x="0" y="172" width="340" height="88" fill="${sol}"/>${fond}</svg>`;
+  }
+
+  const JEUX = {
+    anneau: { nom: 'L\'anneau', aide: 'Touche quand l\'anneau rose recouvre le cercle vert.' },
+    balancier: { nom: 'Le balancier', aide: 'Touche quand l\'aiguille passe dans la zone verte.' },
+    cible: { nom: 'La cible mobile', aide: 'Touche la cible quand elle passe.' }
+  };
   function jeuCapture(a, canape) {
-    const temperament = G.lire(a.code).aptitudes.temperament;
-    // Difficulté : plus la créature est rare, plus la fenêtre est étroite et moins on a d'essais ;
-    // plus elle est farouche, plus l'anneau va vite. Les rares accélèrent en passant sur le cercle.
-    const rarete = a.rarete || 1;
-    const tolerance = [0.11, 0.08, 0.06][rarete - 1];
-    const periode = Math.max(650, 1700 - temperament * 10) * (rarete === 3 ? 0.85 : 1);
-    let essais = rarete === 3 ? 2 : 3, fini = false, debut = performance.now(), anim = null;
+    const f0 = G.lire(a.code), temperament = f0.aptitudes.temperament, rarete = a.rarete || 1;
+    // Difficulté : la rareté resserre la fenêtre et réduit les essais ; une créature farouche va plus vite.
+    // Le rythme change d'un passage à l'autre : impossible de le caler une fois pour toutes.
+    const vitesse = (1 + temperament / 140) * (1 + (rarete - 1) * 0.18);
+    const jeu = Object.keys(JEUX)[Math.floor(Math.random() * 3)];
+    const aTrouver = rarete === 3 || a.chroma ? 2 : 1; // les rares et les chromatiques demandent deux réussites d'affilée
+    const etoileDoree = Math.random() < 0.14, saut = Math.random() < 0.3;
+    const heure = K.heureParis(), nuit = heure >= 20 || heure < 7;
+    let essais = rarete === 3 ? 2 : 3, reussites = 0, fini = false, anim = null, dernier = performance.now();
     ouvrirModale(f => {
-      const t = el('div', 'carte');
-      t.append(el('p', 'nom-espece', nomDe(a.code)), el('p', 'info', '★'.repeat(rarete) + ' · Touche l\'écran quand l\'anneau rose recouvre le cercle vert. ' + (rarete === 3 ? 'Créature rare : fenêtre très courte, 2 essais. ' : rarete === 2 ? 'Peu commune : sois précis. ' : '') + (temperament >= 60 ? 'Elle est farouche : l\'anneau va vite !' : 'Elle est plutôt calme.')));
-      const zone = el('div', 'jeu-capture'), dessin = svgEl(a.code, 'jc'); dessin.setAttribute('class', 'creature');
-      const cible = el('div', 'cible'), anneau = el('div', 'anneau');
-      zone.append(dessin, cible, anneau);
+      const t = el('div', 'carte entete-capture');
+      const ligne = el('div', 'ligne-titre');
+      ligne.append(el('p', 'nom-espece', nomDe(a.code)), etoiles(rarete));
+      t.append(ligne);
+      if (a.chroma) t.append(el('span', 'chroma-tag', '✨ Chromatique'));
+      t.append(el('p', 'info', JEUX[jeu].nom + ' : ' + JEUX[jeu].aide + (aTrouver > 1 ? ' Il faut réussir deux fois de suite !' : '') + (temperament >= 60 ? ' Elle est farouche.' : '')));
+      const scene = el('div', 'scene-capture');
+      scene.innerHTML = decorBiome(a.biome || 'parc', nuit);
+      const bete = svgEl(a.code, 'jc', 0, a.chroma); bete.classList.add('creature');
+      const zoneBete = el('div', 'bete'); zoneBete.append(bete); scene.append(zoneBete);
       const compte = el('p', 'essais'), verdict = el('p', 'verdict'), bas = el('div');
-      const majCompte = () => { compte.textContent = essais + (essais > 1 ? ' essais' : ' essai') + ' restant' + (essais > 1 ? 's' : ''); };
+      const majCompte = () => { compte.textContent = (aTrouver > 1 ? 'Réussites : ' + reussites + ' / ' + aTrouver + ' · ' : '') + H.compter(essais, 'essai') + ' restant' + (essais > 1 ? 's' : ''); };
       majCompte();
-      f.append(t, zone, compte, verdict, bas);
-      const echelle = () => {
-        let ph = ((performance.now() - debut) % periode) / periode;
-        if (rarete >= 2) ph = ph * ph * (3 - 2 * ph); // vitesse inégale : lente au début, rapide au milieu
-        return 2.2 - ph * 1.8; // de 2,2 à 0,4
-      };
-      const boucle = () => { if (fini) return; anneau.style.transform = 'scale(' + echelle().toFixed(3) + ')'; anim = requestAnimationFrame(boucle); };
-      boucle();
-      zone.addEventListener('pointerdown', () => {
+      f.append(t, scene, compte, verdict, bas);
+
+      // ----- Les trois jeux -----
+      let etat = {};
+      const reagir = cls => { zoneBete.classList.remove('esquive', 'saute', 'touche'); void zoneBete.offsetWidth; zoneBete.classList.add(cls); };
+      if (jeu === 'anneau') {
+        const cible = el('div', 'cible'), anneau = el('div', 'anneau'); scene.append(cible, anneau);
+        const tol = [0.11, 0.08, 0.06][rarete - 1];
+        const nouvellePeriode = () => Math.max(620, (1700 - temperament * 10) / vitesse) * (0.75 + Math.random() * 0.55);
+        etat = { ph: 0, periode: nouvellePeriode() };
+        etat.maj = dt => {
+          etat.ph += dt / etat.periode;
+          if (etat.ph >= 1) { etat.ph -= 1; etat.periode = nouvellePeriode(); }
+          let ph = etat.ph; if (rarete >= 2) ph = ph * ph * (3 - 2 * ph);
+          etat.ech = 2.2 - ph * 1.8; anneau.style.transform = 'scale(' + etat.ech.toFixed(3) + ')';
+        };
+        etat.toucher = () => { const e = Math.abs(etat.ech - 1); return e < tol ? 'ok' : e < tol * 2.2 ? 'presque' : 'non'; };
+      } else if (jeu === 'balancier') {
+        const jauge = el('div', 'jauge'), zone = el('div', 'zone-verte'), aiguille = el('div', 'aiguille');
+        jauge.append(zone, aiguille); scene.append(jauge);
+        const largeur = [0.24, 0.17, 0.12][rarete - 1];
+        const placer = () => { etat.centre = largeur / 2 + 0.05 + Math.random() * (0.9 - largeur); zone.style.left = ((etat.centre - largeur / 2) * 100) + '%'; zone.style.width = (largeur * 100) + '%'; };
+        etat = { x: 0, sens: 1, v: 0.00055 * vitesse };
+        placer();
+        etat.maj = dt => {
+          etat.x += etat.sens * etat.v * dt;
+          if (etat.x > 1 || etat.x < 0) { etat.sens *= -1; etat.x = Math.max(0, Math.min(1, etat.x)); etat.v = 0.00055 * vitesse * (0.8 + Math.random() * 0.6); }
+          aiguille.style.left = (etat.x * 100) + '%';
+        };
+        etat.toucher = () => { const e = Math.abs(etat.x - etat.centre); const r = e < largeur / 2 ? 'ok' : e < largeur ? 'presque' : 'non'; placer(); return r; };
+      } else {
+        const rond = el('div', 'rond-cible'), d = [66, 54, 44][rarete - 1];
+        rond.style.width = rond.style.height = d + 'px'; scene.append(rond);
+        etat = { t: Math.random() * 10, fx: 0.0011 * vitesse, fy: 0.0016 * vitesse, px: Math.random() * 6, py: Math.random() * 6 };
+        etat.maj = dt => {
+          etat.t += dt;
+          const W = scene.clientWidth, Hh = scene.clientHeight;
+          etat.cx = W / 2 + Math.sin(etat.t * etat.fx + etat.px) * (W / 2 - d / 2 - 8);
+          etat.cy = Hh * 0.5 + Math.sin(etat.t * etat.fy + etat.py) * (Hh * 0.32);
+          rond.style.transform = 'translate(' + (etat.cx - d / 2) + 'px,' + (etat.cy - d / 2) + 'px)';
+        };
+        etat.toucher = p => { const e = Math.hypot(p.x - etat.cx, p.y - etat.cy); const r = e < d / 2 + 6 ? 'ok' : e < d ? 'presque' : 'non'; if (r !== 'ok') { etat.px += 1.7; etat.py += 2.3; } return r; };
+      }
+
+      // ----- Surprises -----
+      let etoile = null;
+      if (etoileDoree) setTimeout(() => {
         if (fini) return;
-        const ecart = Math.abs(echelle() - 1);
-        if (ecart < tolerance) return gagner();
-        essais--; majCompte(); vibrer(8);
-        verdict.className = 'verdict ko'; verdict.textContent = ecart < tolerance * 2.2 ? 'Presque !' : 'Raté !';
+        etoile = el('button', 'etoile-doree', '⭐'); etoile.setAttribute('aria-label', 'Étoile dorée');
+        etoile.style.left = (15 + Math.random() * 65) + '%'; etoile.style.top = (12 + Math.random() * 40) + '%';
+        etoile.addEventListener('pointerdown', e => { e.stopPropagation(); if (fini) return; verdict.className = 'verdict ok'; verdict.textContent = 'Étoile dorée : capture immédiate !'; gagner(); });
+        scene.append(etoile); setTimeout(() => { if (etoile) etoile.remove(); etoile = null; }, 1300);
+      }, 1500 + Math.random() * 4000);
+      if (saut) setTimeout(() => { if (!fini) reagir('saute'); }, 1200 + Math.random() * 3500);
+
+      const boucle = now => { if (fini) return; const dt = Math.min(64, now - dernier); dernier = now; etat.maj(dt); anim = requestAnimationFrame(boucle); };
+      anim = requestAnimationFrame(boucle);
+      scene.addEventListener('pointerdown', e => {
+        if (fini) return;
+        const r0 = scene.getBoundingClientRect(), res = etat.toucher({ x: e.clientX - r0.left, y: e.clientY - r0.top });
+        if (res === 'ok') {
+          reussites++;
+          if (reussites >= aTrouver) return gagner();
+          vibrer(8); reagir('touche'); verdict.className = 'verdict ok'; verdict.textContent = 'Encore une fois !'; majCompte(); return;
+        }
+        essais--; reussites = 0; majCompte(); vibrer(8); reagir('esquive');
+        verdict.className = 'verdict ko'; verdict.textContent = res === 'presque' ? 'Presque !' : 'Raté !';
         if (!essais) perdre();
       });
-      function terminer() { fini = true; cancelAnimationFrame(anim); }
+      function terminer() { fini = true; cancelAnimationFrame(anim); if (etoile) etoile.remove(); scene.classList.add('fini'); }
       function gagner() {
         terminer(); vibrer(20);
-        anneau.style.transform = 'scale(1)';
+        zoneBete.classList.add('attrapee');
         const jour = jourIci();
         let p = profil;
         if (canape) p = P.consommer(p, jour, a.appat);
         const r = P.capturer(p, a, jour, Date.now());
         if (r.erreur) { verdict.className = 'verdict ko'; verdict.textContent = r.erreur; return; }
         enregistrerPartie(r.profil);
-        verdict.className = 'verdict ok'; verdict.textContent = 'Capturée !';
-        if (r.nouvelleEspece || r.nouvelles.length) feter('decouverte'); else son('capture');
+        if (!/Étoile/.test(verdict.textContent)) { verdict.className = 'verdict ok'; verdict.textContent = 'Capturée !'; }
+        if (r.nouvelleEspece || r.nouvelles.length || a.chroma) feter('decouverte'); else son('capture');
+        if (a.chroma) bas.append(el('p', 'revelation', '✨ Une chromatique rejoint ta collection !'));
         r.nouvelles.forEach(id => bas.append(el('p', 'revelation', 'Nouvelle synergie : ' + C.SYNERGIES.find(x => x.id === id).nom)));
         if (r.nouvelleEspece) bas.append(el('p', 'mutation', 'Nouvelle espèce dans ton bestiaire !'));
         if (r.objet) bas.append(el('p', 'revelation', 'Objet trouvé : ' + C.OBJETS[r.objet].nom));
@@ -1537,6 +1690,7 @@
       }
       function perdre() {
         terminer();
+        zoneBete.classList.add('fuite');
         const jour = jourIci();
         let p = profil;
         if (canape) p = P.consommer(p, jour, a.appat);
@@ -1572,7 +1726,7 @@
             const portrait = svgEl(a.code, 'cn'); portrait.setAttribute('class', 'portrait'); f2.append(portrait);
             const c = el('div', 'carte'), sous = el('div', 'sous');
             c.append(titre(a.code));
-            sous.append(el('span', 'pastille', C.BIOMES[a.biome].nom), el('span', 'pastille etoiles', '★'.repeat(a.rarete) + '☆'.repeat(3 - a.rarete)));
+            sous.append(el('span', 'pastille', C.BIOMES[a.biome].nom), etoiles(a.rarete));
             c.append(sous);
             const go = el('button', 'bouton', 'Tenter la capture'); go.addEventListener('click', () => jeuCapture(a, true));
             c.append(go); f2.append(c, fiche(G.lire(a.code), true));
@@ -1591,6 +1745,7 @@
     document.querySelectorAll('.ecran').forEach(e => e.classList.toggle('actif', e.id === 'ecran-' + nom));
     document.querySelectorAll('#onglets button').forEach(b => b.classList.toggle('actif', b.dataset.ecran === nom));
     document.querySelector('main').classList.toggle('plein', nom === 'carte');
+    document.body.dataset.ecran = nom; // décor propre à l'écran
     try { localStorage.setItem('hbx_onglet', nom); } catch (e) { /* rien */ }
     window.scrollTo(0, 0);
     if (nom === 'carte') ouvrirCarte(); else arreterSuivi();

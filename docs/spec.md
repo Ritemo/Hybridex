@@ -225,6 +225,15 @@ L’arbre se lit de gauche à droite, des fondatrices capturées vers les hybrid
 - Rangs : chaque combat rapporte de l'expérience aux créatures de l'équipe (8 si victoire, 3 sinon). Novice, Aguerrie (15), Experte (40), Championne (80), Légende (150) ; +4 % de points de vie et d'attaque par rang ; socle doré, étoiles et halo sur le dessin.
 - 31 succès à collectionner (Carnet > Découvertes), annoncés une seule fois.
 
+## Ajouts de la version 2.3
+
+- Créatures vivantes : respiration, clignement des yeux, queue qui remue, ailes qui battent, vol en lévitation ; arrêtées dans les grandes grilles et si le téléphone demande moins d'animations.
+- Incubation de l'instantané à 2 h selon l'écart entre les parents (environ un couple sur six éclot tout de suite) ; éclosion mise en scène (œuf qui tremble, se fissure, éclate ; rayons dorés pour une nouvelle espèce, irisés pour une chromatique).
+- Carte façon jeu : biomes teintés, fond adouci, créatures qui flottent, lueur bleue (peu communes), dorée (rares) ou irisée (chromatiques), rebond et socle doré pour celles à portée.
+- Capture : décor du biome (jour ou nuit) et trois jeux tirés au hasard (anneau au rythme changeant, balancier, cible mobile) ; deux réussites d'affilée pour les rares et les chromatiques ; surprises (saut, étoile dorée qui capture d'un coup) ; la créature esquive, s'enfuit ou disparaît dans un éclat.
+- Chromatiques : 1 sur 200 dans la nature et en mode canapé, 1 sur 150 à l'éclosion (1 sur 40 si un parent l'est) ; signalées par ✨ sur la carte, dans le labo, la fiche et la capture ; succès « Chromatique ! ».
+- Décor discret propre à chaque écran (labo, bestiaire, combat, carnet) et cartes qui arrivent l'une après l'autre.
+
 ## Critères de validation
 
 - **Génome déterministe** : un même code de 28 chiffres donne le même dessin, le même nom et les mêmes stats sur deux téléphones.

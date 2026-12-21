@@ -42,7 +42,7 @@ test('croisement : l\'œuf éclot au bout de sa durée, pas avant', () => {
   assert.ok(!r.erreur); p = r.profil;
   assert.strictEqual(p.croisements, 1);
   const fin = p.incubateurs[0].fin;
-  assert.ok(fin - T0 >= 5 * 60e3 && fin - T0 <= 61 * 60e3, 'durée ' + (fin - T0) / 60e3 + ' min');
+  assert.ok(fin - T0 >= 60e3 && fin - T0 <= 120 * 60e3, 'durée ' + (fin - T0) / 60e3 + ' min');
   assert.ok(P.eclore(p, 0, fin - 1000).erreur);
   const e = P.eclore(p, 0, fin);
   assert.ok(!e.erreur);
@@ -62,9 +62,13 @@ test('durée : rapide entre créatures proches, plus longue entre créatures tr�
   const p = P.completer(H.nouveauProfil('mathieu', T0));
   const a = C.FONDATRICES[0].code;
   assert.strictEqual(P.ecart(a, a), 0);
-  assert.strictEqual(P.duree(p, a, a), 5 * 60e3);
-  const loin = P.duree(p, C.FONDATRICES.find(f => f.nom === 'Cornebrûle').code, C.FONDATRICES.find(f => f.nom === 'Hydrocauda').code);
-  assert.ok(loin > 30 * 60e3 && loin <= 61 * 60e3, loin / 60e3 + ' min');
+  assert.strictEqual(P.duree(p, a, a), 0);
+  const toutes = [];
+  C.FONDATRICES.forEach(x => C.FONDATRICES.forEach(y => { if (x !== y) toutes.push(P.duree(p, x.code, y.code) / 60e3); }));
+  assert.ok(toutes.every(m => m >= 0 && m <= 120));
+  assert.ok(toutes.filter(m => m === 0).length > toutes.length * 0.08, 'des éclosions immédiates');
+  assert.ok(Math.max(...toutes) > 90, 'certaines prennent presque 2 h');
+  assert.strictEqual(P.duree(p, C.FONDATRICES[1].code, C.FONDATRICES[2].code), P.duree(p, C.FONDATRICES[2].code, C.FONDATRICES[1].code));
 });
 
 test('premier œuf : 28 chiffres tapés au hasard deviennent la première bestiole', () => {

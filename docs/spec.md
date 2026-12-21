@@ -148,7 +148,7 @@ Chaque synergie découverte est notée dans le carnet du généticien. Des indic
 
 ### Capture
 
-Le mini-jeu dure moins de 10 secondes : un anneau se resserre et il faut toucher au bon moment, avec 3 essais (2 pour une rare). La fenêtre se réduit avec la rareté (★ large, ★★ moyenne, ★★★ étroite avec un anneau qui accélère), et l’anneau tourne plus vite pour une créature farouche. Environ 14 points d’apparition par case et par jour. Une fois capturée, la créature affiche son génome complet.
+Le mini-jeu dure moins de 10 secondes : un anneau se resserre et il faut toucher au bon moment, avec 3 essais (2 pour une rare). La fenêtre se réduit avec la rareté (★ large, ★★ moyenne, ★★★ étroite avec un anneau qui accélère), et l’anneau tourne plus vite pour une créature farouche. Environ 24 points d’apparition par case et par jour ; un point trop près d’une voie est retiré ailleurs dans la case (5 essais) au lieu d’être perdu. Une fois capturée, la créature affiche son génome complet.
 
 ### Combat
 

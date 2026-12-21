@@ -3,7 +3,7 @@
   'use strict';
   const H = window.Hybridex, S = window.Sync, G = window.Genetique, C = window.Contenu;
   const X = window.Croisement, D = window.Dessin, P = window.Partie, K = window.Carte, B = window.Combat, O = window.Objectifs;
-  const VERSION_APPLI = '2.1.0';
+  const VERSION_APPLI = '2.1.1';
   const COULEURS = { mathieu: '#b6f23c', priam: '#39d0ff', marion: '#ff5fa2' };
   const $ = id => document.getElementById(id);
 

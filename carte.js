@@ -14,7 +14,7 @@
 
   const PAS_LAT = 0.0045, PAS_LNG = 0.0065; // environ 500 m x 450 à 500 m en France
   const MARGE = 0.0012;                     // environ 100 m de plus autour de la zone demandée
-  const PAR_CASE = 14;                      // points tirés par case et par jour (environ la moitié sortent à une heure donnée)
+  const PAR_CASE = 24;                      // points tirés par case et par jour (environ la moitié sortent à une heure donnée)
   const ECART_ROUTE = 15;                   // mètres : pas de créature plus près d'une route ou d'un rail
   const SAISON = 's1';
   // Serveurs Overpass gratuits, essayés dans l'ordre si le précédent ne répond pas
@@ -137,8 +137,11 @@
     const rand = X().graine(SAISON + ':' + date + ':' + i + ':' + j);
     const b = bornes(i, j), out = [];
     for (let k = 0; k < PAR_CASE; k++) {
-      const p = [b.sud + rand() * PAS_LAT, b.ouest + rand() * PAS_LNG];
+      let p = [b.sud + rand() * PAS_LAT, b.ouest + rand() * PAS_LNG];
       const graineCreature = rand(); // toujours tiré, même si le point est écarté (les suivants ne bougent pas)
+      // Trop près d'une route ou d'un rail : jusqu'à 5 autres essais dans la case (tirage à part, toujours le même)
+      const reessai = X().graine('re' + graineCreature);
+      for (let e = 0; e < 5 && tropPresDUneVoie(p, d); e++) p = [b.sud + reessai() * PAS_LAT, b.ouest + reessai() * PAS_LNG];
       if (tropPresDUneVoie(p, d)) continue;
       const biome = biomeDe(p, d);
       const ici = liste.filter(x => x.biome === biome), r2 = X().graine('h' + graineCreature);

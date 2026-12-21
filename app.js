@@ -3,7 +3,7 @@
   'use strict';
   const H = window.Hybridex, S = window.Sync, G = window.Genetique, C = window.Contenu;
   const X = window.Croisement, D = window.Dessin, P = window.Partie, K = window.Carte, B = window.Combat, O = window.Objectifs;
-  const VERSION_APPLI = '2.1.1';
+  const VERSION_APPLI = '2.1.2';
   const COULEURS = { mathieu: '#b6f23c', priam: '#39d0ff', marion: '#ff5fa2' };
   const $ = id => document.getElementById(id);
 
@@ -1272,7 +1272,8 @@
   }
 
   // ---------- Carte ----------
-  let leaflet = null, carte = null, calque = null, moi = null, suivi = null, position = null, heurePosition = 0, caseCourante = null, donnees = null, apparitionsVues = [];
+  const RAYON_CAPTURE = 100; // mètres
+  let leaflet = null, carte = null, calque = null, moi = null, zoneCapture = null, suivi = null, position = null, heurePosition = 0, caseCourante = null, donnees = null, apparitionsVues = [];
   function charger(url, type) {
     return new Promise((ok, ko) => {
       const e = document.createElement(type === 'css' ? 'link' : 'script');
@@ -1329,6 +1330,9 @@
     historique.push({ t: Date.now(), p: position }); historique = historique.filter(h => Date.now() - h.t < 20000);
     if (!moi) moi = leaflet.marker(position, { icon: leaflet.divIcon({ className: '', html: '<div class="moi"></div>', iconSize: [18, 18] }), interactive: false, zIndexOffset: 1000 }).addTo(carte);
     else moi.setLatLng(position);
+    // Zone de capture autour du joueur
+    if (!zoneCapture) zoneCapture = leaflet.circle(position, { radius: RAYON_CAPTURE, color: '#39d0ff', weight: 1.5, opacity: 0.6, fillColor: '#39d0ff', fillOpacity: 0.07, interactive: false }).addTo(carte);
+    else zoneCapture.setLatLng(position);
     if (premier) carte.setView(position, 16);
     const c = K.caseDe(position[0], position[1]);
     if (!caseCourante || c.i !== caseCourante.i || c.j !== caseCourante.j || !donnees) { caseCourante = c; await chargerZone(c); }
@@ -1405,11 +1409,11 @@
       if (a.cle) sous.append(el('span', 'pastille', 'Espèce créée par un joueur'));
       if (dist !== null) sous.append(el('span', 'pastille', 'à ' + (dist < 1000 ? dist + ' m' : (dist / 1000).toFixed(1).replace('.', ',') + ' km')));
       c.append(sous);
-      if (dist !== null && dist <= 40 && arrete()) {
+      if (dist !== null && dist <= RAYON_CAPTURE && arrete()) {
         const b = el('button', 'bouton', 'Tenter la capture');
         b.addEventListener('click', () => jeuCapture(a, false));
         c.append(b);
-      } else c.append(el('p', 'info', dist !== null && dist <= 40 ? 'Arrête-toi pour tenter la capture.' : 'Approche-toi à moins de 40 m pour tenter la capture' + (dist !== null ? ' (encore ' + (dist - 40) + ' m).' : '.')));
+      } else c.append(el('p', 'info', dist !== null && dist <= RAYON_CAPTURE ? 'Arrête-toi pour tenter la capture.' : 'Approche-toi à moins de ' + RAYON_CAPTURE + ' m pour tenter la capture' + (dist !== null ? ' (encore ' + (dist - RAYON_CAPTURE) + ' m).' : '.')));
       f.append(c, fiche(G.lire(a.code), true));
       const b = el('button', 'bouton second', 'Fermer'); b.addEventListener('click', fermerModale); f.append(b);
     });

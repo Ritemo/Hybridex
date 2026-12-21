@@ -140,7 +140,7 @@ Chaque synergie découverte est notée dans le carnet du généticien. Des indic
 - Les biomes (parc, forêt, eau, ville) viennent des données OSM d’une zone d’environ 1 km, chargées une fois par jour et gardées en cache.
 - Les points d’apparition sont calculés à partir de la case de carte (environ 500 m), de la date et de la saison. Deux joueurs au même endroit le même jour voient donc les mêmes créatures, sans serveur.
 - Aucun point sur une route, un chemin de fer ou dans l’eau profonde : un point trop proche est écarté.
-- La capture se lance à moins de 40 m de la créature, et seulement à l’arrêt.
+- La capture se lance à moins de 100 m de la créature (cercle affiché autour du joueur, version 2.1.2), et seulement à l’arrêt.
 - La position reste dans le téléphone : la sauvegarde ne contient que le biome et l’espèce capturée.
 - Mode canapé, sans GPS : 3 rencontres par jour au maximum (appât compris) dans un biome au choix, moins variées que sur la carte.
 

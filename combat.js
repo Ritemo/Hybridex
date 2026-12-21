@@ -41,19 +41,20 @@
   }
   const a = (c, t) => c.traits.indexOf(t) >= 0;
 
-  function combattant(code, camp, k, nom, nuit) {
+  function combattant(code, camp, k, nom, nuit, rang) {
     const s = stats(code);
+    if (rang) { s.pv = Math.round(s.pv * (1 + 0.04 * rang)); s.attaque *= 1 + 0.04 * rang; s.rang = rang; } // +4 % par rang
     if (!nuit && s.maladies.indexOf('albinisme') >= 0) s.pv = Math.round(s.pv * 0.9); // fragile au soleil
     return Object.assign(s, { code, camp, k, nom: nom || G().lire(code).espece.nom, max: s.pv, poison: 0, etourdi: false, controleUtilise: false, criUtilise: false, ralenti: 0 });
   }
 
   function creer(codesA, codesB, options) {
     options = options || {};
-    const nomsA = options.nomsA || [], nomsB = options.nomsB || [];
+    const nomsA = options.nomsA || [], nomsB = options.nomsB || [], rangsA = options.rangsA || [], rangsB = options.rangsB || [];
     return {
       nuit: !!options.nuit,
       rand: options.rand || Math.random,
-      equipes: [codesA.map((c, k) => combattant(c, 0, k, nomsA[k], options.nuit)), codesB.map((c, k) => combattant(c, 1, k, nomsB[k], options.nuit))],
+      equipes: [codesA.map((c, k) => combattant(c, 0, k, nomsA[k], options.nuit, rangsA[k])), codesB.map((c, k) => combattant(c, 1, k, nomsB[k], options.nuit, rangsB[k]))],
       file: [], tour: 0, journal: [], fini: false, gagnant: null
     };
   }

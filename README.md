@@ -37,10 +37,10 @@ Téléphone ou ordinateur                Google Drive de Mathieu
   - **Mutations** (5 % des croisements) : légères le plus souvent (une nuance change), parfois un effacement (un caractère disparaît), une inversion (deux aptitudes s'échangent) ou un doublon (une aptitude +25, une autre -15).
   - **Espèces créées dans la nature** : une espèce nouvelle créée au labo entre au registre et peut ensuite apparaître dans la nature (environ une créature sur cinq, dans le biome qui lui correspond), pour tous les joueurs si la sauvegarde commune est reliée.
 - **Bestiaire** : les 40 fondatrices (en silhouette tant qu'on ne les a pas), tes lignées et leurs 4 variantes, et l'arbre de famille : une créature au centre, ses parents et grands-parents au-dessus, ses enfants dessous. On touche une créature pour la mettre au centre ; la recherche et la bande du haut permettent d'en choisir une autre. Une vue d'ensemble (zoomable) montre toutes les créatures croisées.
-- **Combats** : ton équipe de 3 contre 3, au tour par tour (Feu bat Plante, Plante bat Eau, Eau bat Feu ; le plus rapide joue en premier ; les volants esquivent). Un combat du jour contre l'ordi (la première victoire rapporte un appât) et les « ombres » des autres joueurs : leur équipe de défense, jouée par l'ordi.
+- **Combats** : ton équipe de 3 contre 3, au tour par tour (Feu bat Plante, Plante bat Eau, Eau bat Feu ; le plus rapide joue en premier ; les volants esquivent). Un combat du jour contre l'ordi (la première victoire rapporte un appât) et les « ombres » des autres joueurs : leur équipe de défense, jouée par l'ordi. Chaque combat donne de l'expérience aux créatures de l'équipe : elles montent de rang (Novice, Aguerrie, Experte, Championne, Légende), gagnent 4 % de force par rang et leur dessin s'orne (socle doré, étoiles, halo).
 - **Carnet**, en trois onglets :
   - *Saison* : la saison (8 semaines, avec un thème), les 3 objectifs de la semaine et le contrat (plus faciles pour Priam), le classement de la famille, les échanges et les prêts ;
-  - *Découvertes* : le premier œuf, les 44 synergies et les indices ;
+  - *Découvertes* : les 31 succès, le premier œuf, les 44 synergies et les indices ;
   - *Réglages* : nom, sons, mode test (éclosion instantanée), revoir le tutoriel, sauvegarde commune, changer de joueur.
 
 Les échanges, les prêts, les ombres et les noms d'espèces passent par la sauvegarde commune : il faut l'avoir installée et reliée (voir plus bas).

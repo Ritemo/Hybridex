@@ -397,6 +397,27 @@ button.pastille { border: 0; min-height: 36px; }
 .arbre-carte .corps-a { flex: 1; min-width: 0; } .arbre-carte .t { font-weight: 800; } .arbre-carte .s { font-size: 12.5px; color: var(--doux); }
 
 
+/* Succès */
+.grille-succes { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+.badge { background: var(--carte2); border-radius: 14px; padding: 10px 6px 8px; text-align: center; min-width: 0; }
+.badge .sym { font-size: 28px; line-height: 1; display: block; margin-bottom: 4px; }
+.badge .t { font-size: 11.5px; font-weight: 800; line-height: 1.2; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; min-height: 2.4em; }
+.badge .s { font-size: 10.5px; color: var(--doux); margin-top: 2px; font-variant-numeric: tabular-nums; }
+.badge .piste-progres { height: 4px; margin: 5px 4px 0; }
+.badge.verrou .sym { filter: grayscale(1); opacity: 0.35; }
+.badge.obtenu { background: linear-gradient(160deg, #3a3170, #262d58); box-shadow: inset 0 0 0 2px var(--or); }
+
+/* Rang des créatures */
+.rang-creature { display: flex; align-items: center; justify-content: center; gap: 8px; margin: 2px 0 6px; font-variant-numeric: tabular-nums; }
+.rang-creature .t { font-weight: 900; }
+.rang-creature .s { font-size: 12.5px; color: var(--doux); }
+.rang-creature + .piste-progres { max-width: 240px; margin: 0 auto 10px; height: 6px; }
+.rang-creature + .piste-progres .rempli { background: var(--or); }
+.insigne { min-width: 26px; height: 22px; padding: 0 6px; border-radius: 999px; background: var(--carte2); color: var(--or); font-size: 12px; font-weight: 900; display: inline-grid; place-items: center; }
+.insigne.r4 { background: var(--or); color: #12162b; }
+.montee { display: flex; align-items: center; gap: 10px; background: var(--carte); border-radius: 14px; padding: 6px 12px 6px 6px; margin: 8px 0; }
+.montee svg { width: 60px; height: 60px; flex-shrink: 0; } .montee .revelation { margin: 0; font-size: 15px; text-align: left; }
+
 /* Arbre de famille */
 .famille-tete { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
 .famille-tete .sous-titre { margin: 0; }
@@ -648,6 +669,12 @@ div.noeud-p:not(.vide) { opacity: 0.75; }
 
     <div class="onglet-carnet" data-onglet="decouvertes">
     <div class="carte">
+      <p class="etiquette">Succès</p>
+      <p class="info" id="nb-succes"></p>
+      <div class="grille-succes" id="succes"></div>
+    </div>
+
+    <div class="carte">
       <p class="etiquette">Ton premier œuf</p>
       <p class="nom-espece" id="oeuf-nom"></p>
       <p class="nom-commun" id="oeuf-commun"></p>
@@ -723,16 +750,17 @@ div.noeud-p:not(.vide) { opacity: 0.75; }
   </defs>
 </svg>
 
-<script src="core.js?v=2.1.2"></script>
-<script src="contenu.js?v=2.1.2"></script>
-<script src="genetique.js?v=2.1.2"></script>
-<script src="croisement.js?v=2.1.2"></script>
-<script src="dessin.js?v=2.1.2"></script>
-<script src="partie.js?v=2.1.2"></script>
-<script src="carte.js?v=2.1.2"></script>
-<script src="combat.js?v=2.1.2"></script>
-<script src="objectifs.js?v=2.1.2"></script>
-<script src="sync.js?v=2.1.2"></script>
-<script src="app.js?v=2.1.2"></script>
+<script src="core.js?v=2.2.0"></script>
+<script src="contenu.js?v=2.2.0"></script>
+<script src="genetique.js?v=2.2.0"></script>
+<script src="croisement.js?v=2.2.0"></script>
+<script src="dessin.js?v=2.2.0"></script>
+<script src="partie.js?v=2.2.0"></script>
+<script src="succes.js?v=2.2.0"></script>
+<script src="carte.js?v=2.2.0"></script>
+<script src="combat.js?v=2.2.0"></script>
+<script src="objectifs.js?v=2.2.0"></script>
+<script src="sync.js?v=2.2.0"></script>
+<script src="app.js?v=2.2.0"></script>
 </body>
 </html>

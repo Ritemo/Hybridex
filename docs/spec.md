@@ -218,6 +218,13 @@ L’arbre se lit de gauche à droite, des fondatrices capturées vers les hybrid
 - Bestiaire : lignées avec leurs 4 variantes. Arbre de famille centré sur une créature (grands-parents, parents, elle, enfants), navigation en touchant une créature, retour, recherche et bande de choix ; « Voir sa famille » depuis la fiche. Vue d'ensemble zoomable limitée aux créatures croisées (version 2.1).
 - Carnet en trois onglets, classement de la famille (script de sauvegarde version 4), tutoriel de 4 écrans, petite fête et sons désactivables pour les découvertes.
 
+## Ajouts de la version 2.2
+
+- Sauvegarde commune installée (script version 4).
+- Carte : à toute heure, chaque point d'apparition accueille une créature qui sort à ce moment-là (diurnes le jour, crépusculaires matin et soir, nocturnes la nuit) ; d'autres créatures prennent la place quand le moment change. Les biomes d'une zone sont gardés 7 jours sur le téléphone, et une ancienne copie sert si les serveurs OpenStreetMap ne répondent pas.
+- Rangs : chaque combat rapporte de l'expérience aux créatures de l'équipe (8 si victoire, 3 sinon). Novice, Aguerrie (15), Experte (40), Championne (80), Légende (150) ; +4 % de points de vie et d'attaque par rang ; socle doré, étoiles et halo sur le dessin.
+- 31 succès à collectionner (Carnet > Découvertes), annoncés une seule fois.
+
 ## Critères de validation
 
 - **Génome déterministe** : un même code de 28 chiffres donne le même dessin, le même nom et les mêmes stats sur deux téléphones.

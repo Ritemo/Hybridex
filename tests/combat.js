@@ -92,4 +92,12 @@ test('adversaires du jour : 3 créatures, les mêmes toute la journée', () => {
   assert.notDeepStrictEqual(a, K.adversairesDuJour('2026-12-21', 'priam', eq));
 });
 
+
+
+test('le rang donne +4 % de points de vie et d\'attaque par palier', () => {
+  const code = require('../contenu.js').FONDATRICES[0].code;
+  const e0 = K.creer([code], [code], {}), e4 = K.creer([code], [code], { rangsA: [4] });
+  assert.ok(e4.equipes[0][0].pv > e0.equipes[0][0].pv);
+  assert.ok(e4.equipes[0][0].attaque > e0.equipes[0][0].attaque);
+});
 console.log(n + ' tests réussis');

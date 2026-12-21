@@ -114,8 +114,14 @@
   }
 
   // ---------- Apparitions ----------
-  function tirerEspece(biome, rand) {
-    const liste = C().FONDATRICES.filter(f => f.biome === biome);
+  // Rythme de chaque fondatrice (lu une seule fois)
+  let rythmes = null;
+  const rythmeDe = f => { if (!rythmes) { rythmes = {}; C().FONDATRICES.forEach(x => { rythmes[x.nom] = G().lire(x.code).rythme; }); } return rythmes[f.nom]; };
+  const DEHORS = { diurne: h => h >= 7 && h < 20, nocturne: h => h >= 20 || h < 7, 'crépusculaire': h => (h >= 5 && h < 10) || (h >= 17 && h < 23) };
+  // heure (facultative) : on ne tire que parmi les espèces qui sortent à cette heure-là
+  function tirerEspece(biome, rand, heure) {
+    let liste = C().FONDATRICES.filter(f => f.biome === biome);
+    if (heure !== undefined && heure !== null) { const dehors = liste.filter(f => DEHORS[rythmeDe(f)](heure)); if (dehors.length) liste = dehors; }
     const poids = liste.map(f => C().POIDS_RARETE[f.rarete]);
     let r = rand() * poids.reduce((a, b) => a + b, 0);
     for (let k = 0; k < liste.length; k++) { r -= poids[k]; if (r < 0) return liste[k]; }
@@ -131,8 +137,11 @@
   const PART_HYBRIDES = 0.2; // une créature sur cinq peut être une espèce créée par un joueur, si le biome en a
 
   // Créatures d'une case pour un jour donné (date : 'AAAA-MM-JJ', heure de Paris).
-  // creees : espèces créées par les joueurs [{ cle, code, niveau, nom }], les mêmes pour tous grâce à la sauvegarde commune
-  function apparitions(i, j, date, d, creees) {
+  // creees : espèces créées par les joueurs [{ cle, code, niveau, nom }], les mêmes pour tous grâce à la sauvegarde commune.
+  // heure (facultative) : chaque point accueille une créature qui sort à cette heure ; quand on passe du jour au soir,
+  // puis à la nuit, d'autres créatures prennent la place (identifiant différent).
+  function apparitions(i, j, date, d, creees, heure) {
+    const moment = heure === undefined || heure === null ? '' : ':' + Object.keys(DEHORS).filter(r => DEHORS[r](heure)).map(r => r[0]).join('');
     const liste = (creees || []).slice().sort((x, y) => x.cle < y.cle ? -1 : 1).map(x => Object.assign({ biome: biomeHybride(x.code) }, x));
     const rand = X().graine(SAISON + ':' + date + ':' + i + ':' + j);
     const b = bornes(i, j), out = [];
@@ -148,22 +157,21 @@
       if (ici.length && r2() < PART_HYBRIDES) {
         const h = ici[Math.floor(r2() * ici.length)];
         const code = X().individu({ code: h.code }, X().graine('i' + graineCreature));
-        out.push({ id: date + ':' + i + ':' + j + ':' + k, lat: p[0], lng: p[1], biome, espece: h.nom || G().lire(h.code).espece.nom, fondatrice: null, cle: h.cle, rarete: 3, niveau: h.niveau || 2, code });
+        out.push({ id: date + ':' + i + ':' + j + ':' + k + moment, lat: p[0], lng: p[1], biome, espece: h.nom || G().lire(h.code).espece.nom, fondatrice: null, cle: h.cle, rarete: 3, niveau: h.niveau || 2, code });
         continue;
       }
-      const espece = tirerEspece(biome, X().graine(String(graineCreature)));
-      const code = X().individu(espece, X().graine('i' + graineCreature));
-      out.push({ id: date + ':' + i + ':' + j + ':' + k, lat: p[0], lng: p[1], biome, espece: espece.nom, fondatrice: espece.id, rarete: espece.rarete, niveau: 1, code });
+      const espece = tirerEspece(biome, X().graine(String(graineCreature) + moment), heure);
+      let code = X().individu(espece, X().graine('i' + graineCreature + moment));
+      // l'individu garde le rythme de son espèce (sinon il pourrait ne pas sortir à cette heure)
+      if (moment) code = code.slice(0, 16) + espece.code.slice(16, 18) + code.slice(18);
+      out.push({ id: date + ':' + i + ':' + j + ':' + k + moment, lat: p[0], lng: p[1], biome, espece: espece.nom, fondatrice: espece.id, rarete: espece.rarete, niveau: 1, code });
     }
     return out;
   }
 
   // ---------- Rythme : qui sort à quelle heure ----------
   function sortie(code, heure) {
-    const r = G().lire(code).rythme;
-    if (r === 'diurne') return heure >= 7 && heure < 20;
-    if (r === 'nocturne') return heure >= 20 || heure < 7;
-    return (heure >= 5 && heure < 10) || (heure >= 17 && heure < 23); // crépusculaire
+    return DEHORS[G().lire(code).rythme](heure);
   }
 
   // Date et heure de Paris (les apparitions changent à minuit, heure française)
@@ -176,7 +184,7 @@
     return +p.find(x => x.type === 'hour').value;
   }
 
-  const api = { biomeHybride, PAS_LAT, PAS_LNG, OVERPASS, ECART_ROUTE, distance, distanceLigne, dansPolygone, caseDe, bornes, voisines, requete, lireOsm, biomeDe, tropPresDUneVoie, apparitions, sortie, jourParis, heureParis };
+  const api = { biomeHybride, PAR_CASE, PAS_LAT, PAS_LNG, OVERPASS, ECART_ROUTE, distance, distanceLigne, dansPolygone, caseDe, bornes, voisines, requete, lireOsm, biomeDe, tropPresDUneVoie, apparitions, sortie, jourParis, heureParis };
   if (enNode) module.exports = api;
   else racine.Carte = api;
 })(typeof self !== 'undefined' ? self : this);

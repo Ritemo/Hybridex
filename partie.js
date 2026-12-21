@@ -58,6 +58,12 @@
     p.combats = p.combats || { victoires: 0, defaites: 0, jourGagne: '' };
     p.nomsEspeces = p.nomsEspeces || {};
     p.creees = p.creees || {};
+    // Totaux pour les succès (les parties d'avant la version 2.2 repartent de ce que contient la collection)
+    p.totaux = p.totaux || {
+      captures: p.creatures.filter(c => c.origine === 'capture').length,
+      eclosions: p.creatures.filter(c => c.parents).length, objectifs: 0, contrats: 0
+    };
+    p.succes = p.succes || [];
     p.creatures.forEach(c => { if (c.parents) { const k = G().lire(c.code).espece.cle; if (!estFondatrice(k) && !p.creees[k]) p.creees[k] = { code: c.code, niveau: c.niveau || 2 }; } });
     p.objets = p.objets || {}; // espèces nouvelles créées par ce joueur : { cle: { code, niveau } }
     // Niveau : 1 pour une créature sauvage ou de départ, niveau du parent le plus élevé + 1 pour un enfant
@@ -193,6 +199,7 @@
     const avant = p.especes.length;
     const c = { id: nouvelId(p), code: oeuf.code, origine: 'croisement', parents: oeuf.parents, codesParents: oeuf.codesParents || null, pretDe: oeuf.pretDe || null, mutation: oeuf.mutation || null, ne: maintenant, surnom: '', niveau: oeuf.niveau || 2 };
     const nouvelles = obtenir(p, c, maintenant);
+    p.totaux.eclosions++;
     // Espèce jamais vue et qui n'est pas une fondatrice : elle entre au registre et pourra vivre dans la nature
     const cle = G().lire(c.code).espece.cle;
     if (p.especes.length > avant && !estFondatrice(cle) && !p.creees[cle]) p.creees[cle] = { code: c.code, niveau: c.niveau };
@@ -237,6 +244,7 @@
     const c = { id: nouvelId(p), code: a.code, origine: 'capture', biome: a.biome, parents: null, ne: maintenant, surnom: '', niveau: a.niveau || 1 };
     const nouvelles = obtenir(p, c, maintenant);
     const s = suivre(p, maintenant); s.captures++; if (s.biomes.indexOf(a.biome) < 0) s.biomes.push(a.biome);
+    p.totaux.captures++;
     const objet = gagnerObjet(p, p.joueur + ':' + a.id);
     return { profil: p, creature: c, nouvelles, objet, nouvelleEspece: p.especes.length > avant ? G().lire(c.code).espece.cle : null };
   }
@@ -277,14 +285,28 @@
     return p;
   }
   // Résultat d'un combat. La première victoire du jour contre l'ordi rapporte un appât.
-  function resultatCombat(profil, victoire, jour, maintenant, quotidien) {
+  // Rangs gagnés en combat : chaque combat rapporte de l'expérience aux créatures de l'équipe (8 si victoire, 3 sinon)
+  const RANGS = [{ nom: 'Novice', xp: 0 }, { nom: 'Aguerrie', xp: 15 }, { nom: 'Experte', xp: 40 }, { nom: 'Championne', xp: 80 }, { nom: 'Légende', xp: 150 }];
+  function rang(xp) { let r = 0; RANGS.forEach((x, i) => { if ((xp || 0) >= x.xp) r = i; }); return r; }
+  // Où en est une créature : rang, nom du rang, expérience dans le palier
+  function progression(c) {
+    const xp = (c && c.xp) || 0, r = rang(xp), suivant = RANGS[r + 1];
+    return { rang: r, nom: RANGS[r].nom, xp, prochain: suivant ? suivant.xp : null, part: suivant ? (xp - RANGS[r].xp) / (suivant.xp - RANGS[r].xp) : 1 };
+  }
+  function resultatCombat(profil, victoire, jour, maintenant, quotidien, ids) {
     const p = completer(profil);
     let recompense = null;
+    const montees = [];
+    (ids || []).forEach(id => {
+      const c = p.creatures.find(x => x.id === id); if (!c) return;
+      const avant = rang(c.xp); c.xp = (c.xp || 0) + (victoire ? 8 : 3);
+      if (rang(c.xp) > avant) montees.push({ id, rang: rang(c.xp), nom: RANGS[rang(c.xp)].nom });
+    });
     if (victoire) {
       p.combats.victoires++; suivre(p, maintenant).victoires++;
       if (quotidien && p.combats.jourGagne !== jour) { p.combats.jourGagne = jour; p.appats++; recompense = 'appat'; }
     } else p.combats.defaites++;
-    return { profil: p, recompense };
+    return { profil: p, recompense, montees };
   }
 
   // ---------- Échanges et prêts ----------
@@ -326,6 +348,7 @@
     if (o.reclame) return { erreur: 'Récompense déjà reçue.' };
     if (!o.progres.fait) return { erreur: 'Objectif pas encore atteint.' };
     p.objectifsReclames = { [semaine.cle]: (p.objectifsReclames[semaine.cle] || []).concat([id]) }; // on ne garde que la semaine en cours
+    p.totaux.objectifs++; if (o.id === semaine.contrat.id) p.totaux.contrats++;
     if (o.recompense === 'indice') p.indicesBonus++;
     if (o.recompense === 'appat') p.appats++;
     let objet = null;
@@ -358,7 +381,7 @@
     return p;
   }
 
-  const api = { completer, lancer, eclore, noter, indices, renommer, duree, nbIncubateurs, dejaVue, capturer, rater, rencontresDuJour, rencontre, consommer,
+  const api = { RANGS, rang, progression, completer, lancer, eclore, noter, indices, renommer, duree, nbIncubateurs, dejaVue, capturer, rater, rencontresDuJour, rencontre, consommer,
     choisirEquipe, resultatCombat, appliquerEchange, recevoirPret, objectifsDeLaSemaine, reclamer, nommerEspece, doitChoisirOeuf, choisirOeuf, ecart, estFondatrice, disponibles, compatibilite, NB_INCUBATEURS, MINUTE };
   if (enNode) module.exports = api;
   else racine.Partie = api;

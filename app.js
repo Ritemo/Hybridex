@@ -3,7 +3,7 @@
   'use strict';
   const H = window.Hybridex, S = window.Sync, G = window.Genetique, C = window.Contenu;
   const X = window.Croisement, D = window.Dessin, P = window.Partie, K = window.Carte, B = window.Combat, O = window.Objectifs;
-  const VERSION_APPLI = '2.1.2';
+  const VERSION_APPLI = '2.2.0';
   const COULEURS = { mathieu: '#b6f23c', priam: '#39d0ff', marion: '#ff5fa2' };
   const $ = id => document.getElementById(id);
 
@@ -11,7 +11,9 @@
 
   // ---------- Outils ----------
   function el(tag, classe, texte) { const e = document.createElement(tag); if (classe) e.className = classe; if (texte !== undefined) e.textContent = texte; return e; }
-  function svgEl(code, id) { const t = document.createElement('template'); t.innerHTML = D.svg(code, { id: id || '' }); return t.content.firstChild; }
+  function svgEl(code, id, rang) { const t = document.createElement('template'); t.innerHTML = D.svg(code, { id: id || '', rang: rang || 0 }); return t.content.firstChild; }
+  // Dessin d'une créature de la collection, avec les ornements de son rang
+  const dessinDe = (c, id) => svgEl(c.code, id, P.rang(c.xp));
   let minuterieToast = null;
   function toast(texte) {
     const t = $('toast'); t.textContent = texte; t.classList.add('visible');
@@ -115,7 +117,38 @@
     profil = P.completer(H.modifier(profil, changements || {}));
     ecrireLocal(profil); S.envoyer(profil);
   }
-  function enregistrerPartie(p) { profil = P.completer(H.modifier(p, {})); ecrireLocal(profil); S.envoyer(profil); }
+  function enregistrerPartie(p) {
+    let q = P.completer(H.modifier(p, {}));
+    const n = window.Succes ? window.Succes.nouveaux(q, Date.now()) : { neufs: [] };
+    if (n.neufs.length) q = n.profil;
+    profil = q; ecrireLocal(profil); S.envoyer(profil);
+    if (n.neufs.length) annoncerSucces(n.neufs);
+  }
+  // Un petit bandeau pour chaque nouveau succès (regroupés s'il y en a plusieurs)
+  function annoncerSucces(neufs) {
+    setTimeout(() => {
+      son('objectif');
+      toast('Succès : ' + neufs[0].symbole + ' ' + neufs[0].nom + (neufs.length > 1 ? ' (et ' + H.compter(neufs.length - 1, 'autre') + ')' : ''));
+      if (typeof afficherSucces === 'function') afficherSucces();
+    }, 1200);
+  }
+  function afficherSucces() {
+    const z = $('succes'); if (!z || !profil) return;
+    const liste = window.Succes.etat(profil);
+    $('nb-succes').textContent = liste.filter(s => s.obtenu).length + ' sur ' + liste.length + ' obtenus';
+    z.innerHTML = '';
+    liste.sort((a, b) => (b.obtenu - a.obtenu) || (b.valeur / b.cible - a.valeur / a.cible)).forEach(s => {
+      const b = el('button', 'badge ' + (s.obtenu ? 'obtenu' : 'verrou'));
+      b.append(el('span', 'sym', s.symbole), el('div', 't', s.nom));
+      if (s.obtenu) b.append(el('div', 's', s.date ? new Intl.DateTimeFormat('fr-FR', { day: 'numeric', month: 'short', timeZone: 'Europe/Paris' }).format(new Date(s.date)) : 'obtenu'));
+      else {
+        b.append(el('div', 's', s.cible > 1 ? s.valeur + ' / ' + s.cible : 'à faire'));
+        const piste = el('div', 'piste-progres'), r = el('div', 'rempli'); r.style.transform = 'scaleX(' + s.valeur / s.cible + ')'; piste.append(r); b.append(piste);
+      }
+      b.addEventListener('click', () => toast(s.symbole + ' ' + s.nom + ' : ' + s.texte + (s.obtenu ? ' (obtenu)' : '')));
+      z.append(b);
+    });
+  }
 
   // ---------- Choix du joueur ----------
   function montrerChoix() {
@@ -334,7 +367,13 @@
   function montrerCreature(c, entete) {
     ouvrirModale(f => {
       if (entete) f.append(entete);
-      const portrait = svgEl(c.code, 'p'); portrait.setAttribute('class', 'portrait'); f.append(portrait);
+      const portrait = svgEl(c.code, 'p', P.rang(c.xp)); portrait.setAttribute('class', 'portrait'); f.append(portrait);
+      if (c.id && profil.creatures.some(x => x.id === c.id)) { // rang gagné en combat
+        const pr = P.progression(c), z = el('div', 'rang-creature'), piste = el('div', 'piste-progres'), r = el('div', 'rempli');
+        r.style.transform = 'scaleX(' + pr.part + ')'; piste.append(r);
+        z.append(el('span', 'insigne r' + pr.rang, '★'.repeat(pr.rang) || '·'), el('span', 't', pr.nom), el('span', 's', pr.prochain === null ? pr.xp + ' XP · rang maximal' : pr.xp + ' / ' + pr.prochain + ' XP'));
+        f.append(z, piste);
+      }
       if (c.niveau || c.utilisee) f.append(el('p', 'mutation', (c.niveau ? 'Niveau ' + c.niveau : '') + (c.utilisee ? ' · déjà croisée' : '')));
       if (c.mutation) f.append(el('p', 'mutation grav-' + (c.mutation.type || 'legere'), c.mutation.texte || ('Mutation : ' + c.mutation.gene + ' (' + c.mutation.avant + ' → ' + c.mutation.apres + ')')));
       if (c.id) {
@@ -371,7 +410,7 @@
       const b = el('button', 'bestiole' + (c.pretDe ? ' pret' : ''));
       const k = selection.indexOf(c.id);
       if (k === 0) b.classList.add('a'); if (k === 1) b.classList.add('b');
-      b.append(el('span', 'lettre', k === 0 ? 'A' : 'B'), svgEl(c.code, c.id.replace(/\W/g, '')), el('div', 'n', c.pretDe ? 'Prêt de ' + nomJoueur(c.pretDe) : nomDe(c.code, c.surnom)));
+      b.append(el('span', 'lettre', k === 0 ? 'A' : 'B'), dessinDe(c, c.id.replace(/\W/g, '')), el('div', 'n', c.pretDe ? 'Prêt de ' + nomJoueur(c.pretDe) : nomDe(c.code, c.surnom)));
       if (c.niveau) b.append(el('span', 'niveau', 'Niv. ' + c.niveau));
       b.addEventListener('click', () => {
         const i = selection.indexOf(c.id);
@@ -732,7 +771,7 @@
         if (!tri.length) bande.append(el('p', 'info', 'Aucune créature ne correspond.'));
         tri.slice(0, 60).forEach(c => {
           const b = el('button', 'puce-creature' + (c === courant ? ' actif' : ''));
-          b.append(svgEl(c.code, 'fb' + c.id.replace(/\W/g, '')), el('span', 'n', nomDe(c.code, c.surnom)), el('span', 'niv', 'Niv. ' + (c.niveau || 1)));
+          b.append(dessinDe(c, 'fb' + c.id.replace(/\W/g, '')), el('span', 'n', nomDe(c.code, c.surnom)), el('span', 'niv', 'Niv. ' + (c.niveau || 1)));
           b.addEventListener('click', () => aller(c));
           bande.append(b);
         });
@@ -956,7 +995,7 @@
     for (let k = 0; k < 3; k++) {
       const id = (profil[champ] || [])[k], c = id && profil.creatures.find(x => x.id === id);
       const b = el('button');
-      if (c) b.append(svgEl(c.code, champ + k), el('div', 'n', nomDe(c.code, c.surnom))); else b.append(el('div', '', '+ Choisir'));
+      if (c) b.append(dessinDe(c, champ + k), el('div', 'n', nomDe(c.code, c.surnom))); else b.append(el('div', '', '+ Choisir'));
       b.addEventListener('click', () => choisirPour(champ, k));
       z.append(b);
     }
@@ -968,7 +1007,7 @@
       profil.creatures.slice().reverse().forEach(c => {
         const b = el('button', (profil[champ] || []).indexOf(c.id) >= 0 ? 'choisi' : '');
         const st = B.stats(c.code);
-        b.append(svgEl(c.code, 'ch' + c.id), el('div', 'n', nomDe(c.code, c.surnom)), el('div', 'n', st.element + ' · ' + st.pv + ' PV'));
+        b.append(dessinDe(c, 'ch' + c.id), el('div', 'n', nomDe(c.code, c.surnom)), el('div', 'n', st.element + ' · ' + P.progression(c).nom));
         b.addEventListener('click', () => {
           const ids = (profil[champ] || []).slice(), ancien = ids.indexOf(c.id);
           if (ancien >= 0) ids.splice(ancien, 1);
@@ -1018,7 +1057,8 @@
     const ids = profil.equipe.filter(id => codeDe(id));
     if (!ids.length) { toast('Choisis d\'abord ton équipe.'); return; }
     const heure = K.heureParis();
-    const e = B.creer(ids.map(codeDe), codesB, { nuit: heure >= 20 || heure < 7, nomsA: ids.map(id => { const c = profil.creatures.find(x => x.id === id); return nomDe(c.code, c.surnom); }), nomsB });
+    const e = B.creer(ids.map(codeDe), codesB, { nuit: heure >= 20 || heure < 7, nomsA: ids.map(id => { const c = profil.creatures.find(x => x.id === id); return nomDe(c.code, c.surnom); }), nomsB,
+      rangsA: ids.map(id => P.rang((profil.creatures.find(x => x.id === id) || {}).xp)) });
     let vu = 0;
     ouvrirModale(f => {
       f.append(el('h2', 'sous-titre', options.titre || 'Combat du jour'));
@@ -1027,7 +1067,7 @@
       [[campA, 0], [campB, 1]].forEach(([z, camp]) => e.equipes[camp].forEach((c, k) => {
         const d = el('button', 'combattant'), pv = el('div', 'pv'), barre = el('div');
         pv.append(barre);
-        d.append(svgEl(c.code, 'cb' + camp + k), el('div', 'n', c.nom), pv);
+        d.append(svgEl(c.code, 'cb' + camp + k, camp === 0 ? (e.equipes[0][k].rang || 0) : 0), el('div', 'n', c.nom), pv);
         if (camp === 1) d.addEventListener('click', () => viser(k));
         z.append(d); cartes[camp].push({ d, barre });
       }));
@@ -1078,12 +1118,19 @@
       }
       function terminer() {
         const victoire = e.gagnant === 0;
-        const r = P.resultatCombat(profil, victoire, jourIci(), Date.now(), !options.titre);
+        const r = P.resultatCombat(profil, victoire, jourIci(), Date.now(), !options.titre, ids);
         enregistrerPartie(r.profil);
         journal.textContent = victoire ? 'Victoire !' : 'Défaite…';
         journal.style.color = victoire ? 'var(--adn)' : 'var(--rose)';
         if (victoire) { vibrer(20); feter('victoire'); } else son('rate');
         if (r.recompense === 'appat') fin.append(el('p', 'revelation', 'Récompense : un appât'));
+        fin.append(el('p', 'info', 'Expérience : +' + (victoire ? 8 : 3) + ' pour chaque créature de ton équipe.'));
+        r.montees.forEach(m => {
+          const c = r.profil.creatures.find(x => x.id === m.id);
+          const l = el('div', 'montee'); l.append(dessinDe(c, 'mo' + m.id.replace(/\W/g, '')), el('p', 'revelation', nomDe(c.code, c.surnom) + ' devient ' + m.nom + ' !'));
+          fin.append(l);
+        });
+        if (r.montees.length) setTimeout(() => feter('decouverte'), 400);
         const b = el('button', 'bouton', 'Fermer'); b.addEventListener('click', () => { fermerModale(); afficherCombats(); afficherCarnet(); }); fin.append(b);
       }
       suite();
@@ -1269,6 +1316,7 @@
     $('sons').checked = sonsActifs();
     afficherObjectifs();
     afficherClassement();
+    afficherSucces();
   }
 
   // ---------- Carte ----------
@@ -1340,9 +1388,12 @@
   }
 
   async function chargerZone(c) {
-    const jour = K.jourParis(), cle = 'hbx_osm_' + c.i + '_' + c.j + '_' + jour;
-    let json = null;
-    try { json = JSON.parse(localStorage.getItem(cle) || 'null'); } catch (e) { json = null; }
+    // Les biomes d'une zone sont gardés 7 jours sur le téléphone (les parcs et les rues bougent peu) ;
+    // si les serveurs ne répondent pas, on reprend une ancienne copie, même plus vieille.
+    const cle = 'hbx_zone_' + c.i + '_' + c.j;
+    let json = null, copie = null;
+    try { copie = JSON.parse(localStorage.getItem(cle) || 'null'); } catch (e) { copie = null; }
+    if (copie && copie.json && Date.now() - copie.t < 7 * 864e5) json = copie.json;
     if (!json) {
       $('biome-ici').textContent = 'Lecture des biomes…';
       const erreurs = [];
@@ -1358,22 +1409,32 @@
           json = j; break;
         } catch (e) { erreurs.push(new URL(serveur).hostname.split('.').slice(-2, -1)[0] + ' : ' + (e.name === 'AbortError' ? 'trop lent' : e.message === 'Failed to fetch' ? 'injoignable' : e.message)); }
       }
+      if (!json && copie && copie.json) json = copie.json; // ancienne copie plutôt que rien
+      else if (json) gardeZone(cle, json);
       if (!json) {
         donnees = null; derniereErreurCarte = erreurs.join(' · ');
         $('biome-ici').textContent = 'Biomes indisponibles. Touche pour réessayer';
         setTimeout(() => { if (caseCourante === c && !donnees) chargerZone(c).then(majBandeau); }, 60000);
         return;
       }
-      nettoyerCacheOsm();
-      try { localStorage.setItem(cle, JSON.stringify(json)); } catch (e) { /* place insuffisante : pas grave */ }
     }
     donnees = K.lireOsm(json);
     dessinerApparitions();
   }
   let derniereErreurCarte = '';
-  function nettoyerCacheOsm() {
-    const jour = K.jourParis();
-    try { Object.keys(localStorage).filter(k => k.indexOf('hbx_osm_') === 0 && k.slice(-10) !== jour).forEach(k => localStorage.removeItem(k)); } catch (e) { /* rien */ }
+  // Garde au plus 25 zones ; si la place manque, on oublie les plus anciennes
+  function gardeZone(cle, json) {
+    let zones = [];
+    try {
+      Object.keys(localStorage).filter(k => k.indexOf('hbx_osm_') === 0).forEach(k => localStorage.removeItem(k)); // ancien format (1 jour)
+      zones = Object.keys(localStorage).filter(k => k.indexOf('hbx_zone_') === 0 && k !== cle)
+        .map(k => ({ k, t: (JSON.parse(localStorage.getItem(k) || '{}').t) || 0 })).sort((a, b) => a.t - b.t);
+    } catch (e) { zones = []; }
+    while (zones.length > 24) localStorage.removeItem(zones.shift().k);
+    const texte = JSON.stringify({ t: Date.now(), json });
+    for (let essai = 0; essai < 6; essai++) {
+      try { localStorage.setItem(cle, texte); return; } catch (e) { if (!zones.length) return; localStorage.removeItem(zones.shift().k); }
+    }
   }
 
   function dessinerApparitions() {
@@ -1382,7 +1443,7 @@
     const jour = K.jourParis(), heure = K.heureParis();
     apparitionsVues = [];
     const creees = especesCreees();
-    K.voisines(caseCourante.i, caseCourante.j).forEach(c => K.apparitions(c.i, c.j, jour, donnees, creees).forEach(a => {
+    K.voisines(caseCourante.i, caseCourante.j).forEach(c => K.apparitions(c.i, c.j, jour, donnees, creees, heure).forEach(a => {
       if (!K.sortie(a.code, heure) || P.dejaVue(profil, a.id, jour)) return; // déjà capturée ou enfuie aujourd'hui
       apparitionsVues.push(a);
       const html = '<div class="marqueur">' + D.svg(a.code, { id: 'm' + a.id.replace(/\W/g, '') }) + '</div>';

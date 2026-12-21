@@ -114,4 +114,17 @@ test('jour et heure de Paris', () => {
   assert.strictEqual(K.heureParis(new Date('2026-07-01T12:00:00Z')), 14);         // heure d'été
 });
 
+
+
+test('avec l\'heure, chaque point a une créature qui sort à ce moment-là', () => {
+  const vide = { zones: [], routes: [], rails: [], rivieres: [] };
+  [3, 9, 12, 15, 19, 22].forEach(h => {
+    const a = K.apparitions(1000, 2000, '2027-03-01', vide, [], h);
+    assert.strictEqual(a.length, K.PAR_CASE);
+    a.forEach(x => assert.ok(K.sortie(x.code, h), h + ' h : ' + x.espece));
+  });
+  const midi = K.apparitions(1000, 2000, '2027-03-01', vide, [], 12), nuit = K.apparitions(1000, 2000, '2027-03-01', vide, [], 2);
+  assert.notStrictEqual(midi[0].id, nuit[0].id);
+  assert.deepStrictEqual(midi, K.apparitions(1000, 2000, '2027-03-01', vide, [], 13)); // même moment : mêmes créatures
+});
 console.log(n + ' tests réussis');

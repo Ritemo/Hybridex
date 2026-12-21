@@ -290,13 +290,19 @@
     // Ombre douce au sol, cerclée de la couleur de l'élément
     const ombre = `<ellipse cx="100" cy="${SOL + 2}" rx="${volant ? 40 : 60}" ry="${volant ? 8 : 12}" fill="url(#${id}s)"/>` +
       `<ellipse cx="100" cy="${SOL + 2}" rx="${volant ? 30 : 46}" ry="${volant ? 5 : 8}" fill="none" stroke="${AURA[f.element]}" stroke-width="2" opacity="0.55"/>`;
+    // Rang gagné en combat : socle doré (2), étoiles (3), couronne d'étoiles et halo (4)
+    const rang = options.rang || 0;
+    const etoile = (x, y, r) => `<path d="M${x} ${y - r} L${x + r * 0.3} ${y - r * 0.3} L${x + r} ${y} L${x + r * 0.3} ${y + r * 0.3} L${x} ${y + r} L${x - r * 0.3} ${y + r * 0.3} L${x - r} ${y} L${x - r * 0.3} ${y - r * 0.3} Z" fill="#ffc94a" stroke="${TRAIT}" stroke-width="1.5" stroke-linejoin="round"/>`;
+    const socle = rang >= 2 ? `<ellipse cx="100" cy="${SOL + 2}" rx="${volant ? 36 : 54}" ry="${volant ? 7 : 11}" fill="none" stroke="#ffc94a" stroke-width="3" opacity="0.9"/>` : '';
+    const halo = rang >= 4 ? `<circle cx="100" cy="100" r="92" fill="url(#${id}h)" opacity="0.6"/>` : '';
+    const etoiles = rang >= 3 ? etoile(24, 40, 8) + etoile(176, 52, 6) + (rang >= 4 ? etoile(160, 20, 7) + etoile(38, 16, 5) : '') : '';
     const taille = options.taille ? ` width="${options.taille}" height="${options.taille}"` : '';
     return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 200"${taille} role="img" aria-label="${f.espece.nom}">` +
       `<defs><clipPath id="${id}"><${b.el} ${b.svg}/></clipPath>` +
       `<radialGradient id="${id}g" cx="0.35" cy="0.3" r="0.85"><stop offset="0" stop-color="${clair(c, 0.4)}"/><stop offset="0.55" stop-color="${c}"/><stop offset="1" stop-color="${sombre(c, 0.2)}"/></radialGradient>` +
       `<radialGradient id="${id}s"><stop offset="0" stop-color="#000000" stop-opacity="0.45"/><stop offset="1" stop-color="#000000" stop-opacity="0"/></radialGradient>` +
-      `<radialGradient id="${id}h"><stop offset="0.45" stop-color="#ffe66b" stop-opacity="0.55"/><stop offset="1" stop-color="#ffe66b" stop-opacity="0"/></radialGradient></defs>` + ombre +
-      `<g transform="translate(100 ${SOL}) scale(${echelle}) translate(-100 ${-SOL + decalage})">${creature}</g></svg>`;
+      `<radialGradient id="${id}h"><stop offset="0.45" stop-color="#ffe66b" stop-opacity="0.55"/><stop offset="1" stop-color="#ffe66b" stop-opacity="0"/></radialGradient></defs>` + halo + ombre + socle +
+      `<g transform="translate(100 ${SOL}) scale(${echelle}) translate(-100 ${-SOL + decalage})">${creature}</g>` + etoiles + '</svg>';
   }
 
   const api = { svg, TEINTES };

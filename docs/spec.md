@@ -55,7 +55,7 @@ Les stories sont regroupées par écran ; « joueur » désigne Mathieu, Priam o
 16. En tant que joueur, je veux un bestiaire des 40 espèces fondatrices et des hybrides découverts, afin de suivre ma collection.
 17. En tant que joueur, je veux voir l’arbre de lignée de mes créations (parents vers enfants), afin de comprendre d’où vient chaque créature.
 18. En tant que joueur, je veux qu’une combinaison inédite de gènes structurels crée une nouvelle espèce avec un nom pseudo-latin, afin de sentir que je l’ai inventée.
-19. En tant que joueur, je veux donner un surnom à mes créatures, afin de me les approprier.
+19. (Retiré en 3.0 : plus de surnom ni de nom d'espèce à saisir.)
 
 **Combat**
 
@@ -131,7 +131,7 @@ Chaque synergie découverte est notée dans le carnet du généticien. Des indic
 
 - 40 espèces fondatrices dessinées et nommées, sauvages sur la carte.
 - Toute autre combinaison structurelle est un hybride, dessiné automatiquement à partir du génome.
-- Le nom pseudo-latin est généré : un genre tiré de l’élément et de la tête (Pyro + cornis), une épithète tirée du corps (brevis), remplacée par le trait émergent s’il y en a un (Pyrocornis alatus). Le premier joueur qui crée une espèce lui donne son nom ; chacun peut ajouter un surnom à ses créatures.
+- Le nom pseudo-latin est généré : un genre tiré de l’élément et de la tête (Pyro + cornis), une épithète tirée du corps (brevis), remplacée par le trait émergent s’il y en a un (Pyrocornis alatus). Les noms sont tous générés automatiquement, sans champ à remplir.
 - L’arbre phylogénétique montre la lignée réelle : chaque créature est reliée à ses deux parents.
 
 ### Carte et exploration (phase 1)

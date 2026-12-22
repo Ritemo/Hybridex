@@ -71,7 +71,6 @@
     ['malade', '🩹', 'Drôle de génome', 'Obtenir une créature avec une maladie génétique', 'malade', 1],
     ['echange', '🤝', 'Troc', 'Faire un échange avec un autre joueur', 'echanges', 1],
     ['pret', '🎁', 'Coup de main', 'Croiser avec un génome prêté', 'prets', 1],
-    ['surnom', '🏷️', 'Parrain', 'Donner un surnom à une créature', 'surnoms', 1],
     ['chroma', '✨', 'Chromatique !', 'Obtenir une créature chromatique', 'chroma', 1],
     ['commande1', '📦', 'Livraison', 'Remplir une commande d\'élevage', 'commandes', 1],
     ['commande10', '🚚', 'Fournisseur officiel', 'Remplir 10 commandes d\'élevage', 'commandes', 10],

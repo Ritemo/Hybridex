@@ -3,7 +3,7 @@
   'use strict';
   const H = window.Hybridex, S = window.Sync, G = window.Genetique, C = window.Contenu;
   const X = window.Croisement, D = window.Dessin, P = window.Partie, K = window.Carte, B = window.Combat, O = window.Objectifs;
-  const VERSION_APPLI = '3.0.0';
+  const VERSION_APPLI = '3.0.1';
   const COULEURS = { mathieu: '#b6f23c', priam: '#39d0ff', marion: '#ff5fa2' };
   const $ = id => document.getElementById(id);
 
@@ -393,14 +393,11 @@
       if (c.niveau || c.utilisee) f.append(el('p', 'mutation', (c.niveau ? 'Niveau ' + c.niveau : '') + (c.utilisee ? ' · déjà croisée' : '')));
       if (c.mutation) f.append(el('p', 'mutation grav-' + (c.mutation.type || 'legere'), c.mutation.texte || ('Mutation : ' + c.mutation.gene + ' (' + c.mutation.avant + ' → ' + c.mutation.apres + ')')));
       if (c.id) {
-        const carte = el('div', 'carte'); carte.append(el('p', 'etiquette', 'Surnom'));
-        const i = el('input'); i.maxLength = 20; i.value = c.surnom || ''; i.placeholder = nomDe(c.code); i.setAttribute('aria-label', 'Surnom');
-        i.addEventListener('change', () => { enregistrerPartie(P.renommer(profil, c.id, i.value)); afficherLabo(); });
-        carte.append(i);
+        const carte = el('div', 'carte'); carte.append(el('p', 'etiquette', 'Origine'));
         if (c.parents) carte.append(el('p', 'info', 'Née au labo de ' + c.parents.map(nomParent).join(' × ') + (c.pretDe ? ', avec un génome prêté par ' + nomJoueur(c.pretDe) : '') + '.'));
         if (c.origine === 'capture') carte.append(el('p', 'info', 'Capturée ' + (c.biome ? 'en ' + C.BIOMES[c.biome].nom.toLowerCase() + ' ' : '') + 'le ' + date(c.ne) + '.'));
         if (c.origine === 'echange') carte.append(el('p', 'info', 'Reçue en échange de ' + nomJoueur(c.de) + '.'));
-        f.append(carte);
+        if (carte.childElementCount > 1) f.append(carte);
       }
       f.append(fiche(G.lire(c.code)));
       // Gènes cachés : connus (révélés par un bébé ou le séquenceur) ou inconnus
@@ -734,22 +731,10 @@
     return z;
   }
 
-  // Le premier joueur qui crée une espèce nouvelle lui donne son nom (partagé si la sauvegarde commune est reliée)
-  function baptiser(cle) {
+  // Nouvelle espèce : son nom est généré automatiquement
+  function baptiser() {
     const z = el('div');
-    if (estFondatrice(cle) || nomEspece(cle)) { z.append(el('p', 'mutation', 'Nouvelle espèce dans ton bestiaire !')); return z; }
-    const c = el('div', 'carte');
-    c.append(el('p', 'etiquette', 'Espèce jamais vue : donne-lui un nom'));
-    const i = el('input'); i.maxLength = 24; i.placeholder = 'Nom de l\'espèce'; i.setAttribute('aria-label', 'Nom de l\'espèce');
-    const b = el('button', 'bouton', 'Nommer l\'espèce');
-    b.addEventListener('click', async () => {
-      const nom = i.value.trim(); if (!nom) return;
-      enregistrerPartie(P.nommerEspece(profil, cle, nom));
-      b.disabled = true; b.textContent = 'Espèce nommée : ' + nom;
-      if (S.relie(joueur)) { const r = await S.poster({ nommer: { cle, nom } }); if (r && r.noms) { nomsPartages = r.noms; memoriserNoms(); } }
-      afficherLabo(); afficherBestiaire();
-    });
-    c.append(i, b); z.append(c);
+    z.append(el('p', 'mutation', 'Nouvelle espèce dans ton bestiaire !'));
     return z;
   }
   function memoriserEspeces() { try { localStorage.setItem('hbx_especes', JSON.stringify(especesPartagees)); } catch (e) { /* rien */ } }

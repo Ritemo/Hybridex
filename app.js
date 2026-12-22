@@ -3,7 +3,7 @@
   'use strict';
   const H = window.Hybridex, S = window.Sync, G = window.Genetique, C = window.Contenu;
   const X = window.Croisement, D = window.Dessin, P = window.Partie, K = window.Carte, B = window.Combat, O = window.Objectifs;
-  const VERSION_APPLI = '3.0.1';
+  const VERSION_APPLI = '3.1.0';
   const COULEURS = { mathieu: '#b6f23c', priam: '#39d0ff', marion: '#ff5fa2' };
   const $ = id => document.getElementById(id);
 
@@ -12,9 +12,12 @@
   // ---------- Outils ----------
   function el(tag, classe, texte) { const e = document.createElement(tag); if (classe) e.className = classe; if (texte !== undefined) e.textContent = texte; return e; }
   // Dessin d'une créature ; « vivant » : elle respire, cligne des yeux, remue la queue (décalage propre à chacune)
-  function svgEl(code, id, rang, chroma) {
+  // Décor d'une créature : son biome de capture, sinon celui de son élément
+  const DECOR_ELEMENT = { Eau: 'eau', Plante: 'foret', Feu: 'champ', Neutre: 'ville' };
+  const decorDe = (code, biome) => biome || DECOR_ELEMENT[(G.lire(code) || {}).element] || 'parc';
+  function svgEl(code, id, rang, chroma, decor) {
     const t = document.createElement('template');
-    t.innerHTML = D.svg(code, { id: id || '', rang: rang || 0, chroma: !!chroma });
+    t.innerHTML = D.svg(code, { id: id || '', rang: rang || 0, chroma: !!chroma, decor: decor || '' });
     const svg = t.content.firstChild;
     if (svg && svg.classList) {
       svg.classList.add('vivant');
@@ -36,6 +39,10 @@
   // Léger retour haptique seulement : une impulsion courte, jamais de série
   // Sons synthétisés (aucun fichier), désactivables dans Réglages ; fête : confettis (simple éclat si mouvements réduits)
   let audio = null;
+  const musiqueActive = () => { try { return localStorage.getItem('hbx_musique') !== '0'; } catch (e) { return true; } };
+  const AMBIANCE = { carte: 'carte', labo: 'labo', bestiaire: 'labo', combat: 'carte', carnet: 'carte' };
+  const ambiance = nom => { if (window.Musique) Musique.jouer(nom); };
+  if (window.Musique) Musique.regler(musiqueActive());
   const sonsActifs = () => { try { return localStorage.getItem('hbx_sons') !== '0'; } catch (e) { return true; } };
   const NOTES = {
     capture: [[660, 0], [880, 0.09]], eclosion: [[523, 0], [659, 0.1], [784, 0.2], [1047, 0.3]],
@@ -131,13 +138,19 @@
     ecrireLocal(profil); S.envoyer(profil);
   }
   function enregistrerPartie(p) {
-    const adnAvant = profil ? profil.adn || 0 : 0;
+    const adnAvant = profil ? profil.adn || 0 : 0, nivAvant = profil ? P.niveauJoueur(profil).niveau : 0;
     let q = P.completer(H.modifier(p, {}));
+    if (profil) q = P.noterJournal(profil, q, jourIci());
     const n = window.Succes ? window.Succes.nouveaux(q, Date.now()) : { neufs: [] };
     if (n.neufs.length) q = n.profil;
     profil = q; ecrireLocal(profil); S.envoyer(profil);
     if ((q.adn || 0) > adnAvant) gainADN(q.adn - adnAvant); else afficherADN();
     if (n.neufs.length) annoncerSucces(n.neufs);
+    const nivApres = P.niveauJoueur(q).niveau;
+    if (nivAvant && nivApres > nivAvant) {
+      const nv = P.nouveautes(q, nivAvant, nivApres);
+      setTimeout(() => { feter('objectif'); toast('Niveau ' + nivApres + ' : ' + P.niveauJoueur(q).titre + ' !' + (nv.length ? ' Nouveau : ' + nv.map(x => x.nom).join(', ') + '.' : '')); }, n.neufs.length ? 2600 : 900);
+    }
   }
   // Un petit bandeau pour chaque nouveau succès (regroupés s'il y en a plusieurs)
   function annoncerSucces(neufs) {
@@ -374,6 +387,7 @@
     requestAnimationFrame(() => requestAnimationFrame(() => m.classList.add('ouvert')));
   }
   function fermerModale() {
+    ambiance(AMBIANCE[document.body.dataset.ecran] || 'carte');
     const m = $('modale'); m.classList.remove('ouvert');
     setTimeout(() => m.classList.remove('visible'), 220);
   }
@@ -382,8 +396,9 @@
   function montrerCreature(c, entete) {
     ouvrirModale(f => {
       if (entete) f.append(entete);
-      const portrait = svgEl(c.code, 'p', P.rang(c.xp), c.chroma); portrait.classList.add('portrait'); f.append(portrait);
+      const portrait = svgEl(c.code, 'p', P.rang(c.xp), c.chroma, decorDe(c.code, c.biome)); portrait.classList.add('portrait', 'avec-decor'); f.append(portrait);
       if (c.chroma) { const t = el('p', 'centre-txt'); t.append(el('span', 'chroma-tag', '✨ Chromatique')); f.append(t); }
+      if (c.mythique) { const t = el('p', 'centre-txt'); t.append(el('span', 'chroma-tag mythique-tag', '🌟 Mythique')); f.append(t); }
       if (c.id && profil.creatures.some(x => x.id === c.id)) { // rang gagné en combat
         const pr = P.progression(c), z = el('div', 'rang-creature'), piste = el('div', 'piste-progres'), r = el('div', 'rempli');
         r.style.transform = 'scaleX(' + pr.part + ')'; piste.append(r);
@@ -401,7 +416,7 @@
       }
       f.append(fiche(G.lire(c.code)));
       // Gènes cachés : connus (révélés par un bébé ou le séquenceur) ou inconnus
-      if (c.id && profil.creatures.some(x => x.id === c.id)) {
+      if (c.id && profil.creatures.some(x => x.id === c.id) && P.debloque(profil, 'genesCaches')) {
         const gc = P.genesCaches(c), carte = el('div', 'carte'), grille = el('div', 'genes-caches');
         carte.append(el('p', 'etiquette', 'Gènes cachés'));
         const txt = (k, v) => k === 't' ? 'teinte ' + v : k === 'q' ? (v === 0 ? 'sans queue' : 'queue ' + G.decrire(2, v).replace(/^queue /, '')) : (v === 0 ? 'sans ailes' : G.decrire(4, v));
@@ -469,9 +484,13 @@
     afficherCroisement();
     afficherIncubateurs();
     afficherNiveau();
-    afficherCommandes();
-    afficherBoutique();
+    $('zone-commandes').hidden = !P.debloque(profil, 'commandes');
+    $('zone-boutique').hidden = !P.debloque(profil, 'boutique');
+    if (P.debloque(profil, 'commandes')) afficherCommandes();
+    if (P.debloque(profil, 'boutique')) afficherBoutique();
+    if (facile()) $('aide-commandes').textContent = 'Fais naître la créature demandée, puis livre-la. Tu la gardes !';
   }
+  const facile = () => !!(H.JOUEURS.find(x => x.id === joueur) || {}).facile;
 
   // ---------- Économie : ADN, niveau de généticien, boutique, commandes ----------
   function afficherADN() { if (profil) $('adn').textContent = profil.adn || 0; }
@@ -486,7 +505,9 @@
     const n = P.niveauJoueur(profil), z = $('niveau-joueur'); z.innerHTML = '';
     const txt = el('div', 'txt'), piste = el('div', 'piste-progres'), r = el('div', 'rempli');
     r.style.transform = 'scaleX(' + n.part + ')'; piste.append(r);
+    const pd = P.prochainDeblocage(profil);
     txt.append(el('div', 't', 'Généticien niveau ' + n.niveau + ' · ' + n.titre), el('div', 's', n.prochain === null ? n.total + ' ADN gagnés · niveau maximal' : n.total + ' / ' + n.prochain + ' ADN gagnés pour le niveau suivant'), piste);
+    if (pd) txt.append(el('div', 's', '🔒 Au niveau ' + pd.niveau + ' : ' + pd.nom));
     z.append(el('span', 'rond', String(n.niveau)), txt);
   }
   function afficherBoutique() {
@@ -692,10 +713,11 @@
     vibrer(20);
     afficherLabo(); afficherCarnet();
     await animerEclosion(r.creature, { nouvelle: !!r.nouvelleEspece });
-    if (r.nouvelleEspece || r.nouvelles.length || r.creature.chroma) feter('decouverte');
+    if (r.nouvelleEspece || r.nouvelles.length || r.creature.chroma || r.mythique) feter('decouverte');
     const entete = el('div');
+    if (r.mythique) entete.append(el('p', 'revelation mythique-titre', '🌟 Créature mythique éveillée : ' + r.mythique.nom + ' !'), el('p', 'info centre-txt', r.mythique.texte));
     entete.append(el('p', 'revelation', 'Éclosion !'), heritage(r.creature));
-    (r.revelations || []).forEach(x => entete.append(el('p', 'revelation-gene', '🧬 Gène caché révélé chez ' + nomParent(x.id) + ' : ' + x.gene)));
+    (P.debloque(profil, 'genesCaches') ? r.revelations || [] : []).forEach(x => entete.append(el('p', 'revelation-gene', '🧬 Gène caché révélé chez ' + nomParent(x.id) + ' : ' + x.gene)));
     r.nouvelles.forEach(id => { const s = C.SYNERGIES.find(x => x.id === id); entete.append(el('p', 'revelation', 'Nouvelle synergie : ' + s.nom)); });
     if (r.nouvelleEspece) entete.append(baptiser(r.nouvelleEspece));
     if (r.nouvelleEspece && !P.estFondatrice(r.nouvelleEspece) && S.relie(joueur))
@@ -1196,6 +1218,7 @@
     const e = B.creer(ids.map(codeDe), codesB, { nuit: heure >= 20 || heure < 7, nomsA: ids.map(id => { const c = profil.creatures.find(x => x.id === id); return nomDe(c.code, c.surnom); }), nomsB,
       rangsA: ids.map(id => P.rang((profil.creatures.find(x => x.id === id) || {}).xp)), rangsB: options.rangsB || [] });
     let vu = 0;
+    ambiance('combat');
     ouvrirModale(f => {
       f.append(el('h2', 'sous-titre', options.titre || 'Combat du jour'));
       const arene = el('div', 'arene'), campB = el('div', 'camp'), campA = el('div', 'camp'), journal = el('div', 'journal-combat'), vs = el('div', 'vs', e.nuit ? 'Il fait nuit : les nocturnes sont avantagées' : 'Il fait jour');
@@ -1203,21 +1226,25 @@
       [[campA, 0], [campB, 1]].forEach(([z, camp]) => e.equipes[camp].forEach((c, k) => {
         const d = el('button', 'combattant'), pv = el('div', 'pv'), barre = el('div');
         pv.append(barre);
-        d.append(svgEl(c.code, 'cb' + camp + k, camp === 0 ? (e.equipes[0][k].rang || 0) : 0), el('div', 'n', c.nom), pv);
-        if (camp === 1) d.addEventListener('click', () => viser(k));
-        z.append(d); cartes[camp].push({ d, barre });
+        const efficacite = el('span', 'efficacite');
+        d.append(efficacite, el('span', 'elt elt-' + c.element, c.element), svgEl(c.code, 'cb' + camp + k, camp === 0 ? (e.equipes[0][k].rang || 0) : 0, false, decorDe(c.code)), el('div', 'n', c.nom), pv);
+        d.addEventListener('click', () => camp === 1 ? viser(k) : soigner(k));
+        z.append(d); cartes[camp].push({ d, barre, efficacite });
       }));
-      arene.append(campB, vs, journal, campA);
+      const coups = el('div', 'coups');
+      arene.append(campB, vs, journal, campA, coups);
       f.append(arene);
+      let choisi = 'frappe';
       const fin = el('div'); f.append(fin);
 
       function phrase(j) {
         switch (j.type) {
-          case 'coup': return j.qui.nom + ' inflige ' + j.degats + (j.efficace ? ' : super efficace !' : j.peuEfficace ? ' (peu efficace)' : '');
+          case 'coup': return j.qui.nom + (j.attaque && j.attaque !== 'Frappe' ? ' (' + j.attaque + ')' : '') + ' inflige ' + j.degats + (j.efficace ? ' : super efficace !' : j.peuEfficace ? ' (peu efficace)' : '') + (j.garde ? ', amorti par la garde' : '');
+          case 'garde': return j.qui.nom + ' se met en garde';
           case 'esquive': return j.cible.nom + ' esquive !';
           case 'ko': return j.qui.nom + ' est K.O.';
           case 'poison': return j.qui.nom + ' souffre du venin (' + j.degats + ')';
-          case 'soin': return j.qui.nom + ' récupère ' + j.soin + ' PV';
+          case 'soin': return (j.par && j.par !== j.qui ? j.par.nom + ' soigne ' + j.qui.nom + ' : +' : j.qui.nom + ' récupère ') + j.soin + ' PV';
           case 'epines': return 'Les épines de ' + j.qui.nom + ' blessent ' + j.cible.nom;
           case 'immobilise': return j.cible.nom + ' est immobilisée !';
           case 'etourdi': return j.qui.nom + ' ne peut pas bouger';
@@ -1232,25 +1259,62 @@
           x.barre.style.transform = 'scaleX(' + Math.max(0, c.pv / c.max) + ')';
           x.d.classList.toggle('ko', c.pv <= 0);
           x.d.classList.toggle('actif-tour', c === actifC);
-          x.d.classList.toggle('ciblable', !!actifC && actifC.camp === 0 && camp === 1 && c.pv > 0);
+          const monTour = !!actifC && actifC.camp === 0, coupChoisi = monTour ? B.attaques(actifC).find(y => y.id === choisi) : null;
+          const versAllie = coupChoisi && coupChoisi.cible === 'allie';
+          x.d.classList.toggle('ciblable', monTour && c.pv > 0 && (versAllie ? camp === 0 : camp === 1 && !(coupChoisi && coupChoisi.cible === 'soi')));
+          // Indice d'efficacité de l'élément de la créature qui joue contre chaque adversaire
+          const eff = monTour && camp === 1 && c.pv > 0 ? (B.BAT[actifC.element] === c.element ? 'fort' : B.BAT[c.element] === actifC.element ? 'faible' : '') : '';
+          x.efficacite.textContent = eff === 'fort' ? 'Super efficace' : eff === 'faible' ? 'Résiste' : '';
+          x.efficacite.className = 'efficacite ' + eff;
         }));
+        afficherCoups(actifC);
         const nouveaux = e.journal.slice(vu).map(phrase).filter(Boolean); vu = e.journal.length;
         let texte = nouveaux.slice(-2).join(' · ');
-        if (actifC && actifC.camp === 0) texte = (texte ? texte + '. ' : '') + 'À ' + actifC.nom + ' : touche un adversaire.';
+        if (actifC && actifC.camp === 0) {
+          const cc = B.attaques(actifC).find(y => y.id === choisi);
+          texte = (texte ? texte + '. ' : '') + 'À ' + actifC.nom + ' : ' + (cc.cible === 'allie' ? 'touche une alliée à soigner.' : cc.cible === 'soi' ? 'appuie sur Garde.' : 'touche un adversaire.');
+        }
         if (texte) journal.textContent = texte;
         return actifC;
+      }
+      // Barre des 3 attaques de la créature qui joue
+      function afficherCoups(c) {
+        coups.innerHTML = '';
+        if (!c || c.camp !== 0) { coups.classList.add('attente'); return; }
+        coups.classList.remove('attente');
+        const liste = B.attaques(c);
+        if (!liste.some(x => x.id === choisi && x.attente === 0)) choisi = 'frappe';
+        liste.forEach(x => {
+          const b = el('button', 'coup' + (x.id === choisi ? ' choisi' : '') + (x.attente ? ' recharge' : ''));
+          b.disabled = x.attente > 0;
+          b.append(el('span', 't', x.nom), el('span', 's', x.attente ? 'prête dans ' + H.compter(x.attente, 'tour') : x.texte));
+          b.addEventListener('click', () => {
+            if (x.cible === 'soi') { vibrer(8); choisi = 'frappe'; B.attaquer(e, 0, x.id); suite(); return; }
+            choisi = x.id; rendre();
+          });
+          coups.append(b);
+        });
       }
       function suite() {
         const c = rendre();
         if (e.fini) return terminer();
-        if (c.camp === 1) setTimeout(() => { B.attaquer(e, B.choixIa(e)); suite(); }, reduit() ? 300 : 700);
+        if (c.camp === 1) setTimeout(() => { const ia = B.choixIaComplet(e); B.attaquer(e, ia.k, ia.id); suite(); }, reduit() ? 300 : 700);
       }
       function viser(k) {
         const c = e.fini ? null : B.actif(e);
         if (!c || c.camp !== 0 || e.equipes[1][k].pv <= 0) return;
+        const cc = B.attaques(c).find(y => y.id === choisi);
+        if (cc && cc.cible !== 'adversaire') return;
         vibrer(8);
         const cible = cartes[1][k].d; cible.classList.add('touche'); setTimeout(() => cible.classList.remove('touche'), 160);
-        B.attaquer(e, k); suite();
+        const id = choisi; choisi = 'frappe';
+        B.attaquer(e, k, id); suite();
+      }
+      function soigner(k) {
+        const c = e.fini ? null : B.actif(e);
+        if (!c || c.camp !== 0 || choisi !== 'soin' || e.equipes[0][k].pv <= 0) return;
+        vibrer(8); choisi = 'frappe';
+        B.attaquer(e, k, 'soin'); suite();
       }
       function terminer() {
         const victoire = e.gagnant === 0;
@@ -1277,6 +1341,7 @@
   // ---------- Objectifs de la semaine et saison (ticket #12) ----------
   const TEXTES_RECOMPENSE = { indice: 'un indice', appat: 'un appât', objet: 'un objet', incubateur: 'un 4e incubateur pendant 24 h' };
   function afficherObjectifs() {
+    afficherCollection();
     const maintenant = Date.now(), sa = O.saison(jourIci());
     $('saison').textContent = 'Saison ' + sa.numero + ' · ' + sa.nom + ' · semaine ' + sa.semaine + ' sur 8';
     $('saison-texte').textContent = sa.texte + ((H.JOUEURS.find(x => x.id === joueur) || {}).facile ? ' Tes objectifs sont adaptés pour toi.' : '');
@@ -1310,6 +1375,32 @@
     if (S.relie(joueur)) { const r = await S.raid(leg.semaine); if (r) return { total: r.total, parJoueur: r.parJoueur, solo: false }; }
     const moi = ((profil.raids || {})[leg.semaine] || {}).degats || 0;
     return { total: moi, parJoueur: { [joueur]: moi }, solo: true };
+  }
+  // Collection de la saison (médailles) et créatures mythiques à éveiller
+  function afficherCollection() {
+    const z = $('collection-saison'); if (!z) return;
+    z.innerHTML = '';
+    const sa = O.saison(jourIci()), cols = P.collections(profil), cur = cols.find(c => c.saison === sa.numero) || { nb: 0, especes: [], medaille: null, suivante: P.MEDAILLES[P.MEDAILLES.length - 1] };
+    const tete = el('div', 'collection-tete'), txt = el('div');
+    txt.append(el('div', 't', H.compter(cur.nb, 'espèce découverte', 'espèces découvertes') + ' cette saison'),
+      el('div', 's', cur.suivante ? 'Médaille ' + cur.suivante.nom + ' à ' + cur.suivante.n + ' espèces' : 'Médaille d\'or obtenue !'));
+    tete.append(el('span', 'med', cur.medaille ? cur.medaille.sym : '🏅'), txt);
+    if (!cur.medaille) tete.querySelector('.med').style.opacity = '0.35';
+    z.append(tete);
+    const mini = el('div', 'mini-especes');
+    cur.especes.slice(-24).reverse().forEach((cle, i) => {
+      const c = profil.creatures.find(x => G.lire(x.code).espece.cle === cle); if (c) mini.append(svgEl(c.code, 'col' + i));
+    });
+    if (mini.children.length) z.append(mini);
+    const anciennes = cols.filter(c => c.saison !== sa.numero);
+    if (anciennes.length) { const a = el('div', 'anciennes'); anciennes.forEach(c => a.append(el('span', '', 'Saison ' + c.saison + ' · ' + (c.medaille ? c.medaille.sym + ' ' : '') + c.nb))); z.append(a); }
+    const zm = $('mythiques'); zm.innerHTML = '';
+    P.progresMythiques(profil).forEach(m => {
+      const b = el('div', 'mythique' + (m.obtenue ? '' : ' cachee'));
+      b.append(svgEl(m.code, 'my' + m.id), el('div', 't', m.obtenue ? m.nom : '???'),
+        el('div', 's', m.obtenue ? m.texte : m.indice + (m.meilleur ? ' Ta meilleure : génération ' + m.meilleur + ' sur ' + m.cible + '.' : '')));
+      zm.append(b);
+    });
   }
   async function afficherLegendaire() {
     const z = $('legendaire'), leg = P.legendaire(Date.now());
@@ -1494,7 +1585,18 @@
   }
 
   // ---------- Carnet ----------
+  function afficherJournal() {
+    const t = $('journal-eq'); if (!t) return;
+    const j = profil.journal || {}, jours = Object.keys(j).sort().reverse().slice(14);
+    const tetes = [['', 'Jour'], ['adnGagne', 'ADN +'], ['adnDepense', 'ADN −'], ['captures', 'Capt.'], ['eclosions', 'Écl.'], ['victoires', 'Vict.'], ['defaites', 'Déf.'], ['commandes', 'Cmd'], ['relaches', 'Rel.']];
+    t.innerHTML = '';
+    const tr = el('tr'); tetes.forEach(h => tr.append(el('th', '', h[1]))); t.append(tr);
+    if (!jours.length) { const l = el('tr'), c = el('td', '', 'Rien encore : joue un peu !'); c.colSpan = tetes.length; l.append(c); t.append(l); return; }
+    const fmt = new Intl.DateTimeFormat('fr-FR', { weekday: 'short', day: 'numeric', timeZone: 'UTC' });
+    jours.forEach(d => { const l = el('tr'); l.append(el('td', '', fmt.format(new Date(d + 'T12:00:00Z')))); tetes.slice(1).forEach(h => l.append(el('td', '', String(j[d][h[0]] || '·')))); t.append(l); });
+  }
   function afficherCarnet() {
+    afficherJournal();
     if (document.activeElement !== $('pseudo')) $('pseudo').value = profil.pseudo || '';
     const oeuf = profil.creatures.find(c => c.origine === 'oeuf') || { code: profil.oeuf };
     $('oeuf-nom').textContent = G.lire(oeuf.code).espece.nom; $('oeuf-commun').textContent = nomDe(oeuf.code);
@@ -1520,6 +1622,7 @@
     P.indices(profil).forEach(i => zi.append(el('p', 'indice', i.indice)));
     $('rapide').checked = !!profil.reglages.rapide;
     $('sons').checked = sonsActifs();
+    $('musique').checked = musiqueActive();
     if (document.activeElement !== $('ntfy')) {
       let idee = ''; try { idee = localStorage.getItem('hbx_ntfy_' + joueur) || ''; if (!idee) { idee = 'hybridex-' + joueur + '-' + Math.random().toString(36).slice(2, 8); localStorage.setItem('hbx_ntfy_' + joueur, idee); } } catch (e) { /* rien */ }
       $('ntfy').value = profil.reglages.ntfy || idee;
@@ -1930,6 +2033,7 @@
     document.querySelectorAll('#onglets button').forEach(b => b.classList.toggle('actif', b.dataset.ecran === nom));
     document.querySelector('main').classList.toggle('plein', nom === 'carte');
     document.body.dataset.ecran = nom; // décor propre à l'écran
+    ambiance(AMBIANCE[nom] || 'carte');
     try { localStorage.setItem('hbx_onglet', nom); } catch (e) { /* rien */ }
     window.scrollTo(0, 0);
     if (nom === 'carte') ouvrirCarte(); else arreterSuivi();
@@ -1970,6 +2074,7 @@
   });
   $('rapide').addEventListener('change', e => { enregistrer({ reglages: Object.assign({}, profil.reglages, { rapide: e.target.checked }) }); toast(e.target.checked ? 'Mode test : les œufs éclosent tout de suite' : 'Incubation normale : de 5 min à 1 h selon les parents'); });
   $('saisie').addEventListener('input', e => analyser(e.target.value));
+  $('musique').addEventListener('change', e => { try { localStorage.setItem('hbx_musique', e.target.checked ? '1' : '0'); } catch (x) { /* rien */ } if (window.Musique) Musique.regler(e.target.checked); });
   $('sons').addEventListener('change', e => { try { localStorage.setItem('hbx_sons', e.target.checked ? '1' : '0'); } catch (x) { /* rien */ } if (e.target.checked) son('objectif'); });
   let ongletCarnet = 'saison';
   function montrerOngletCarnet(nom) {

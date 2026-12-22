@@ -45,6 +45,10 @@ Téléphone ou ordinateur                Google Drive de Mathieu
 - **ADN et boutique** : la pastille 🧬 en haut montre ton ADN. On en gagne en jouant et on le dépense dans la boutique du labo (outils, incubateurs). Le niveau de généticien débloque la boutique petit à petit.
 - **Gènes cachés** : chaque créature peut porter une queue, des ailes ou une couleur cachées, qui peuvent ressortir chez ses bébés. La fiche montre ceux qu'on connaît ; le séquenceur les révèle tous.
 - **Commandes d'élevage** (labo), **légendaire de la semaine** et **projet familial** (Carnet > Saison).
+- **Combat** : touche une des 3 attaques de la créature qui joue, puis la cible. « Super efficace » s'affiche sur les adversaires que son élément bat.
+- **Créatures mythiques et collection de la saison** (Carnet > Saison) : les recettes des mythiques sont données comme des énigmes, avec la meilleure génération atteinte.
+- **Journal d'équilibrage** (Carnet > Réglages) : ce que la partie rapporte et coûte chaque jour, pour régler les prix.
+- **Musique d'ambiance** : se coupe dans Carnet > Réglages.
 
 Les échanges, les prêts, les ombres et les noms d'espèces passent par la sauvegarde commune : il faut l'avoir installée et reliée (voir plus bas).
 

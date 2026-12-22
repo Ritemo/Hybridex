@@ -414,9 +414,9 @@ test('légendaire de la semaine : un assaut par jour, récompense une fois vainc
   p = P.noterAssaut(p, '2026-12-20', 400, T0).profil;
   assert.ok(P.noterAssaut(p, '2026-12-20', 400, T0).erreur);
   assert.ok(P.recompenseLegendaire(p, 400, false, T0).erreur, 'pas encore vaincu');
-  const r = P.recompenseLegendaire(p, 900, true, T0); // seul : un tiers des points de vie
+  const r = P.recompenseLegendaire(p, 1100, true, T0); // seul : un tiers des points de vie
   assert.ok(!r.erreur); assert.strictEqual(r.creature.origine, 'legendaire');
-  assert.ok(P.recompenseLegendaire(r.profil, 900, true, T0).erreur, 'une seule fois');
+  assert.ok(P.recompenseLegendaire(r.profil, 1100, true, T0).erreur, 'une seule fois');
 });
 test('projet familial : récompense quand le total est atteint', () => {
   let p = P.completer(H.nouveauProfil('mathieu', T0));
@@ -424,5 +424,44 @@ test('projet familial : récompense quand le total est atteint', () => {
   assert.ok(P.reclamerFamille(p, pr.cible - 1, T0).erreur);
   const r = P.reclamerFamille(p, pr.cible, T0); assert.strictEqual(r.gain, 100);
   assert.ok(P.reclamerFamille(r.profil, pr.cible, T0).erreur);
+});
+test('journal d\'équilibrage : cumule les gains et dépenses par jour', () => {
+  const a = ({ joueur: 'mathieu', adn: 50, adnTotal: 50, totaux: { captures: 1, eclosions: 0 } });
+  const b = Object.assign({}, a, { adn: 30, adnTotal: 70, totaux: Object.assign({}, a.totaux, { captures: 2 }) });
+  const r = P.noterJournal(a, b, '2026-12-23');
+  assert.deepStrictEqual(r.journal['2026-12-23'], { adnGagne: 20, adnDepense: 40, captures: 1 });
+  assert.strictEqual(P.noterJournal(r, r, '2026-12-23'), r, 'rien de neuf, rien noté');
+});
+test('déblocage progressif : seulement pour Priam, selon le niveau', () => {
+  const m = { joueur: 'mathieu', adnTotal: 0 }, pr = { joueur: 'priam', adnTotal: 0 };
+  assert.ok(P.debloque(m, 'boutique') && P.debloque(m, 'genesCaches'));
+  assert.ok(!P.debloque(pr, 'boutique') && !P.debloque(pr, 'commandes'));
+  assert.ok(P.debloque({ joueur: 'priam', adnTotal: 120 }, 'boutique'));
+  assert.deepStrictEqual(P.nouveautes(pr, 1, 3).map(d => d.id), ['boutique', 'commandes']);
+  assert.strictEqual(P.prochainDeblocage(pr).id, 'boutique');
+  assert.strictEqual(P.prochainDeblocage(m), null);
+});
+test('mythiques : la recette remplie à la bonne génération éveille la mythique, une seule fois', () => {
+  const ailee = C.FONDATRICES.find(f => G.lire(f.code).element === 'Feu' && +f.code.slice(8, 10) !== 0).code;
+  let p = P.completer(H.nouveauProfil('mathieu', T0));
+  const ids = p.creatures.slice(0, 2).map(c => c.id);
+  p.incubateurs[0] = { code: ailee, parents: ids, niveau: 3, fin: T0 };
+  let r = P.eclore(p, 0, T0 + 1);
+  assert.ok(!r.mythique, 'génération trop basse');
+  assert.strictEqual(P.progresMythiques(r.profil).find(m => m.id === 'phenixia').meilleur, 3);
+  p = r.profil; p.incubateurs[0] = { code: ailee, parents: ids, niveau: 4, fin: T0 };
+  r = P.eclore(p, 0, T0 + 2);
+  assert.strictEqual(r.mythique.id, 'phenixia');
+  assert.strictEqual(r.creature.code, C.MYTHIQUES[0].code);
+  assert.ok(!r.profil.creees[G.lire(C.MYTHIQUES[0].code).espece.cle], 'une mythique ne va pas dans la nature');
+  p = r.profil; p.incubateurs[0] = { code: ailee, parents: ids, niveau: 6, fin: T0 };
+  assert.ok(!P.eclore(p, 0, T0 + 3).mythique, 'une seule fois');
+});
+test('collection de la saison : espèces découvertes et médaille', () => {
+  const col = P.collections({ collection: { 1: new Array(26).fill('x'), 2: ['a'] } });
+  assert.strictEqual(col[0].saison, 2);
+  assert.strictEqual(col[1].medaille.nom, 'argent');
+  assert.strictEqual(col[1].suivante.nom, 'or');
+  assert.strictEqual(col[0].medaille, null);
 });
 console.log(n + ' tests réussis');

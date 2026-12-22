@@ -202,10 +202,10 @@
   };
   // Légendaires : un par semaine (à tour de rôle), à affronter à toute la famille. pv : points de vie communs.
   const LEGENDAIRES = [
-    { nom: 'Pyrodrakon', code: '2043322228835520509095929770', pv: 2500, texte: 'Un dragon de braise aux ailes de cuir. Ses écailles fument encore.' },
-    { nom: 'Abyssaure', code: '3513624100674550857092889575', pv: 2500, texte: 'Le serpent des profondeurs. On dit qu\'il avale les tempêtes.' },
-    { nom: 'Sylvaréa', code: '9385127155179280703090949665', pv: 2500, texte: 'La reine de la forêt, couronnée de fleurs qui changent avec les saisons.' },
-    { nom: 'Nimbalor', code: '7692950046938000501096909460', pv: 2500, texte: 'Un œil immense qui flotte dans la brume et voit tout.' }
+    { nom: 'Pyrodrakon', code: '2043322228835520509095929770', pv: 3000, texte: 'Un dragon de braise aux ailes de cuir. Ses écailles fument encore.' },
+    { nom: 'Abyssaure', code: '3513624100674550857092889575', pv: 3000, texte: 'Le serpent des profondeurs. On dit qu\'il avale les tempêtes.' },
+    { nom: 'Sylvaréa', code: '9385127155179280703090949665', pv: 3000, texte: 'La reine de la forêt, couronnée de fleurs qui changent avec les saisons.' },
+    { nom: 'Nimbalor', code: '7692950046938000501096909460', pv: 3000, texte: 'Un œil immense qui flotte dans la brume et voit tout.' }
   ];
   // Projet familial de la semaine : un total à atteindre ensemble (tous les joueurs additionnés)
   const PROJETS_FAMILLE = [
@@ -244,7 +244,20 @@
   // Créatures de départ : l'œuf du joueur, plus une Cornebrûle et une Hydrocauda (de quoi découvrir les ailes)
   const DEPART = ['Cornebrûle', 'Hydrocauda'];
 
-  const api = { LEGENDAIRES, PROJETS_FAMILLE, METEO, BOUTIQUE, NIVEAUX, BIOMES, POIDS_RARETE, FONDATRICES, SYNERGIES, DOMINANTS, DEPART, INCOMPATIBILITES, OBJETS, MOMENTS, MALADIES };
+  // Créatures mythiques (version 3.1) : chacune s'éveille une seule fois par joueur, quand naît au labo
+  // une créature qui remplit sa recette (élément, morphologie, génération). L'œuf devient alors la mythique.
+  const MYTHIQUES = [
+    { id: 'phenixia', nom: 'Phénixia', code: '5133928112835520504070888490', cond: { element: 'Feu', ailes: true, niveau: 4 },
+      indice: 'Fais naître une créature de Feu avec des ailes, à la 4e génération ou plus.', texte: 'Un oiseau de braise qui renaît de ses cendres.' },
+    { id: 'leviathe', nom: 'Léviathe', code: '3163220000674550856092908872', cond: { element: 'Eau', pattes: false, niveau: 5 },
+      indice: 'Fais naître une créature d\'Eau sans pattes, à la 5e génération ou plus.', texte: 'Un serpent des grands fonds, aussi vieux que les marées.' },
+    { id: 'floramea', nom: 'Floraméa', code: '7315615444179280701260709566', cond: { element: 'Plante', vitalite: 85, niveau: 5 },
+      indice: 'Fais naître une créature Plante avec une vitalité d\'au moins 85, à la 5e génération ou plus.', texte: 'Partout où elle passe, la mousse repousse.' },
+    { id: 'chimerix', nom: 'Chimérix', code: '2181396122833000508585928680', cond: { troisElements: true, niveau: 6 },
+      indice: 'Fais naître une créature dont la lignée mêle Feu, Eau et Plante, à la 6e génération ou plus.', texte: 'Elle porte en elle un peu de chaque élément.' }
+  ];
+
+  const api = { MYTHIQUES, LEGENDAIRES, PROJETS_FAMILLE, METEO, BOUTIQUE, NIVEAUX, BIOMES, POIDS_RARETE, FONDATRICES, SYNERGIES, DOMINANTS, DEPART, INCOMPATIBILITES, OBJETS, MOMENTS, MALADIES };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   else racine.Contenu = api;
 })(typeof self !== 'undefined' ? self : this);

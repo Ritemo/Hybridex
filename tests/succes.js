@@ -8,9 +8,9 @@ function test(nom, f) { f(); n++; }
 Math.random = X.graine('tests-succes');
 const T0 = Date.UTC(2026, 11, 20, 12);
 
-test('36 succès bien formés, aucun obtenu au départ sauf ce qui est déjà fait', () => {
-  assert.strictEqual(S.LISTE.length, 36);
-  assert.strictEqual(new Set(S.LISTE.map(s => s.id)).size, 36);
+test('38 succès bien formés, aucun obtenu au départ sauf ce qui est déjà fait', () => {
+  assert.strictEqual(S.LISTE.length, 38);
+  assert.strictEqual(new Set(S.LISTE.map(s => s.id)).size, 38);
   const p = P.completer(H.nouveauProfil('priam', T0));
   const e = S.etat(p);
   assert.ok(!e.find(s => s.id === 'capture1').obtenu);

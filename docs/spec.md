@@ -241,10 +241,20 @@ L’arbre se lit de gauche à droite, des fondatrices capturées vers les hybrid
 - Boutique du labo : accélérateur, appât, séquenceur, cendre fertile, potion d'harmonie, incubateur permanent (300 puis 800), sérum de mutation, fixateur ; débloqués selon le niveau.
 - Commandes d'élevage : 3 par semaine (élément, ailes, queue, aptitude), jamais remplies par une fondatrice ; récompenses 60, 100 et 150 ADN ; plus simples pour Priam.
 - Météo réelle (Open-Meteo) : pluie et neige favorisent l'Eau, la chaleur le Feu, le soleil la Plante, la brume les Neutres.
-- Légendaire de la semaine (4 à tour de rôle, 2 500 PV communs) : un assaut automatique par jour avec son équipe ; dégâts additionnés par le script (version 5) ; seul, un tiers des PV. Récompense : 200 ADN et un bébé du légendaire.
+- Légendaire de la semaine (4 à tour de rôle, 3 000 PV communs) : un assaut automatique par jour avec son équipe ; dégâts additionnés par le script (version 5) ; seul, un tiers des PV. Récompense : 200 ADN et un bébé du légendaire.
 - Projet familial de la semaine : un total commun (captures, éclosions, victoires ou espèces).
 - Notification ntfy quand un œuf est prêt (script version 5, vérification toutes les 15 minutes).
 - Rendu : contours teintés, texture de peau selon l'élément (braises, écailles, nervures, poils), liseré de lumière.
+
+## Ajouts de la version 3.1
+
+- Combat : chaque créature a 3 attaques. La frappe, toujours prête ; une attaque de son élément (Flammèche, Trombe qui ralentit, Fouet-liane qui soigne, Charge), à recharger 2 tours ; une troisième tirée de ses gènes : Piqué (volantes, impossible à esquiver), Soin (Plante et soigneuses : 25 % des PV d'une alliée), Garde (carapaces et grandes créatures : dégâts divisés par deux jusqu'au prochain tour) ou Rugissement (baisse l'attaque). Les adversaires affichent « Super efficace » ou « Résiste » face à la créature qui joue. L'ordinateur utilise les mêmes attaques. Légendaire : 3 000 PV.
+- Journal d'équilibrage (Carnet > Réglages) : par jour, ADN gagné et dépensé, captures, éclosions, victoires, défaites, commandes, créatures relâchées. 30 jours gardés, sauvegardés avec la partie.
+- Profil de Priam : la boutique arrive au niveau 2 de généticien, les commandes au niveau 3, les gènes cachés au niveau 4. Chaque passage de niveau est annoncé.
+- Rendu : 5 styles d'yeux et une bouche de chat possible (unité du gène de la tête), silhouette plus trapue ou plus élancée (unité du gène des pattes), décor de biome derrière la créature sur sa fiche et en combat.
+- Créatures mythiques : Phénixia, Léviathe, Floraméa, Chimérix. Chacune s'éveille une seule fois, dans un œuf qui remplit sa recette (élément, morphologie, génération). Elles ne vont pas dans la nature. Succès « Éveil » et « Panthéon ».
+- Collection de la saison : espèces découvertes pendant la saison, médailles bronze (10), argent (25), or (50) ; les saisons passées restent affichées.
+- Musique d'ambiance générée : carte, labo, combat ; réglage pour la couper.
 
 ## Critères de validation
 

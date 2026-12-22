@@ -1,9 +1,9 @@
 // Changer VERSION (et le ?v= des scripts dans index.html) à chaque modification,
 // sinon les téléphones gardent l'ancienne version.
-const VERSION = 'hbx-v3.0.1';
-const V = '?v=3.0.1';
+const VERSION = 'hbx-v3.1.0';
+const V = '?v=3.1.0';
 const FICHIERS = ['./', 'index.html', 'manifest.json', 'icon.svg'].concat(
-  ['core.js', 'contenu.js', 'genetique.js', 'croisement.js', 'dessin.js', 'partie.js', 'succes.js', 'carte.js', 'combat.js', 'objectifs.js', 'sync.js', 'app.js'].map(f => f + V));
+  ['core.js', 'contenu.js', 'genetique.js', 'croisement.js', 'dessin.js', 'partie.js', 'succes.js', 'carte.js', 'combat.js', 'objectifs.js', 'sync.js', 'musique.js', 'app.js'].map(f => f + V));
 // cache: 'reload' : on va chercher les fichiers sur le serveur, jamais dans le cache du navigateur
 self.addEventListener('install', e => { e.waitUntil(caches.open(VERSION).then(c => c.addAll(FICHIERS.map(f => new Request(f, { cache: 'reload' }))))); self.skipWaiting(); });
 self.addEventListener('activate', e => { e.waitUntil(caches.keys().then(k => Promise.all(k.filter(n => n !== VERSION).map(n => caches.delete(n))))); self.clients.claim(); });

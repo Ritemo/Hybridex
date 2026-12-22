@@ -152,14 +152,21 @@
     pupilles = pupilles || [];
     let n = 0;
     const fond = extra.fond || c;
+    const style = extra.yeux || 0; // 0 ronds, 1 en amande, 2 petits points, 3 grands brillants, 4 à fente
     const oeil = (ox, oy, rr) => {
       const iris = pupilles[n++] || (rouges ? '#ff3b5c' : IRIS[extra.element] || '#8a6a4a');
+      if (style === 3) rr *= 1.18;
       const ix = ox + rr * 0.26, iy = oy + rr * 0.1;
       // Très docile : yeux rieurs fermés
-      if (temperament < 15) return `<path d="M${ox - rr * 0.8} ${oy + 1} Q${ox} ${oy - rr * 0.9} ${ox + rr * 0.8} ${oy + 1}" fill="none" stroke="${TRAIT}" stroke-width="3" stroke-linecap="round"/>`;
+      if (temperament < 15 && style !== 2) return `<path d="M${ox - rr * 0.8} ${oy + 1} Q${ox} ${oy - rr * 0.9} ${ox + rr * 0.8} ${oy + 1}" fill="none" stroke="${TRAIT}" stroke-width="3" stroke-linecap="round"/>`;
       // Farouche : paupière en biais (regard vif), puis le contour de l'œil redessiné par-dessus
       const paupiere = temperament >= 70 ? `<path d="M${ox - rr - 1} ${f1(oy - rr * 0.75)} L${ox + rr + 1} ${f1(oy - rr * 0.1)} L${ox + rr + 1} ${oy - rr - 3} L${ox - rr - 1} ${oy - rr - 3} Z" fill="${fond}"/>` +
         `<circle cx="${ox}" cy="${oy}" r="${rr}" fill="none" stroke="${TRAIT}" stroke-width="2.4"/><path d="M${ox - rr * 0.95} ${f1(oy - rr * 0.72)} L${ox + rr * 0.95} ${f1(oy - rr * 0.12)}" stroke="${TRAIT}" stroke-width="2.4" stroke-linecap="round"/>` : '';
+      if (style === 2) return `<ellipse cx="${ox + 1}" cy="${oy}" rx="${f1(rr * 0.42)}" ry="${f1(rr * 0.55)}" fill="${TRAIT}"/><circle cx="${f1(ox - rr * 0.05)}" cy="${f1(oy - rr * 0.2)}" r="${f1(rr * 0.18)}" fill="#ffffff"/>`;
+      if (style === 1) return `<ellipse cx="${ox}" cy="${oy}" rx="${f1(rr * 1.1)}" ry="${f1(rr * 0.72)}" fill="#ffffff" stroke="${TRAIT}" stroke-width="2.4" transform="rotate(-12 ${ox} ${oy})"/>` +
+        `<circle cx="${f1(ix)}" cy="${f1(oy)}" r="${f1(rr * 0.55)}" fill="${iris}"/><circle cx="${f1(ix)}" cy="${f1(oy)}" r="${f1(rr * 0.28)}" fill="${TRAIT}"/><circle cx="${f1(ix - rr * 0.16)}" cy="${f1(oy - rr * 0.2)}" r="${f1(rr * 0.16)}" fill="#ffffff"/>` + paupiere;
+      if (style === 4) return `<circle cx="${ox}" cy="${oy}" r="${rr}" fill="${clair(iris, 0.35)}" stroke="${TRAIT}" stroke-width="2.4"/>` +
+        `<ellipse cx="${f1(ix)}" cy="${oy}" rx="${f1(rr * 0.17)}" ry="${f1(rr * 0.78)}" fill="${TRAIT}"/><circle cx="${f1(ox - rr * 0.35)}" cy="${f1(oy - rr * 0.38)}" r="${f1(rr * 0.2)}" fill="#ffffff"/>` + paupiere;
       return `<circle cx="${ox}" cy="${oy}" r="${rr}" fill="#ffffff" stroke="${TRAIT}" stroke-width="2.4"/>` +
         `<circle cx="${ix}" cy="${iy}" r="${f1(rr * 0.64)}" fill="${iris}"/>` +
         `<circle cx="${ix + rr * 0.06}" cy="${iy + rr * 0.04}" r="${f1(rr * 0.34)}" fill="${TRAIT}"/>` +
@@ -178,6 +185,7 @@
       else if (['omnivore', 'insectivore'].indexOf(reg) >= 0)
         bouche = `<path d="M${x + 7} ${y + 9} Q${x + 13} ${y + 19} ${x + 19} ${y + 8} Z" fill="#5a1e2e" stroke="${TRAIT}" stroke-width="2.2" stroke-linejoin="round"/><path d="M${x + 10} ${y + 13} Q${x + 13} ${y + 10} ${x + 16} ${y + 13} Q${x + 13} ${y + 16} ${x + 10} ${y + 13} Z" fill="#ff7a9a"/>`;
       else if (reg.indexOf('ne mange pas') === 0) bouche = `<circle cx="${x + 13}" cy="${y + 11}" r="2.6" fill="none" stroke="${TRAIT}" stroke-width="2.2"/>`;
+      else if ((extra.bouche || 0) >= 5) bouche = `<path d="M${x + 7} ${y + 10} q3 4 6 0 q3 4 6 0" fill="none" stroke="${TRAIT}" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"/>`;
       else bouche = `<path d="M${x + 8} ${y + 10} Q${x + 13} ${y + 15} ${x + 18} ${y + 9}" fill="none" stroke="${TRAIT}" stroke-width="2.5" stroke-linecap="round"/>`;
     }
     const ombreTete = extra.id ? `<g clip-path="url(#${extra.id}t)"><circle cx="${x + 9}" cy="${y + 13}" r="${r}" fill="${sombre(c, 0.35)}" opacity="0.28"/></g>` : '';
@@ -258,6 +266,25 @@
     const lisere = `<${b.el} ${b.svg} transform="translate(2 6)" fill="none" stroke="#ffffff" stroke-width="5" opacity="0.22"/>`;
     return `<g clip-path="url(#${id})">${t}${lisere}</g>`;
   }
+  // Décor de biome derrière la créature (fiche, combat) : ciel, sol et quelques éléments
+  const DECORS = {
+    parc: { ciel: ['#3d6fb8', '#9fd3ff'], sol: '#58b04a', sol2: '#3f8f3a' },
+    foret: { ciel: ['#1f3b4d', '#5d8f7a'], sol: '#2f6b3a', sol2: '#22512c' },
+    eau: { ciel: ['#2a4f8f', '#8fd6ff'], sol: '#2b8fd0', sol2: '#1f6fb0' },
+    ville: { ciel: ['#3b3f6b', '#b9a7d6'], sol: '#7a7f99', sol2: '#5d6280' },
+    champ: { ciel: ['#e0884a', '#ffd68a'], sol: '#d9a93a', sol2: '#b8862a' }
+  };
+  function decor(biome, id) {
+    const d = DECORS[biome]; if (!d) return '';
+    let s = `<linearGradient id="${id}ciel" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${d.ciel[0]}"/><stop offset="1" stop-color="${d.ciel[1]}"/></linearGradient>`;
+    s = `<defs>${s}</defs><rect x="0" y="0" width="200" height="200" fill="url(#${id}ciel)"/>`;
+    if (biome === 'parc') s += `<path d="M0 150 Q50 118 100 140 T200 132 L200 200 L0 200 Z" fill="${d.sol2}"/>` + `<circle cx="160" cy="40" r="14" fill="#fff6c2" opacity="0.9"/>` + [[24, 188], [60, 194], [150, 190], [182, 196]].map(([x, y]) => `<circle cx="${x}" cy="${y}" r="3" fill="#ffffff"/><circle cx="${x}" cy="${y}" r="1.3" fill="#ffd93d"/>`).join('');
+    if (biome === 'foret') s += [[18, 1.1], [52, 0.8], [150, 0.9], [186, 1.2]].map(([x, k]) => `<path d="M${x} ${f1(160 - 90 * k)} L${f1(x + 22 * k)} 160 L${f1(x - 22 * k)} 160 Z" fill="${d.sol2}" opacity="0.85"/>`).join('') + [[40, 60], [120, 36], [170, 80]].map(([x, y]) => `<circle cx="${x}" cy="${y}" r="1.8" fill="#e7f59a" opacity="0.8"/>`).join('');
+    if (biome === 'eau') s += `<rect x="0" y="150" width="200" height="50" fill="${d.sol2}"/>` + [158, 172, 186].map((y, k) => `<path d="M${k * 9} ${y} q12 -6 24 0 t24 0 t24 0 t24 0 t24 0 t24 0 t24 0 t24 0 t24 0" fill="none" stroke="#bff4ff" stroke-width="2" opacity="0.45"/>`).join('') + `<path d="M182 156 L180 110 M188 156 L190 120 M176 156 L170 124" stroke="#2f6b3a" stroke-width="3" stroke-linecap="round"/>`;
+    if (biome === 'ville') s += [[0, 96, 30], [34, 70, 26], [64, 110, 22], [140, 84, 28], [172, 60, 30]].map(([x, h, w]) => `<rect x="${x}" y="${160 - h}" width="${w}" height="${h}" fill="${d.sol2}" opacity="0.8"/>` + `<rect x="${x + 6}" y="${168 - h}" width="5" height="6" fill="#ffe66b" opacity="0.7"/>`).join('');
+    if (biome === 'champ') s += `<circle cx="40" cy="58" r="18" fill="#fff1b0" opacity="0.85"/>` + [0, 1, 2, 3, 4, 5].map(k => `<path d="M${k * 40 - 20} 200 L${100 + (k - 2.5) * 14} 150" stroke="${d.sol2}" stroke-width="3" opacity="0.6"/>`).join('');
+    return s + `<path d="M0 ${SOL - 10} Q100 ${SOL - 22} 200 ${SOL - 10} L200 200 L0 200 Z" fill="${d.sol}" opacity="0.92"/>`;
+  }
   function dessiner(code, options) {
     options = options || {};
     const f = G().lire(code);
@@ -281,6 +308,8 @@
     // Sans pattes, le corps se pose au sol ; en vol, la créature flotte au-dessus de son ombre
     const decalage = volant ? -16 : sansPattes ? Math.round(SOL - 4 - b.bas) : 0;
     const echelle = f1(Math.min(1.15, (0.74 + g[10] / 99 * 0.36) * (a('trisomie-a') ? 1.18 : 1))); // trisomie Aptitudes : gigantisme
+    // Silhouette : plus trapue ou plus élancée selon l'unité du gène des pattes (héritée comme le reste)
+    const sx = f1((0.9 + u(g[3]) * 0.025) * 100) / 100, sy = f1(100 / Math.sqrt(sx)) / 100;
     const id = 'h' + code + (options.id || '');
     const [tx, ty] = b.tete;
     const fx = effets(dessins, b, tx, ty, c, id);
@@ -312,7 +341,7 @@
       medaillon(f.element, f1(b.cx - b.rx * 0.42), f1(b.cy - b.ry * 0.05)) +
       (double('corps') ? forme('ellipse', c, `cx="${b.cx - b.rx * 0.25}" cy="${b.cy - b.ry * 0.85}" rx="${f1(b.rx * 0.38)}" ry="${f1(b.ry * 0.32)}"`) : '') +
       (typeAiles === 3 ? elytres(b, c) : '') +
-      `<g transform="translate(${tx} ${ty}) scale(1.1) translate(${-tx} ${-ty})">` + tete(d(g[1]), tx, ty, c, g[9], f.traits, pupilles, { id, element: f.element, regime: f.regime, degrade: `url(#${id}g)`, fond: c }) + '</g>' +
+      `<g transform="translate(${tx} ${ty}) scale(1.1) translate(${-tx} ${-ty})">` + tete(d(g[1]), tx, ty, c, g[9], f.traits, pupilles, { id, element: f.element, regime: f.regime, degrade: `url(#${id}g)`, fond: c, yeux: u(g[1]) % 5, bouche: u(g[1]) }) + '</g>' +
       fx.devant + eclairs;
 
     // Ombre douce au sol, cerclée de la couleur de l'élément
@@ -333,11 +362,11 @@
         ? `<linearGradient id="${id}g" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#ffd6f6"/><stop offset="0.35" stop-color="${c}"/><stop offset="0.7" stop-color="#9ff1ff"/><stop offset="1" stop-color="${sombre(c, 0.15)}"/></linearGradient>`
         : `<radialGradient id="${id}g" cx="0.35" cy="0.3" r="0.85"><stop offset="0" stop-color="${clair(c, 0.4)}"/><stop offset="0.55" stop-color="${c}"/><stop offset="1" stop-color="${sombre(c, 0.2)}"/></radialGradient>`) +
       `<radialGradient id="${id}s"><stop offset="0" stop-color="#000000" stop-opacity="0.45"/><stop offset="1" stop-color="#000000" stop-opacity="0"/></radialGradient>` +
-      `<radialGradient id="${id}h"><stop offset="0.45" stop-color="#ffe66b" stop-opacity="0.55"/><stop offset="1" stop-color="#ffe66b" stop-opacity="0"/></radialGradient></defs>` + halo + ombre + socle +
-      `<g transform="translate(100 ${SOL}) scale(${echelle}) translate(-100 ${-SOL + decalage})"><g class="a-corps${volant ? ' vole' : ''}">${creature}</g></g>` + etoiles + irise + '</svg>';
+      `<radialGradient id="${id}h"><stop offset="0.45" stop-color="#ffe66b" stop-opacity="0.55"/><stop offset="1" stop-color="#ffe66b" stop-opacity="0"/></radialGradient></defs>` + (options.decor ? decor(options.decor, id) : '') + halo + ombre + socle +
+      `<g transform="translate(100 ${SOL}) scale(${f1(echelle * sx * 100) / 100} ${f1(echelle * sy * 100) / 100}) translate(-100 ${-SOL + decalage})"><g class="a-corps${volant ? ' vole' : ''}">${creature}</g></g>` + etoiles + irise + '</svg>';
   }
 
-  const api = { svg, TEINTES };
+  const api = { svg, TEINTES, DECORS };
   if (enNode) module.exports = api;
   else racine.Dessin = api;
 })(typeof self !== 'undefined' ? self : this);

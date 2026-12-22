@@ -35,7 +35,8 @@
       commandes: (p.totaux || {}).commandes || 0,
       niveauJoueur: P().niveauJoueur(p).niveau,
       legendaires: (p.totaux || {}).legendaires || 0,
-      revele: creatures.filter(c => c.revele && Object.keys(c.revele).length).length
+      revele: creatures.filter(c => c.revele && Object.keys(c.revele).length).length,
+      mythiques: (p.mythiques || []).length
     };
   }
 
@@ -76,7 +77,9 @@
     ['commande10', '🚚', 'Fournisseur officiel', 'Remplir 10 commandes d\'élevage', 'commandes', 10],
     ['cache', '🧬', 'Gène caché', 'Découvrir un gène caché', 'revele', 1],
     ['legendaire', '🐉', 'Tueur de légende', 'Vaincre un légendaire de la semaine', 'legendaires', 1],
-    ['niveau5', '🎓', 'Généticien', 'Atteindre le niveau 5 de généticien', 'niveauJoueur', 5]
+    ['niveau5', '🎓', 'Généticien', 'Atteindre le niveau 5 de généticien', 'niveauJoueur', 5],
+    ['mythique1', '🌟', 'Éveil', 'Éveiller une créature mythique', 'mythiques', 1],
+    ['mythique4', '🏛️', 'Panthéon', 'Éveiller les 4 créatures mythiques', 'mythiques', 4]
   ].map(([id, symbole, nom, texte, mesure, cible]) => ({ id, symbole, nom, texte, mesure, cible }));
 
   // État de tous les succès : obtenu, date, progression

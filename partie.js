@@ -263,7 +263,12 @@
   function obtenir(p, c, maintenant) {
     p.creatures.push(c);
     const s = suivre(p, maintenant), f = G().lire(c.code);
-    if (p.especes.indexOf(f.espece.cle) < 0) { p.especes.push(f.espece.cle); s.especes.push(f.espece.cle); }
+    if (p.especes.indexOf(f.espece.cle) < 0) {
+      p.especes.push(f.espece.cle); s.especes.push(f.espece.cle);
+      // Collection de la saison : les espèces découvertes pendant la saison en cours
+      const sn = String(O().saison(O().jourParis(new Date(maintenant))).numero);
+      p.collection = p.collection || {}; p.collection[sn] = (p.collection[sn] || []).concat([f.espece.cle]);
+    }
     ['force', 'vitalite', 'vitesse'].forEach(g => { s.meilleur[g] = Math.max(s.meilleur[g] || 0, f.aptitudes[g]); });
     if (VOLANTS.indexOf(f.locomotion.exprime) >= 0 && s.volants.indexOf(f.element) < 0) s.volants.push(f.element);
     const nouvelles = noter(p, c.code, maintenant);
@@ -358,20 +363,71 @@
     if (!oeuf) return { erreur: 'Incubateur vide.' };
     if (maintenant < oeuf.fin) return { erreur: 'L\'œuf n\'est pas encore prêt.' };
     const avant = p.especes.length;
-    const c = { id: nouvelId(p), code: oeuf.code, origine: 'croisement', parents: oeuf.parents, codesParents: oeuf.codesParents || null, pretDe: oeuf.pretDe || null, mutation: oeuf.mutation || null, ne: maintenant, surnom: '', niveau: oeuf.niveau || 2, chroma: !!oeuf.chroma };
+    const c0 = { id: nouvelId(p), code: oeuf.code, origine: 'croisement', parents: oeuf.parents, codesParents: oeuf.codesParents || null, pretDe: oeuf.pretDe || null, mutation: oeuf.mutation || null, ne: maintenant, surnom: '', niveau: oeuf.niveau || 2, chroma: !!oeuf.chroma };
+    const c = c0;
     if (oeuf.caches) c.caches = oeuf.caches;
+    // Mythique : l'œuf qui remplit une recette devient la créature mythique (une seule fois par joueur)
+    const mythique = mythiqueDe(p, c);
+    if (mythique) { c.code = mythique.code; c.mythique = mythique.id; delete c.caches; c.chroma = false; p.mythiques = (p.mythiques || []).concat([mythique.id]); gagner(p, 150); }
     const nouvelles = obtenir(p, c, maintenant);
     p.totaux.eclosions++;
     const revelations = reveler(p, c, oeuf);
     gagner(p, GAINS.eclosion);
     // Espèce jamais vue et qui n'est pas une fondatrice : elle entre au registre et pourra vivre dans la nature
     const cle = G().lire(c.code).espece.cle;
-    if (p.especes.length > avant && !estFondatrice(cle) && !p.creees[cle]) p.creees[cle] = { code: c.code, niveau: c.niveau };
+    if (p.especes.length > avant && !estFondatrice(cle) && !p.creees[cle] && !c.mythique) p.creees[cle] = { code: c.code, niveau: c.niveau };
     if (p.especes.length > avant) gagner(p, GAINS.espece);
     p.incubateurs[k] = null;
     if (k >= NB_INCUBATEURS && nbIncubateurs(p, maintenant) <= k) p.incubateurs.splice(k, 1); // le 4e incubateur disparaît une fois vidé
     suivre(p, maintenant).eclosions++;
-    return { profil: p, creature: c, nouvelles, revelations, nouvelleEspece: p.especes.length > avant ? G().lire(c.code).espece.cle : null };
+    return { profil: p, creature: c, nouvelles, revelations, mythique, nouvelleEspece: p.especes.length > avant ? G().lire(c.code).espece.cle : null };
+  }
+
+  // ---------- Mythiques ----------
+  // Éléments présents dans la lignée d'une créature (elle-même, ses parents, ses ancêtres de la collection)
+  function elementsLignee(p, c) {
+    const vus = {}, out = {}, parId = {};
+    p.creatures.forEach(x => { parId[x.id] = x; });
+    const pile = [c];
+    while (pile.length) {
+      const x = pile.pop(); if (!x || vus[x.id || x.code]) continue; vus[x.id || x.code] = true;
+      const fx = G().lire(x.code); if (fx) out[fx.element] = true;
+      (x.codesParents || []).forEach(cp => { const fp = G().lire(cp); if (fp) out[fp.element] = true; });
+      (x.parents || []).forEach(id => pile.push(parId[id]));
+    }
+    return out;
+  }
+  // La recette m est-elle remplie par la créature c, sans tenir compte de la génération ?
+  function recette(p, c, m) {
+    const f = G().lire(c.code); if (!f) return false;
+    const k = m.cond, g = i => +c.code.slice(i * 2, i * 2 + 2);
+    if (k.element && f.element !== k.element) return false;
+    if (k.ailes && g(4) === 0) return false;
+    if (k.pattes === false && g(3) !== 0) return false;
+    if (k.vitalite && f.aptitudes.vitalite < k.vitalite) return false;
+    if (k.troisElements) { const e = elementsLignee(p, c); if (!e.Feu || !e.Eau || !e.Plante) return false; }
+    return true;
+  }
+  function mythiqueDe(p, c) {
+    return C().MYTHIQUES.find(m => (p.mythiques || []).indexOf(m.id) < 0 && (c.niveau || 1) >= m.cond.niveau && recette(p, c, m)) || null;
+  }
+  // Progrès vers chaque mythique : obtenue, ou meilleure génération atteinte par une créature qui remplit la recette
+  function progresMythiques(profil) {
+    const p = profil;
+    return C().MYTHIQUES.map(m => {
+      const obtenue = (p.mythiques || []).indexOf(m.id) >= 0;
+      const meilleur = (p.creatures || []).filter(c => !c.mythique && recette(p, c, m)).reduce((n, c) => Math.max(n, c.niveau || 1), 0);
+      return { id: m.id, nom: m.nom, code: m.code, indice: m.indice, texte: m.texte, obtenue, meilleur, cible: m.cond.niveau };
+    });
+  }
+  // Collection de chaque saison : espèces découvertes et médaille (bronze 10, argent 25, or 50)
+  const MEDAILLES = [{ n: 50, nom: 'or', sym: '🥇' }, { n: 25, nom: 'argent', sym: '🥈' }, { n: 10, nom: 'bronze', sym: '🥉' }];
+  function collections(profil) {
+    const c = (profil && profil.collection) || {};
+    return Object.keys(c).sort((a, b) => b - a).map(sn => {
+      const nb = c[sn].length, med = MEDAILLES.find(m => nb >= m.n) || null, suivante = MEDAILLES.slice().reverse().find(m => nb < m.n) || null;
+      return { saison: +sn, especes: c[sn], nb, medaille: med, suivante };
+    });
   }
 
   // ---------- Gènes cachés ----------
@@ -579,7 +635,42 @@
     return p;
   }
 
-  const api = { RANGS, rang, progression, genesCaches, niveauJoueur, legendaire, noterAssaut, assautDuJourFait, recompenseLegendaire, projetFamille, reclamerFamille, commandes, livrer, remplit, acheter, prixDe, accelerer, sequencer, relacher, valeurRelache, GAINS, completer, lancer, eclore, noter, indices, renommer, duree, nbIncubateurs, dejaVue, capturer, rater, rencontresDuJour, rencontre, consommer,
+  // Journal d'équilibrage : ce qui a changé entre deux sauvegardes, cumulé par jour (30 jours gardés)
+  const CHAMPS_JOURNAL = ['adnGagne', 'adnDepense', 'captures', 'eclosions', 'victoires', 'defaites', 'commandes', 'relaches'];
+  function noterJournal(avant, apres, jour) {
+    if (!avant || !apres) return apres;
+    const p = apres, ta = avant.totaux || {}, tb = p.totaux || {}, ca = avant.combats || {}, cb = p.combats || {};
+    const gagne = Math.max(0, (p.adnTotal || 0) - (avant.adnTotal || 0));
+    const depense = Math.max(0, gagne - ((p.adn || 0) - (avant.adn || 0)));
+    const d = { adnGagne: gagne, adnDepense: depense,
+      captures: (tb.captures || 0) - (ta.captures || 0), eclosions: (tb.eclosions || 0) - (ta.eclosions || 0),
+      victoires: (cb.victoires || 0) - (ca.victoires || 0), defaites: (cb.defaites || 0) - (ca.defaites || 0),
+      commandes: (tb.commandes || 0) - (ta.commandes || 0), relaches: (tb.relaches || 0) - (ta.relaches || 0) };
+    if (!CHAMPS_JOURNAL.some(k => d[k] > 0)) return p;
+    const j = Object.assign({}, p.journal || {}), ligne = Object.assign({}, j[jour] || {});
+    CHAMPS_JOURNAL.forEach(k => { if (d[k] > 0) ligne[k] = (ligne[k] || 0) + d[k]; });
+    j[jour] = ligne;
+    Object.keys(j).sort().reverse().slice(30).forEach(k => { delete j[k]; });
+    return Object.assign({}, p, { journal: j });
+  }
+
+  // Déblocage progressif pour les plus jeunes (profil « facile ») : les fonctions arrivent avec le niveau de généticien
+  const DEBLOCAGES = [
+    { id: 'boutique', niveau: 2, nom: 'la boutique du labo' },
+    { id: 'commandes', niveau: 3, nom: 'les commandes d\'élevage' },
+    { id: 'genesCaches', niveau: 4, nom: 'les gènes cachés' }
+  ];
+  const estFacile = p => !!(H().JOUEURS.find(j => j.id === (p && p.joueur)) || {}).facile;
+  function debloque(p, id) {
+    if (!estFacile(p)) return true;
+    const d = DEBLOCAGES.find(x => x.id === id);
+    return !d || niveauJoueur(p).niveau >= d.niveau;
+  }
+  // Ce que le passage du niveau a au niveau b débloque pour ce joueur
+  function nouveautes(p, a, b) { return estFacile(p) ? DEBLOCAGES.filter(d => d.niveau > a && d.niveau <= b) : []; }
+  function prochainDeblocage(p) { const n = niveauJoueur(p).niveau; return estFacile(p) ? DEBLOCAGES.find(d => d.niveau > n) || null : null; }
+
+  const api = { mythiqueDe, progresMythiques, collections, MEDAILLES, DEBLOCAGES, debloque, nouveautes, prochainDeblocage, CHAMPS_JOURNAL, noterJournal, RANGS, rang, progression, genesCaches, niveauJoueur, legendaire, noterAssaut, assautDuJourFait, recompenseLegendaire, projetFamille, reclamerFamille, commandes, livrer, remplit, acheter, prixDe, accelerer, sequencer, relacher, valeurRelache, GAINS, completer, lancer, eclore, noter, indices, renommer, duree, nbIncubateurs, dejaVue, capturer, rater, rencontresDuJour, rencontre, consommer,
     choisirEquipe, resultatCombat, appliquerEchange, recevoirPret, objectifsDeLaSemaine, reclamer, nommerEspece, doitChoisirOeuf, choisirOeuf, ecart, estFondatrice, disponibles, compatibilite, NB_INCUBATEURS, MINUTE };
   if (enNode) module.exports = api;
   else racine.Partie = api;

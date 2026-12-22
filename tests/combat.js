@@ -100,4 +100,40 @@ test('le rang donne +4 % de points de vie et d\'attaque par palier', () => {
   assert.ok(e4.equipes[0][0].pv > e0.equipes[0][0].pv);
   assert.ok(e4.equipes[0][0].attaque > e0.equipes[0][0].attaque);
 });
+test('3 attaques par créature : frappe, attaque d\'élément avec recharge, attaque tirée des gènes', () => {
+  const F = C.FONDATRICES;
+  const e = K.creer([F[0].code, F[1].code, F[2].code], [F[3].code, F[4].code, F[5].code], { rand: () => 0.5 });
+  const c = K.actif(e), liste = K.attaques(c);
+  assert.strictEqual(liste.length, 3);
+  assert.strictEqual(liste[0].id, 'frappe');
+  const sig = liste[1];
+  assert.ok(K.attaquer(e, 0, sig.id));
+  const apres = K.attaques(e.equipes[c.camp][c.k]).find(x => x.id === sig.id);
+  assert.ok(apres.attente > 0, 'en recharge après usage');
+  // Une attaque en recharge devient une frappe
+  const e2 = K.creer([F[0].code], [F[3].code], { rand: () => 0.99 });
+  const a2 = K.actif(e2); a2.recharges[K.attaques(a2)[1].id] = 2;
+  K.attaquer(e2, 0, K.attaques(a2)[1].id);
+  assert.strictEqual(e2.journal.filter(j => j.type === 'coup')[0].attaque, 'Frappe');
+});
+test('la garde divise les dégâts par deux, le soin rend des PV à une alliée', () => {
+  const F = C.FONDATRICES;
+  const plante = F.find(f => K.stats(f.code).element === 'Plante').code;
+  const ex = K.creer([plante, plante], [F[0].code], { rand: () => 0.99 });
+  const soigneuse = ex.equipes[0].find(c => K.attaques(c)[2].id === 'soin');
+  assert.ok(soigneuse);
+  const alliee = ex.equipes[0].find(c => c !== soigneuse); alliee.pv = 10;
+  while (K.actif(ex) !== soigneuse) { const ia = K.choixIaComplet(ex); K.attaquer(ex, ia.k, 'frappe'); }
+  K.attaquer(ex, ex.equipes[0].indexOf(alliee), 'soin');
+  assert.ok(alliee.pv > 10);
+  // Même combat deux fois, la cible en garde la seconde fois : dégâts divisés par deux
+  const coupDe = garde => { const e = K.creer([F[0].code], [F[1].code], { rand: () => 0.99 }); const att = K.actif(e); const cible = e.equipes[1 - att.camp][0]; cible.garde = garde; K.attaquer(e, 0); return e.journal.find(x => x.type === 'coup').degats; };
+  assert.ok(Math.abs(coupDe(true) - coupDe(false) / 2) <= 1);
+});
+test('l\'ordinateur sait se soigner et utiliser son attaque d\'élément', () => {
+  const F = C.FONDATRICES, e = K.creer([F[0].code, F[1].code, F[2].code], [F[3].code, F[4].code, F[5].code], { rand: () => 0.5 });
+  const ia = K.choixIaComplet(e);
+  assert.ok(['frappe', 'flamme', 'trombe', 'liane', 'charge', 'pique', 'rugissement', 'soin', 'garde'].indexOf(ia.id) >= 0);
+  assert.notStrictEqual(ia.id, 'frappe', 'au premier tour, l\'attaque d\'élément est prête');
+});
 console.log(n + ' tests réussis');

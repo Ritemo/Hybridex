@@ -36,16 +36,45 @@
       volant: VOLANTS.indexOf(f.locomotion.exprime) >= 0,
       regime: f.regime,
       petite: a.taille < 20,
+      grande: a.taille >= 60,
       traits
     };
   }
   const a = (c, t) => c.traits.indexOf(t) >= 0;
 
+  // ---------- Attaques (version 3.1) ----------
+  // Chaque créature a 3 attaques : la frappe, une attaque de son élément (recharge), et une troisième tirée de ses gènes.
+  const SIGNATURES = {
+    Feu: { id: 'flamme', nom: 'Flammèche', puissance: 1.45, recharge: 2, texte: 'Gros dégâts de feu' },
+    Eau: { id: 'trombe', nom: 'Trombe', puissance: 1.35, recharge: 2, ralentit: 20, texte: 'Dégâts et ralentit la cible' },
+    Plante: { id: 'liane', nom: 'Fouet-liane', puissance: 1.3, recharge: 2, draine: 0.4, texte: 'Dégâts et récupère des PV' },
+    Neutre: { id: 'charge', nom: 'Charge', puissance: 1.55, recharge: 2, texte: 'Très gros dégâts' }
+  };
+  const FRAPPE = { id: 'frappe', nom: 'Frappe', puissance: 1, recharge: 0, texte: 'Attaque simple, toujours prête' };
+  const SPECIALES = {
+    pique: { id: 'pique', nom: 'Piqué', puissance: 1.2, recharge: 1, sansEsquive: true, texte: 'Ne peut pas être esquivé' },
+    soin: { id: 'soin', nom: 'Soin', recharge: 3, cible: 'allie', texte: 'Rend 25 % des PV à une alliée' },
+    garde: { id: 'garde', nom: 'Garde', recharge: 2, cible: 'soi', texte: 'Divise par deux les dégâts reçus jusqu\'à son prochain tour' },
+    rugissement: { id: 'rugissement', nom: 'Rugissement', recharge: 3, texte: 'Baisse l\'attaque de la cible' }
+  };
+  function speciale(c) {
+    if (c.boss) return SPECIALES.rugissement;
+    if (c.volant) return SPECIALES.pique;
+    if (c.element === 'Plante' || a(c, 'heliophile') || a(c, 'symbiose') || a(c, 'dormeur')) return SPECIALES.soin;
+    if (a(c, 'carapace') || a(c, 'cuirasse') || c.grande) return SPECIALES.garde;
+    return SPECIALES.rugissement;
+  }
+  // Les 3 attaques d'un combattant, avec le nombre de tours avant d'être prête (0 = prête)
+  function attaques(c) {
+    return [FRAPPE, SIGNATURES[c.element] || SIGNATURES.Neutre, speciale(c)]
+      .map(x => Object.assign({}, x, { cible: x.cible || 'adversaire', attente: (c.recharges && c.recharges[x.id]) || 0 }));
+  }
+
   function combattant(code, camp, k, nom, nuit, rang) {
     const s = stats(code);
     if (rang) { s.pv = Math.round(s.pv * (1 + 0.04 * rang)); s.attaque *= 1 + 0.04 * rang; s.rang = rang; } // +4 % par rang
     if (!nuit && s.maladies.indexOf('albinisme') >= 0) s.pv = Math.round(s.pv * 0.9); // fragile au soleil
-    return Object.assign(s, { code, camp, k, nom: nom || G().lire(code).espece.nom, max: s.pv, poison: 0, etourdi: false, controleUtilise: false, criUtilise: false, ralenti: 0 });
+    return Object.assign(s, { code, camp, k, nom: nom || G().lire(code).espece.nom, max: s.pv, recharges: {}, garde: false, poison: 0, etourdi: false, controleUtilise: false, criUtilise: false, ralenti: 0 });
   }
 
   function creer(codesA, codesB, options) {
@@ -61,6 +90,7 @@
     if (options.boss) e.equipes[1].forEach(c => {
       c.pv = c.max = Math.round(c.pv * options.boss.pv); c.attaque *= options.boss.attaque;
       c.traits = c.traits.filter(t => ['dormeur', 'heliophile', 'symbiose'].indexOf(t) < 0); // pas de soins pour un légendaire
+      c.boss = true;
     });
     return e;
   }
@@ -88,6 +118,8 @@
       if (c.pv <= 0) { e.file.shift(); continue; }
       if (!c.debutFait) {
         c.debutFait = true;
+        c.garde = false;
+        Object.keys(c.recharges).forEach(id => { if (c.recharges[id] > 0) c.recharges[id]--; });
         if (c.poison > 0) { const d = Math.max(1, Math.round(c.max * 0.06)); c.pv = Math.max(0, c.pv - d); c.poison--; e.journal.push({ type: 'poison', qui: c, degats: d }); if (finir(e)) return null; if (c.pv <= 0) { e.file.shift(); continue; } }
         let soin = 0;
         if (a(c, 'dormeur')) soin += 0.05;
@@ -125,11 +157,14 @@
     return Math.min(p, 0.6);
   }
 
-  function frapper(e, att, def, part) {
-    if (e.rand() < esquive(e, att, def)) { e.journal.push({ type: 'esquive', qui: att, cible: def }); return; }
-    const d = Math.max(1, Math.round(att.attaque * multiplicateur(att, def) * (0.85 + e.rand() * 0.3) * (part || 1)));
+  function frapper(e, att, def, part, coup) {
+    coup = coup || FRAPPE;
+    if (!coup.sansEsquive && e.rand() < esquive(e, att, def)) { e.journal.push({ type: 'esquive', qui: att, cible: def, attaque: coup.nom }); return; }
+    const d = Math.max(1, Math.round(att.attaque * (coup.puissance || 1) * multiplicateur(att, def) * (0.85 + e.rand() * 0.3) * (part || 1) * (def.garde ? 0.5 : 1)));
     def.pv = Math.max(0, def.pv - d);
-    e.journal.push({ type: 'coup', qui: att, cible: def, degats: d, efficace: BAT[att.element] === def.element, peuEfficace: BAT[def.element] === att.element });
+    e.journal.push({ type: 'coup', qui: att, cible: def, degats: d, attaque: coup.nom, garde: def.garde, efficace: BAT[att.element] === def.element, peuEfficace: BAT[def.element] === att.element });
+    if (coup.draine && att.pv > 0) { const s = Math.min(att.max - att.pv, Math.round(d * coup.draine)); if (s > 0) { att.pv += s; e.journal.push({ type: 'soin', qui: att, soin: s }); } }
+    if (coup.ralentit) def.ralenti = Math.max(def.ralenti, coup.ralentit);
     if (a(def, 'epines') && att.pv > 0) { const r = Math.max(1, Math.round(d * 0.15)); att.pv = Math.max(0, att.pv - r); e.journal.push({ type: 'epines', qui: def, cible: att, degats: r }); }
     if (def.pv <= 0) { e.journal.push({ type: 'ko', qui: def }); return; }
     if (a(att, 'venin')) def.poison = 3;
@@ -138,15 +173,31 @@
     if ((a(att, 'toile') || a(att, 'givre')) && !att.controleUtilise && e.rand() < 0.3) { att.controleUtilise = true; def.etourdi = true; e.journal.push({ type: 'immobilise', qui: att, cible: def }); }
   }
 
-  // L'attaquant actif attaque la cible k de l'autre camp. Le souffle de feu touche toute l'équipe à 60 %.
-  function attaquer(e, k) {
+  // L'attaquant actif utilise l'attaque id (frappe par défaut) sur la cible k : de l'autre camp, ou de son camp pour un soin.
+  // Le souffle de feu touche toute l'équipe à 60 %.
+  function attaquer(e, k, id) {
     const att = actif(e); if (!att) return false;
+    let coup = attaques(att).find(x => x.id === (id || 'frappe'));
+    if (!coup || coup.attente > 0) coup = attaques(att)[0];
+    if (coup.recharge) att.recharges[coup.id] = coup.recharge + 1; // +1 : le compteur baisse dès son prochain tour
+    if (coup.cible === 'soi') {
+      att.garde = true; e.journal.push({ type: 'garde', qui: att });
+      passer(e); return true; // la garde dure jusqu'au prochain tour : on ne la retire pas à la fin de celui-ci
+    }
+    if (coup.cible === 'allie') {
+      let al = e.equipes[att.camp][k]; if (!al || al.pv <= 0) al = att;
+      const s = Math.min(al.max - al.pv, Math.round(al.max * 0.25));
+      al.pv += s; e.journal.push({ type: 'soin', qui: al, soin: s, par: att });
+      passer(e); return true;
+    }
     const adverses = e.equipes[1 - att.camp];
     let cible = adverses[k];
     if (!cible || cible.pv <= 0) cible = vivants(e, 1 - att.camp)[0];
     if (!cible) return false;
-    if (a(att, 'souffle')) vivants(e, 1 - att.camp).forEach(c => frapper(e, att, c, 0.6));
-    else frapper(e, att, cible);
+    if (coup.id === 'rugissement') {
+      cible.attaque *= 0.85; e.journal.push({ type: 'cri', qui: att, cible });
+    } else if (a(att, 'souffle')) vivants(e, 1 - att.camp).forEach(c => frapper(e, att, c, 0.6, coup));
+    else frapper(e, att, cible, 1, coup);
     passer(e);
     finir(e);
     return true;
@@ -160,6 +211,23 @@
     return cibles[0].k;
   }
 
+  // Choix complet de l'ordinateur : quelle attaque, sur qui
+  function choixIaComplet(e) {
+    const att = actif(e); if (!att) return { k: 0, id: 'frappe' };
+    const pret = id => { const x = attaques(att).find(y => y.id === id); return x && x.attente === 0; };
+    const sp = speciale(att);
+    if (sp.id === 'soin' && pret('soin')) {
+      const blesse = e.equipes[att.camp].map((c, k) => ({ c, k })).filter(x => x.c.pv > 0 && x.c.pv / x.c.max < 0.45).sort((x, y) => x.c.pv / x.c.max - y.c.pv / y.c.max)[0];
+      if (blesse) return { k: blesse.k, id: 'soin' };
+    }
+    if (sp.id === 'garde' && pret('garde') && att.pv / att.max < 0.35) return { k: 0, id: 'garde' };
+    const k = choixIa(e), sig = (SIGNATURES[att.element] || SIGNATURES.Neutre).id;
+    if (pret(sig)) return { k, id: sig };
+    if (sp.id === 'rugissement' && pret('rugissement') && e.tour <= 2) return { k, id: 'rugissement' };
+    if (sp.id === 'pique' && pret('pique')) return { k, id: 'pique' };
+    return { k, id: 'frappe' };
+  }
+
   function finir(e) {
     if (e.fini) return true;
     const v0 = vivants(e, 0).length, v1 = vivants(e, 1).length;
@@ -170,7 +238,7 @@
   // Combat entièrement joué par l'ordinateur des deux côtés (tests, équilibrage)
   function simuler(codesA, codesB, options) {
     const e = creer(codesA, codesB, options);
-    for (let i = 0; i < 500 && !e.fini; i++) { if (!actif(e)) break; attaquer(e, choixIa(e)); }
+    for (let i = 0; i < 500 && !e.fini; i++) { if (!actif(e)) break; const c = choixIaComplet(e); attaquer(e, c.k, c.id); }
     return e;
   }
 
@@ -196,7 +264,7 @@
     });
   }
 
-  const api = { stats, creer, actif, attaquer, choixIa, simuler, assaut, adversairesDuJour, multiplicateur };
+  const api = { BAT, attaques, choixIaComplet, stats, creer, actif, attaquer, choixIa, simuler, assaut, adversairesDuJour, multiplicateur };
   if (enNode) module.exports = api;
   else racine.Combat = api;
 })(typeof self !== 'undefined' ? self : this);

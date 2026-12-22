@@ -41,7 +41,10 @@ Téléphone ou ordinateur                Google Drive de Mathieu
 - **Carnet**, en trois onglets :
   - *Saison* : la saison (8 semaines, avec un thème), les 3 objectifs de la semaine et le contrat (plus faciles pour Priam), le classement de la famille, les échanges et les prêts ;
   - *Découvertes* : les 31 succès, le premier œuf, les 44 synergies et les indices ;
-  - *Réglages* : nom, sons, mode test (éclosion instantanée), revoir le tutoriel, sauvegarde commune, changer de joueur.
+  - *Réglages* : nom, sons, mode test (éclosion instantanée), sujet ntfy pour être prévenu quand un œuf est prêt, revoir le tutoriel, sauvegarde commune, changer de joueur.
+- **ADN et boutique** : la pastille 🧬 en haut montre ton ADN. On en gagne en jouant et on le dépense dans la boutique du labo (outils, incubateurs). Le niveau de généticien débloque la boutique petit à petit.
+- **Gènes cachés** : chaque créature peut porter une queue, des ailes ou une couleur cachées, qui peuvent ressortir chez ses bébés. La fiche montre ceux qu'on connaît ; le séquenceur les révèle tous.
+- **Commandes d'élevage** (labo), **légendaire de la semaine** et **projet familial** (Carnet > Saison).
 
 Les échanges, les prêts, les ombres et les noms d'espèces passent par la sauvegarde commune : il faut l'avoir installée et reliée (voir plus bas).
 
@@ -81,7 +84,7 @@ Pour vérifier : changer son nom de généticien sur le téléphone, puis ouvrir
 | Jouer sur un nouvel appareil | J'ouvre l'appli, je choisis mon prénom, je relie l'appareil dans Carnet > Réglages |
 | Prêter le téléphone à Priam | Je touche mon prénom en haut à droite, puis « Priam » (sa partie reste séparée) |
 | Retrouver une partie d'hier | Dans le Drive, dossier « Hybridex secours », je copie le fichier du jour voulu à la place de celui du dossier « Hybridex » |
-| Mettre à jour le script | Je recolle `sauvegarde/Code.gs`, puis *Déployer > Gérer les déploiements > Modifier > Nouvelle version* (l'adresse ne change pas). La version 4 est nécessaire pour le classement de la famille ; la version 3 suffit pour les échanges, les prêts, les ombres et le registre des espèces créées |
+| Mettre à jour le script | Je recolle `sauvegarde/Code.gs`, puis *Déployer > Gérer les déploiements > Modifier > Nouvelle version* (l'adresse ne change pas). La version 5 est nécessaire pour le légendaire en famille et les notifications d'éclosion (lancer une fois la fonction installerRappels dans l'éditeur Apps Script) ; la version 4 suffit pour le classement, les échanges, les prêts, les ombres et le registre des espèces créées |
 | Proposer un échange | Carnet > Saison > Échanges et prêts > Proposer un échange : je choisis le joueur, sa créature, puis la mienne. L'autre accepte ou refuse quand il ouvre l'appli |
 | Prêter une créature | Carnet > Prêter une créature : son génome sert une fois de parent dans le labo de l'autre, et la créature reste à moi |
 | Ajouter une espèce ou une synergie | Une ligne dans `contenu.js` (les tests vérifient qu'elle est valide) |

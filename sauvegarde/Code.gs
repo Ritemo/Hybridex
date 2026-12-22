@@ -9,7 +9,7 @@
  *            hybridex-echanges.json (échanges et prêts), hybridex-noms.json (noms donnés aux espèces).
  * Copies de secours : dossier « Hybridex secours », une copie par jour et par joueur, 7 jours gardés.
  */
-const VERSION_SCRIPT = 4;
+const VERSION_SCRIPT = 5;
 const JOUEURS = ['mathieu', 'priam', 'marion'];
 const COPIES_GARDEES = 7;
 const DUREE_ECHANGES = 30 * 24 * 3600 * 1000; // on oublie les échanges terminés au bout de 30 jours
@@ -24,6 +24,7 @@ function doGet(e) {
   if (e.parameter.echanges) return reponse({ ok: true, version: VERSION_SCRIPT, echanges: lireEchanges().filter(function (x) { return x.de === joueur || x.a === joueur; }) });
   if (e.parameter.noms) return reponse({ ok: true, version: VERSION_SCRIPT, noms: lireJson('hybridex-noms.json', {}) });
   if (e.parameter.especes) return reponse({ ok: true, version: VERSION_SCRIPT, especes: lireJson('hybridex-especes.json', {}) });
+  if (e.parameter.raid) return reponse({ ok: true, version: VERSION_SCRIPT, raid: lireJson('hybridex-raid.json', {})[String(e.parameter.raid)] || { total: 0, parJoueur: {} } });
   return reponse({ ok: true, version: VERSION_SCRIPT, donnees: lire(joueur) });
 }
 
@@ -40,6 +41,7 @@ function doPost(e) {
     if (corps.pretRecu) return reponse(pretRecu(joueur, corps.pretRecu));
     if (corps.nommer) return reponse(nommer(joueur, corps.nommer));
     if (corps.creer) return reponse(creer(joueur, corps.creer));
+    if (corps.raid) return reponse(raid(joueur, corps.raid));
     return reponse(sauver(joueur, corps.profil));
   } finally { verrou.releaseLock(); }
 }
@@ -63,12 +65,53 @@ function vitrines(joueur) {
     const ids = (p.defense && p.defense.length ? p.defense : p.equipe) || [];
     return {
       joueur: j, pseudo: p.pseudo || j,
-      defense: ids.map(function (id) { return parId[id]; }).filter(function (c) { return c; }).map(function (c) { return { code: c.code, surnom: c.surnom || '' }; }),
-      creatures: (p.creatures || []).slice(-60).map(function (c) { return { id: c.id, code: c.code, surnom: c.surnom || '' }; }),
+      defense: ids.map(function (id) { return parId[id]; }).filter(function (c) { return c; }).map(function (c) { return { code: c.code, surnom: c.surnom || '', xp: c.xp || 0, chroma: !!c.chroma }; }),
+      creatures: (p.creatures || []).slice(-60).map(function (c) { return { id: c.id, code: c.code, surnom: c.surnom || '', chroma: !!c.chroma }; }),
       // Pour le classement de la famille (version 4)
       stats: { especes: (p.especes || []).length, victoires: (p.combats || {}).victoires || 0, semaine: p.semaine || {} }
     };
   }).filter(function (x) { return x; });
+}
+
+// ---------- Légendaire de la semaine : les dégâts de toute la famille s'additionnent ----------
+// { semaine: '2026-S52', degats, jour: 'AAAA-MM-JJ' } ; un assaut par joueur et par jour
+function raid(joueur, m) {
+  const semaine = String(m.semaine || ''), jour = String(m.jour || ''), degats = Math.max(0, Math.min(3000, Math.round(Number(m.degats) || 0)));
+  if (!/^\d{4}-S\d{2}$/.test(semaine) || !/^\d{4}-\d{2}-\d{2}$/.test(jour)) return { ok: false, erreur: 'raid' };
+  const tout = lireJson('hybridex-raid.json', {}), r = tout[semaine] || { total: 0, parJoueur: {}, jours: {} };
+  r.jours = r.jours || {};
+  const cleJour = joueur + ':' + jour;
+  if (r.jours[cleJour]) return { ok: true, deja: true, raid: { total: r.total, parJoueur: r.parJoueur } };
+  r.jours[cleJour] = degats; r.total += degats; r.parJoueur[joueur] = (r.parJoueur[joueur] || 0) + degats;
+  tout[semaine] = r;
+  Object.keys(tout).sort().slice(0, -6).forEach(function (k) { delete tout[k]; }); // on garde 6 semaines
+  ecrireJson('hybridex-raid.json', tout);
+  return { ok: true, raid: { total: r.total, parJoueur: r.parJoueur } };
+}
+
+// ---------- Notifications : un message ntfy quand un œuf a éclos ----------
+// À lancer une fois à la main (menu Exécuter) : vérifie les œufs toutes les 15 minutes.
+function installerRappels() {
+  ScriptApp.getProjectTriggers().forEach(function (t) { if (t.getHandlerFunction() === 'verifierOeufs') ScriptApp.deleteTrigger(t); });
+  ScriptApp.newTrigger('verifierOeufs').timeBased().everyMinutes(15).create();
+  console.log('Rappels installés : les œufs sont vérifiés toutes les 15 minutes.');
+}
+function verifierOeufs() {
+  const props = PropertiesService.getScriptProperties(), maintenant = Date.now();
+  JOUEURS.forEach(function (j) {
+    const p = lire(j); if (!p || !p.reglages || !p.reglages.ntfy) return;
+    const deja = JSON.parse(props.getProperty('NOTIFIE_' + j.toUpperCase()) || '[]');
+    const prets = (p.incubateurs || []).filter(function (o) { return o && o.fin <= maintenant && o.fin > maintenant - 2 * 86400000 && deja.indexOf(String(o.debut)) < 0; });
+    if (!prets.length) return;
+    try {
+      UrlFetchApp.fetch('https://ntfy.sh/' + encodeURIComponent(p.reglages.ntfy), {
+        method: 'post', payload: prets.length > 1 ? prets.length + ' œufs sont prêts à éclore dans ton labo !' : 'Un œuf est prêt à éclore dans ton labo !',
+        headers: { Title: 'Hybridex', Tags: 'egg', Click: 'https://ritemo.github.io/Hybridex/' }, muteHttpExceptions: true
+      });
+    } catch (err) { console.log('ntfy : ' + err); return; }
+    const garde = deja.concat(prets.map(function (o) { return String(o.debut); })).slice(-40);
+    props.setProperty('NOTIFIE_' + j.toUpperCase(), JSON.stringify(garde));
+  });
 }
 
 // ---------- Échanges 1 contre 1 ----------

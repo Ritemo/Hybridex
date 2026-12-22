@@ -200,12 +200,51 @@
     cendre: { nom: 'Cendre fertile', texte: 'Permet de croiser une créature de Feu avec une créature Plante.' },
     potion: { nom: 'Potion d\'harmonie', texte: 'Permet de croiser une créature minuscule avec une colossale.' }
   };
+  // Légendaires : un par semaine (à tour de rôle), à affronter à toute la famille. pv : points de vie communs.
+  const LEGENDAIRES = [
+    { nom: 'Pyrodrakon', code: '2043322228835520509095929770', pv: 2500, texte: 'Un dragon de braise aux ailes de cuir. Ses écailles fument encore.' },
+    { nom: 'Abyssaure', code: '3513624100674550857092889575', pv: 2500, texte: 'Le serpent des profondeurs. On dit qu\'il avale les tempêtes.' },
+    { nom: 'Sylvaréa', code: '9385127155179280703090949665', pv: 2500, texte: 'La reine de la forêt, couronnée de fleurs qui changent avec les saisons.' },
+    { nom: 'Nimbalor', code: '7692950046938000501096909460', pv: 2500, texte: 'Un œil immense qui flotte dans la brume et voit tout.' }
+  ];
+  // Projet familial de la semaine : un total à atteindre ensemble (tous les joueurs additionnés)
+  const PROJETS_FAMILLE = [
+    { type: 'captures', cible: 30, texte: 'Capturer 30 créatures à trois' },
+    { type: 'eclosions', cible: 15, texte: 'Faire éclore 15 œufs à trois' },
+    { type: 'victoires', cible: 12, texte: 'Gagner 12 combats à trois' },
+    { type: 'especes', cible: 8, texte: 'Découvrir 8 espèces à trois' }
+  ];
+  // Météo réelle : quel élément profite du temps qu'il fait (codes WMO d'Open-Meteo)
+  const METEO = {
+    pluie: { symbole: '🌧️', nom: 'Pluie', element: 'eau', bonus: 3, texte: 'plus de créatures Eau' },
+    neige: { symbole: '❄️', nom: 'Neige', element: 'eau', bonus: 2, texte: 'plus de créatures Eau' },
+    chaleur: { symbole: '🔥', nom: 'Chaleur', element: 'feu', bonus: 3, texte: 'plus de créatures Feu' },
+    soleil: { symbole: '☀️', nom: 'Soleil', element: 'plante', bonus: 2.5, texte: 'plus de créatures Plante' },
+    brume: { symbole: '🌫️', nom: 'Brume', element: 'neutre', bonus: 2.5, texte: 'plus de créatures Neutres' }
+  };
+  // Boutique du labo (payée en ADN). niveau : niveau de généticien nécessaire. max : nombre d'achats possibles (0 = sans limite)
+  const BOUTIQUE = [
+    { id: 'accelerateur', nom: 'Accélérateur', symbole: '⏩', prix: 30, niveau: 1, max: 0, texte: 'Fait éclore un œuf tout de suite.' },
+    { id: 'appat', nom: 'Appât', symbole: '🍖', prix: 25, niveau: 1, max: 0, texte: 'Le prochain passage en mode canapé amène une créature peu commune ou rare.' },
+    { id: 'sequenceur', nom: 'Séquenceur', symbole: '🔬', prix: 40, niveau: 2, max: 0, texte: 'Révèle les gènes cachés d\'une créature.' },
+    { id: 'cendre', nom: 'Cendre fertile', symbole: '🔥', prix: 50, niveau: 3, max: 0, texte: 'Permet de croiser une créature de Feu avec une créature Plante.' },
+    { id: 'potion', nom: 'Potion d\'harmonie', symbole: '🧴', prix: 50, niveau: 3, max: 0, texte: 'Permet de croiser une créature minuscule avec une colossale.' },
+    { id: 'incubateur', nom: 'Incubateur permanent', symbole: '🥚', prix: 300, niveau: 3, max: 2, texte: 'Un incubateur de plus, pour toujours (le second coûte 800).' },
+    { id: 'serum', nom: 'Sérum de mutation', symbole: '💉', prix: 60, niveau: 4, max: 0, texte: 'Le prochain croisement mute à coup sûr.' },
+    { id: 'fixateur', nom: 'Fixateur', symbole: '🧲', prix: 80, niveau: 5, max: 0, texte: 'Au prochain croisement, tu choisis de quel parent vient un caractère.' }
+  ];
+  // Niveaux de généticien : ADN gagné au total (dépenser ne fait pas baisser le niveau)
+  const NIVEAUX = [
+    { adn: 0, titre: 'Apprenti' }, { adn: 100, titre: 'Préparateur' }, { adn: 300, titre: 'Laborantin' }, { adn: 600, titre: 'Éleveur' },
+    { adn: 1000, titre: 'Biologiste' }, { adn: 1600, titre: 'Chercheur' }, { adn: 2400, titre: 'Docteur ès gènes' },
+    { adn: 3500, titre: 'Professeur' }, { adn: 5000, titre: 'Maître des lignées' }, { adn: 7000, titre: 'Légende du labo' }
+  ];
   const MOMENTS = { nuit: { nom: 'la nuit, entre 22 h et 6 h', de: 22, a: 6 } };
 
   // Créatures de départ : l'œuf du joueur, plus une Cornebrûle et une Hydrocauda (de quoi découvrir les ailes)
   const DEPART = ['Cornebrûle', 'Hydrocauda'];
 
-  const api = { BIOMES, POIDS_RARETE, FONDATRICES, SYNERGIES, DOMINANTS, DEPART, INCOMPATIBILITES, OBJETS, MOMENTS, MALADIES };
+  const api = { LEGENDAIRES, PROJETS_FAMILLE, METEO, BOUTIQUE, NIVEAUX, BIOMES, POIDS_RARETE, FONDATRICES, SYNERGIES, DOMINANTS, DEPART, INCOMPATIBILITES, OBJETS, MOMENTS, MALADIES };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   else racine.Contenu = api;
 })(typeof self !== 'undefined' ? self : this);

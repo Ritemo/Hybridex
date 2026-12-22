@@ -30,11 +30,14 @@ function monde() {
     Utilities: { getUuid: () => 'id' + (++uuid) + '-0000', formatDate: () => '2026-12-21' },
     ContentService: { MimeType: { JSON: 'json' }, createTextOutput: t => ({ setMimeType: () => JSON.parse(t) }) }
   };
+  ctx.envois = [];
+  ctx.UrlFetchApp = { fetch: (url, o) => { ctx.envois.push({ url, o }); return {}; } };
+  ctx.ScriptApp = { getProjectTriggers: () => [], newTrigger: () => ({ timeBased: () => ({ everyMinutes: () => ({ create() {} }) }) }) };
   vm.createContext(ctx);
   vm.runInContext(fs.readFileSync(__dirname + '/../sauvegarde/Code.gs', 'utf8'), ctx);
   const get = p => ctx.doGet({ parameter: p });
   const post = corps => ctx.doPost({ postData: { contents: JSON.stringify(corps) } });
-  return { get, post, dossiers };
+  return { get, post, dossiers, ctx };
 }
 const partie = (joueur, maj, creatures, extra) => Object.assign({ joueur, maj, pseudo: joueur, creatures: creatures || [] }, extra || {});
 const bete = (id, code) => ({ id, code: code || '4247030000815215556430685477', surnom: '' });
@@ -42,7 +45,7 @@ const bete = (id, code) => ({ id, code: code || '4247030000815215556430685477', 
 test('version et joueurs sans clé', () => {
   const m = monde();
   const r = m.get({ version: '1' });
-  assert.strictEqual(r.version, 4);
+  assert.strictEqual(r.version, 5);
   assert.deepStrictEqual(r.joueurs, ['mathieu', 'priam', 'marion']);
 });
 
@@ -135,4 +138,24 @@ test('registre des espèces créées : la première fait foi, visible de tous', 
   assert.strictEqual(m.post({ joueur: 'priam', cle: 'kp', creer: { cle: '4-4-feu', code: '12' } }).erreur, 'espece');
 });
 
+test('légendaire : les dégâts de la famille s\'additionnent, un assaut par jour', () => {
+  const m = monde();
+  let r = m.post({ joueur: 'mathieu', cle: 'km', raid: { semaine: '2026-S52', jour: '2026-12-22', degats: 300 } });
+  assert.strictEqual(r.raid.total, 300);
+  r = m.post({ joueur: 'mathieu', cle: 'km', raid: { semaine: '2026-S52', jour: '2026-12-22', degats: 300 } });
+  assert.ok(r.deja); assert.strictEqual(r.raid.total, 300);
+  m.post({ joueur: 'priam', cle: 'kp', raid: { semaine: '2026-S52', jour: '2026-12-22', degats: 120 } });
+  r = m.get({ joueur: 'marion', cle: 'kn', raid: '2026-S52' });
+  assert.strictEqual(r.raid.total, 420); assert.strictEqual(r.raid.parJoueur.priam, 120);
+});
+test('notifications : un message ntfy par œuf prêt, une seule fois', () => {
+  const m = monde();
+  const maintenant = Date.now();
+  m.post({ joueur: 'priam', cle: 'kp', profil: partie('priam', 1, [bete('c1')], { reglages: { ntfy: 'hybridex-priam-test' }, incubateurs: [{ debut: 5, fin: maintenant - 1000 }, null, { debut: 6, fin: maintenant + 3600e3 }] }) });
+  m.ctx.verifierOeufs();
+  assert.strictEqual(m.ctx.envois.length, 1);
+  assert.ok(/hybridex-priam-test/.test(m.ctx.envois[0].url));
+  m.ctx.verifierOeufs();
+  assert.strictEqual(m.ctx.envois.length, 1, 'pas deux fois');
+});
 console.log(n + ' tests réussis');

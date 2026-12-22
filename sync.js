@@ -69,7 +69,7 @@
 
   racine.Sync = {
     conf: lireConf, configurer: ecrireConf, telecharger, envoyer, tester, relie,
-    autres: () => lire('autres', 'autres'), echanges: () => lire('echanges', 'echanges'), noms: () => lire('noms', 'noms'), especes: () => lire('especes', 'especes'), poster,
+    autres: () => lire('autres', 'autres'), echanges: () => lire('echanges', 'echanges'), noms: () => lire('noms', 'noms'), especes: () => lire('especes', 'especes'), raid: semaine => lire('raid=' + encodeURIComponent(semaine) + '&x', 'raid'), poster,
     etat: () => etat, surChangement: f => { surEtat = f; }
   };
 })(typeof self !== 'undefined' ? self : this);

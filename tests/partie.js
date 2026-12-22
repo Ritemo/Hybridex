@@ -348,4 +348,81 @@ test('rangs : l\'expérience des combats fait monter les créatures de l\'équip
   assert.ok(!p.creatures.find(c => c.id === 'c3').xp, 'hors de l\'équipe : rien');
   assert.strictEqual(P.rang(1000), 4); assert.strictEqual(P.progression({ xp: 1000 }).prochain, null);
 });
+
+
+test('gènes cachés : deux créatures sans ailes mais porteuses peuvent avoir un bébé ailé', () => {
+  const X = require('../croisement.js');
+  const sans = '4247230000815215556430685477'; // ailes 00
+  let ailes = 0;
+  for (let k = 0; k < 400; k++) { const r = X.croiser(sans, sans, X.graine('m' + k), { a: 21 }, { a: 21 }); if (+r.code.slice(8, 10) !== 0) ailes++; }
+  assert.ok(ailes > 60 && ailes < 140, 'environ un quart ailés : ' + ailes);
+  for (let k = 0; k < 100; k++) assert.strictEqual(+X.croiser(sans, sans, X.graine('p' + k)).code.slice(8, 10), 0, 'parents purs : jamais d\'ailes');
+});
+test('gènes cachés : la révélation à l\'éclosion', () => {
+  let p = P.completer(H.nouveauProfil('priam', T0));
+  p.creatures.find(c => c.id === 'c2').caches = { q: 0, a: 21, t: 3 };
+  p.creatures.find(c => c.id === 'c3').caches = { q: 0, a: 21, t: 3 };
+  p.creatures.find(c => c.id === 'c2').code = p.creatures.find(c => c.id === 'c2').code.slice(0, 8) + '00' + p.creatures.find(c => c.id === 'c2').code.slice(10);
+  p.creatures.find(c => c.id === 'c3').code = p.creatures.find(c => c.id === 'c3').code.slice(0, 8) + '00' + p.creatures.find(c => c.id === 'c3').code.slice(10);
+  let trouve = false;
+  for (let k = 0; k < 40 && !trouve; k++) {
+    const r = P.lancer(p, 'c2', 'c3', T0, X.graine('rv' + k));
+    if (r.erreur) continue;
+    const e = P.eclore(r.profil, 0, T0 + 3 * 3600e3);
+    if (+e.creature.code.slice(8, 10) !== 0) { trouve = true; assert.ok(e.revelations.some(x => x.gene === 'ailes')); assert.ok(e.profil.creatures.find(c => c.id === 'c2').revele.a); }
+  }
+  assert.ok(trouve);
+  assert.ok(P.genesCaches({ code: '4247230000815215556430685477', caches: { a: 21 } }).a.porteur);
+});
+
+
+test('ADN, boutique, outils, relâcher et niveau de généticien', () => {
+  let p = P.completer(H.nouveauProfil('mathieu', T0));
+  assert.strictEqual(P.niveauJoueur(p).niveau, 1);
+  assert.ok(P.acheter(p, 'accelerateur').erreur, 'pas assez d\'ADN');
+  p.adn = 500; p.adnTotal = 700;
+  assert.strictEqual(P.niveauJoueur(p).titre, 'Éleveur');
+  p = P.acheter(p, 'incubateur').profil; assert.strictEqual(p.adn, 200);
+  assert.strictEqual(P.prixDe(p, { id: 'incubateur' }), 800);
+  assert.ok(P.acheter(p, 'fixateur').erreur, 'niveau 5 nécessaire');
+  p = P.acheter(p, 'accelerateur').profil;
+  let r = P.lancer(p, 'c2', 'c3', T0, X.graine('eco'));
+  assert.strictEqual(r.profil.incubateurs.length >= 3, true);
+  r = P.accelerer(r.profil, 0, T0 + 1000); assert.ok(!r.erreur);
+  const e = P.eclore(r.profil, 0, T0 + 1000); assert.ok(!e.erreur, 'éclos tout de suite');
+  assert.ok(e.profil.adn > p.adn - 30, 'ADN gagné à l\'éclosion');
+  // relâcher
+  let q = P.completer(H.nouveauProfil('mathieu', T0));
+  assert.ok(P.relacher(q, 'c1').erreur, 'garder au moins 3');
+});
+test('commandes d\'élevage : 3 par semaine, jamais remplies par une fondatrice, livrables', () => {
+  let p = P.completer(H.nouveauProfil('mathieu', T0));
+  const cmds = P.commandes(p, T0);
+  assert.strictEqual(cmds.length, 3);
+  const C = require('../contenu.js');
+  cmds.forEach(c => { assert.ok(c.texte && c.recompense > 0); assert.ok(!C.FONDATRICES.some(f => P.remplit(f.code, c))); });
+  assert.deepStrictEqual(cmds.map(c => c.id), P.commandes(p, T0 + 3600e3).map(c => c.id));
+  const facile = P.commandes(P.completer(H.nouveauProfil('priam', T0)), T0);
+  assert.ok(!facile[0].apt && facile[0].queue === undefined, 'plus simple pour Priam');
+  assert.ok(P.livrer(p, cmds[0].id, T0).erreur);
+});
+
+
+test('légendaire de la semaine : un assaut par jour, récompense une fois vaincu', () => {
+  let p = P.completer(H.nouveauProfil('mathieu', T0));
+  const leg = P.legendaire(T0); assert.ok(leg.nom && leg.pv > 0);
+  p = P.noterAssaut(p, '2026-12-20', 400, T0).profil;
+  assert.ok(P.noterAssaut(p, '2026-12-20', 400, T0).erreur);
+  assert.ok(P.recompenseLegendaire(p, 400, false, T0).erreur, 'pas encore vaincu');
+  const r = P.recompenseLegendaire(p, 900, true, T0); // seul : un tiers des points de vie
+  assert.ok(!r.erreur); assert.strictEqual(r.creature.origine, 'legendaire');
+  assert.ok(P.recompenseLegendaire(r.profil, 900, true, T0).erreur, 'une seule fois');
+});
+test('projet familial : récompense quand le total est atteint', () => {
+  let p = P.completer(H.nouveauProfil('mathieu', T0));
+  const pr = P.projetFamille(T0);
+  assert.ok(P.reclamerFamille(p, pr.cible - 1, T0).erreur);
+  const r = P.reclamerFamille(p, pr.cible, T0); assert.strictEqual(r.gain, 100);
+  assert.ok(P.reclamerFamille(r.profil, pr.cible, T0).erreur);
+});
 console.log(n + ' tests réussis');

@@ -3,7 +3,7 @@
   'use strict';
   const H = window.Hybridex, S = window.Sync, G = window.Genetique, C = window.Contenu;
   const X = window.Croisement, D = window.Dessin, P = window.Partie, K = window.Carte, B = window.Combat, O = window.Objectifs;
-  const VERSION_APPLI = '2.3.0';
+  const VERSION_APPLI = '3.0.0';
   const COULEURS = { mathieu: '#b6f23c', priam: '#39d0ff', marion: '#ff5fa2' };
   const $ = id => document.getElementById(id);
 
@@ -131,10 +131,12 @@
     ecrireLocal(profil); S.envoyer(profil);
   }
   function enregistrerPartie(p) {
+    const adnAvant = profil ? profil.adn || 0 : 0;
     let q = P.completer(H.modifier(p, {}));
     const n = window.Succes ? window.Succes.nouveaux(q, Date.now()) : { neufs: [] };
     if (n.neufs.length) q = n.profil;
     profil = q; ecrireLocal(profil); S.envoyer(profil);
+    if ((q.adn || 0) > adnAvant) gainADN(q.adn - adnAvant); else afficherADN();
     if (n.neufs.length) annoncerSucces(n.neufs);
   }
   // Un petit bandeau pour chaque nouveau succès (regroupés s'il y en a plusieurs)
@@ -401,6 +403,34 @@
         f.append(carte);
       }
       f.append(fiche(G.lire(c.code)));
+      // Gènes cachés : connus (révélés par un bébé ou le séquenceur) ou inconnus
+      if (c.id && profil.creatures.some(x => x.id === c.id)) {
+        const gc = P.genesCaches(c), carte = el('div', 'carte'), grille = el('div', 'genes-caches');
+        carte.append(el('p', 'etiquette', 'Gènes cachés'));
+        const txt = (k, v) => k === 't' ? 'teinte ' + v : k === 'q' ? (v === 0 ? 'sans queue' : 'queue ' + G.decrire(2, v).replace(/^queue /, '')) : (v === 0 ? 'sans ailes' : G.decrire(4, v));
+        Object.keys(gc).forEach(k => {
+          const g = gc[k], d = el('div');
+          d.append(el('div', 't', g.nom), el('div', 'v' + (g.connu && g.porteur ? ' porteur' : ''), !g.connu ? '?' : g.porteur ? 'porte : ' + txt(k, g.cache) : 'rien de caché'));
+          grille.append(d);
+        });
+        carte.append(grille);
+        const inconnu = Object.keys(gc).some(k => !gc[k].connu);
+        if (inconnu) {
+          const n = (profil.outils || {}).sequenceur || 0, b = el('button', 'bouton second', n ? '🔬 Séquencer (' + n + ')' : '🔬 Séquenceur : 40 ADN à la boutique du labo');
+          b.disabled = !n;
+          b.addEventListener('click', () => { const r = P.sequencer(profil, c.id); if (r.erreur) { toast(r.erreur); return; } enregistrerPartie(r.profil); montrerCreature(r.profil.creatures.find(x => x.id === c.id)); });
+          carte.append(b);
+        } else carte.append(el('p', 'info', 'Les bébés tirent au hasard un exemplaire visible ou caché de chaque parent.'));
+        f.append(carte);
+        // Relâcher : en deux temps pour éviter une erreur
+        const rel = el('button', 'bouton second', 'Relâcher dans la nature (+' + P.valeurRelache(c) + ' ADN)');
+        rel.addEventListener('click', () => {
+          if (!rel.dataset.ok) { rel.dataset.ok = '1'; rel.textContent = 'Confirmer : relâcher ' + nomDe(c.code, c.surnom) + ' ?'; rel.classList.add('danger'); return; }
+          const r = P.relacher(profil, c.id); if (r.erreur) { toast(r.erreur); return; }
+          enregistrerPartie(r.profil); fermerModale(); afficherLabo(); afficherBestiaire(); toast(nomDe(c.code, c.surnom) + ' retourne dans la nature');
+        });
+        f.append(rel);
+      }
       if (c.id && profil.creatures.some(x => x.id === c.id) && (c.parents || profil.creatures.some(x => (x.parents || []).indexOf(c.id) >= 0))) {
         const fam = el('button', 'bouton', 'Voir sa famille'); fam.addEventListener('click', () => montrerArbre(c.id)); f.append(fam);
       }
@@ -441,6 +471,70 @@
     $('aide-labo').textContent = selection.length === 0 ? 'Touche deux créatures pour les croiser.' : selection.length === 1 ? 'Choisis le deuxième parent.' : 'Voici ce que tes deux créatures peuvent transmettre. Touche un parent pour voir sa fiche.';
     afficherCroisement();
     afficherIncubateurs();
+    afficherNiveau();
+    afficherCommandes();
+    afficherBoutique();
+  }
+
+  // ---------- Économie : ADN, niveau de généticien, boutique, commandes ----------
+  function afficherADN() { if (profil) $('adn').textContent = profil.adn || 0; }
+  function gainADN(n) {
+    afficherADN();
+    const puce = $('puce-adn'); puce.classList.remove('gain'); void puce.offsetWidth; puce.classList.add('gain');
+    const r = puce.getBoundingClientRect(), f = el('div', 'flotte-adn', '+' + n + ' ADN');
+    f.style.left = (r.left + 4) + 'px'; f.style.top = (r.bottom + 2) + 'px';
+    document.body.append(f); setTimeout(() => f.remove(), 1200);
+  }
+  function afficherNiveau() {
+    const n = P.niveauJoueur(profil), z = $('niveau-joueur'); z.innerHTML = '';
+    const txt = el('div', 'txt'), piste = el('div', 'piste-progres'), r = el('div', 'rempli');
+    r.style.transform = 'scaleX(' + n.part + ')'; piste.append(r);
+    txt.append(el('div', 't', 'Généticien niveau ' + n.niveau + ' · ' + n.titre), el('div', 's', n.prochain === null ? n.total + ' ADN gagnés · niveau maximal' : n.total + ' / ' + n.prochain + ' ADN gagnés pour le niveau suivant'), piste);
+    z.append(el('span', 'rond', String(n.niveau)), txt);
+  }
+  function afficherBoutique() {
+    const z = $('boutique'); z.innerHTML = '';
+    const niv = P.niveauJoueur(profil).niveau, outils = profil.outils || {};
+    C.BOUTIQUE.forEach(art => {
+      const l = el('div', 'article' + (niv < art.niveau ? ' verrou' : '')), txt = el('div', 'txt');
+      const possede = art.id === 'appat' ? profil.appats : art.id === 'cendre' || art.id === 'potion' ? (profil.objets[art.id] || 0) : (outils[art.id] || 0);
+      txt.append(el('div', 't', art.nom), el('div', 's', art.texte));
+      if (possede) txt.append(el('div', 'possede', art.id === 'incubateur' ? H.compter(possede, 'incubateur acheté', 'incubateurs achetés') : 'Tu en as ' + possede));
+      const prix = P.prixDe(profil, art), complet = art.max && (outils[art.id] || 0) >= art.max;
+      const b = el('button', 'prix', niv < art.niveau ? 'Niveau ' + art.niveau : complet ? 'Complet' : prix + ' 🧬');
+      b.disabled = niv < art.niveau || complet || (profil.adn || 0) < prix;
+      b.addEventListener('click', () => {
+        const r = P.acheter(profil, art.id); if (r.erreur) { toast(r.erreur); return; }
+        enregistrerPartie(r.profil); vibrer(8); son('capture'); toast(art.symbole + ' ' + art.nom + ' acheté'); afficherLabo(); afficherADN();
+      });
+      l.append(el('span', 'sym', art.symbole), txt, b); z.append(l);
+    });
+  }
+  function afficherCommandes() {
+    const z = $('commandes'); z.innerHTML = '';
+    P.commandes(profil, Date.now()).forEach(cmd => {
+      const c = el('div', 'carte commande' + (cmd.reclamee ? ' faite' : '')), txt = el('div', 'txt');
+      txt.append(el('div', 't', cmd.texte), el('div', 's', cmd.reclamee ? 'Livrée ✓' : cmd.candidates.length ? H.compter(cmd.candidates.length, 'créature correspond', 'créatures correspondent') : 'Récompense : ' + cmd.recompense + ' ADN'));
+      c.append(txt);
+      if (!cmd.reclamee && cmd.candidates.length) {
+        const b = el('button', 'prix', 'Livrer +' + cmd.recompense);
+        b.addEventListener('click', () => { const r = P.livrer(profil, cmd.id, Date.now()); if (r.erreur) { toast(r.erreur); return; } enregistrerPartie(r.profil); feter('objectif'); afficherLabo(); });
+        c.append(b);
+      }
+      z.append(c);
+    });
+  }
+  // Options du croisement : sérum et fixateur, si on en a
+  function afficherOptionsCroisement() {
+    const z = $('options-croisement'); z.innerHTML = '';
+    const o = profil.outils || {};
+    if (o.serum > 0) { const l = el('label', 'interrupteur'), i = el('input'); i.type = 'checkbox'; i.id = 'opt-serum'; l.append(el('span', '', '💉 Utiliser un sérum de mutation (' + o.serum + ')'), i); z.append(l); }
+    if (o.fixateur > 0) {
+      const sel = el('select'); sel.id = 'opt-fixer'; sel.setAttribute('aria-label', 'Fixateur');
+      [['', '🧲 Fixateur (' + o.fixateur + ') : ne pas l\'utiliser']].concat(['corps', 'tete', 'queue', 'pattes', 'ailes', 'element'].flatMap(g => [['A', 'B'].map(pa => [g + ':' + pa, '🧲 ' + ({ corps: 'Corps', tete: 'Tête', queue: 'Queue', pattes: 'Pattes', ailes: 'Ailes', element: 'Élément' })[g] + ' du parent ' + pa])].flat()))
+        .forEach(([v, t]) => { const op = el('option', '', t); op.value = v; sel.append(op); });
+      z.append(sel);
+    }
   }
 
   function afficherCroisement() {
@@ -478,17 +572,21 @@
     }
     $('lancer').disabled = !libre || !compat.ok;
     const ms = P.duree(profil, a.code, b.code), min = Math.round(ms / 60000);
-    $('lancer').textContent = !compat.ok ? 'Combinaison impossible pour l\'instant' : !libre ? 'Incubateurs pleins' : profil.reglages.rapide ? 'Faire éclore tout de suite (mode test)' : 'Lancer l\'incubation (' + (min >= 60 ? '1 h' : min + ' min') + ')';
+    const quand = min === 0 ? 'éclosion immédiate' : min >= 60 ? Math.floor(min / 60) + ' h' + (min % 60 ? ' ' + String(min % 60).padStart(2, '0') : '') : min + ' min';
+    $('lancer').textContent = !compat.ok ? 'Combinaison impossible pour l\'instant' : !libre ? 'Incubateurs pleins' : profil.reglages.rapide ? 'Faire éclore tout de suite (mode test)' : 'Lancer l\'incubation (' + quand + ')';
+    afficherOptionsCroisement();
   }
 
   // Ce qui peut naître : 300 croisements simulés (toujours les mêmes pour un couple donné), regroupés par espèce
   const cacheIssues = {};
-  function issuesDe(ca, cb) {
-    const k = ca + cb;
+  // Gènes cachés que le joueur connaît (les autres sont supposés identiques aux visibles)
+  const cachesConnus = c => { if (!c.caches || !c.revele) return null; const r = {}; Object.keys(c.revele).forEach(k => { if (c.revele[k]) r[k] = c.caches[k]; }); return r; };
+  function issuesDe(ca, cb, xa, xb) {
+    const k = ca + cb + JSON.stringify([xa, xb]);
     if (cacheIssues[k]) return cacheIssues[k];
     const rand = X.graine('issues:' + k), n = 300, compte = {};
     for (let i = 0; i < n; i++) {
-      const code = X.croiser(ca, cb, rand).code, cle = G.lire(code).espece.cle;
+      const code = X.croiser(ca, cb, rand, xa, xb).code, cle = G.lire(code).espece.cle;
       (compte[cle] = compte[cle] || { cle, n: 0, code }).n++;
     }
     return (cacheIssues[k] = Object.keys(compte).map(c => compte[c]).sort((x, y) => y.n - x.n).map(x => Object.assign(x, { p: x.n / n })));
@@ -496,7 +594,7 @@
   const pct = p => (p < 0.01 ? '< 1' : Math.round(p * 100)) + ' %';
   function afficherIssues(a, b) {
     const z = $('issues'); z.innerHTML = '';
-    const liste = issuesDe(a.code, b.code), cleA = G.lire(a.code).espece.cle, cleB = G.lire(b.code).espece.cle;
+    const liste = issuesDe(a.code, b.code, cachesConnus(a), cachesConnus(b)), cleA = G.lire(a.code).espece.cle, cleB = G.lire(b.code).espece.cle;
     const reste = liste.slice(4).reduce((s, x) => s + x.p, 0);
     liste.slice(0, 4).forEach((x, i) => {
       const f = G.lire(x.code), l = el('div', 'issue'), corps = el('div', 'corps-issue');
@@ -517,7 +615,10 @@
   }
 
   function lancerIncubation() {
-    const r = P.lancer(profil, selection[0], selection[1], Date.now(), undefined, contexte());
+    const ctx = contexte();
+    if ($('opt-serum') && $('opt-serum').checked) ctx.serum = true;
+    if ($('opt-fixer') && $('opt-fixer').value) { const [gene, parent] = $('opt-fixer').value.split(':'); ctx.fixer = { gene, parent }; }
+    const r = P.lancer(profil, selection[0], selection[1], Date.now(), undefined, ctx);
     if (r.erreur) { $('msg-lancer').textContent = r.erreur; return; }
     enregistrerPartie(r.profil);
     selection = [];
@@ -551,6 +652,11 @@
       r.style.transform = 'scaleX(' + Math.min(1, (maintenant - o.debut) / (o.fin - o.debut)) + ')';
       piste.append(r); corps.append(piste); l.append(corps);
       if (maintenant >= o.fin) { const b = el('button', 'mini-bouton', 'Faire éclore'); b.addEventListener('click', () => faireEclore(k)); l.append(b); }
+      else if (profil.outils && profil.outils.accelerateur > 0) {
+        const b = el('button', 'mini-bouton', '⏩ Accélérer');
+        b.addEventListener('click', () => { const r = P.accelerer(profil, k, Date.now()); if (r.erreur) { toast(r.erreur); return; } enregistrerPartie(r.profil); faireEclore(k); });
+        l.append(b);
+      }
       z.append(l);
     });
   }
@@ -592,6 +698,7 @@
     if (r.nouvelleEspece || r.nouvelles.length || r.creature.chroma) feter('decouverte');
     const entete = el('div');
     entete.append(el('p', 'revelation', 'Éclosion !'), heritage(r.creature));
+    (r.revelations || []).forEach(x => entete.append(el('p', 'revelation-gene', '🧬 Gène caché révélé chez ' + nomParent(x.id) + ' : ' + x.gene)));
     r.nouvelles.forEach(id => { const s = C.SYNERGIES.find(x => x.id === id); entete.append(el('p', 'revelation', 'Nouvelle synergie : ' + s.nom)); });
     if (r.nouvelleEspece) entete.append(baptiser(r.nouvelleEspece));
     if (r.nouvelleEspece && !P.estFondatrice(r.nouvelleEspece) && S.relie(joueur))
@@ -1089,7 +1196,7 @@
       if (!v.defense.length) mini.append(el('span', 'info', 'Pas encore d\'équipe'));
       const b = el('button', 'mini-bouton', 'Affronter');
       b.disabled = !v.defense.length || !equipeCodes('equipe').length;
-      b.addEventListener('click', () => lancerCombat(v.defense.map(c => c.code), v.defense.map(c => nomDe(c.code, c.surnom)), { titre: 'Ombre de ' + v.pseudo }));
+      b.addEventListener('click', () => lancerCombat(v.defense.map(c => c.code), v.defense.map(c => nomDe(c.code, c.surnom)), { titre: 'Ombre de ' + v.pseudo, rangsB: v.defense.map(c => P.rang(c.xp)) }));
       const t = el('div'); t.append(el('div', 'n', v.pseudo));
       l.append(t, mini, b); z.append(l);
     });
@@ -1102,7 +1209,7 @@
     if (!ids.length) { toast('Choisis d\'abord ton équipe.'); return; }
     const heure = K.heureParis();
     const e = B.creer(ids.map(codeDe), codesB, { nuit: heure >= 20 || heure < 7, nomsA: ids.map(id => { const c = profil.creatures.find(x => x.id === id); return nomDe(c.code, c.surnom); }), nomsB,
-      rangsA: ids.map(id => P.rang((profil.creatures.find(x => x.id === id) || {}).xp)) });
+      rangsA: ids.map(id => P.rang((profil.creatures.find(x => x.id === id) || {}).xp)), rangsB: options.rangsB || [] });
     let vu = 0;
     ouvrirModale(f => {
       f.append(el('h2', 'sous-titre', options.titre || 'Combat du jour'));
@@ -1211,6 +1318,76 @@
     const bonus = profil.incubateurBonus > maintenant ? ' · 4e incubateur jusqu\'à ' + new Intl.DateTimeFormat('fr-FR', { weekday: 'short', hour: '2-digit', minute: '2-digit', timeZone: 'Europe/Paris' }).format(new Date(profil.incubateurBonus)) : '';
     const objets = Object.keys(C.OBJETS).map(id => C.OBJETS[id].nom + ' × ' + (profil.objets[id] || 0)).join(', ');
     $('reserve').textContent = 'Nouveaux objectifs chaque lundi. Réserve : ' + H.compter(profil.appats, 'appât') + ', ' + objets + bonus + '.';
+  }
+
+  // ---------- Légendaire de la semaine : un assaut par jour, dégâts additionnés pour toute la famille ----------
+  async function totalRaid(leg) {
+    if (S.relie(joueur)) { const r = await S.raid(leg.semaine); if (r) return { total: r.total, parJoueur: r.parJoueur, solo: false }; }
+    const moi = ((profil.raids || {})[leg.semaine] || {}).degats || 0;
+    return { total: moi, parJoueur: { [joueur]: moi }, solo: true };
+  }
+  async function afficherLegendaire() {
+    const z = $('legendaire'), leg = P.legendaire(Date.now());
+    z.innerHTML = '';
+    const tete = el('div', 'tete-leg'), txt = el('div');
+    txt.append(el('p', 'etiquette', 'Légendaire de la semaine'), el('div', 'nom-leg', leg.nom), el('p', 'info', leg.texte));
+    tete.append(svgEl(leg.code, 'leg'), txt); z.append(tete);
+    const etat = await totalRaid(leg), cible = etat.solo ? Math.round(leg.pv / 3) : leg.pv;
+    const reste = Math.max(0, cible - etat.total), barre = el('div', 'pv'), r = el('div');
+    r.style.transform = 'scaleX(' + reste / cible + ')'; barre.append(r); z.append(barre);
+    const parts = Object.keys(etat.parJoueur || {}).map(j => nomJoueur(j) + ' ' + etat.parJoueur[j]).join(' · ');
+    z.append(el('p', 'parts', reste + ' / ' + cible + ' PV' + (parts ? ' · dégâts : ' + parts : '') + (etat.solo ? ' · seul (relie la sauvegarde pour l\'affronter en famille)' : '')));
+    const jour = jourIci(), fait = P.assautDuJourFait(profil, jour, Date.now()), monRaid = (profil.raids || {})[leg.semaine] || {};
+    if (reste <= 0) {
+      if (monRaid.degats && !monRaid.recompense) {
+        const b = el('button', 'bouton', 'Récupérer la récompense (200 ADN et un bébé ' + leg.nom + ')');
+        b.addEventListener('click', () => {
+          const res = P.recompenseLegendaire(profil, etat.total, etat.solo, Date.now()); if (res.erreur) { toast(res.erreur); return; }
+          enregistrerPartie(res.profil); feter('victoire'); afficherLegendaire(); montrerCreature(res.creature);
+        });
+        z.append(b);
+      } else z.append(el('p', 'revelation', monRaid.recompense ? 'Vaincu ! Récompense reçue.' : 'Vaincu par la famille ! (il fallait participer pour la récompense)'));
+    } else {
+      const b = el('button', 'bouton', fait ? 'Assaut fait aujourd\'hui : reviens demain' : 'Lancer l\'assaut avec mon équipe');
+      b.disabled = fait || !equipeCodes('equipe').length;
+      b.addEventListener('click', () => assautLegendaire(leg));
+      z.append(b);
+      if (!equipeCodes('equipe').length) z.append(el('p', 'info', 'Choisis d\'abord ton équipe dans l\'onglet Combat.'));
+    }
+  }
+  async function assautLegendaire(leg) {
+    const ids = profil.equipe || [], codes = equipeCodes('equipe');
+    const rangs = ids.map(id => P.rang((profil.creatures.find(x => x.id === id) || {}).xp));
+    const res = B.assaut(codes, leg.code, { rangsA: rangs, nuit: (h => h >= 20 || h < 7)(K.heureParis()) });
+    const jour = jourIci(), n = P.noterAssaut(profil, jour, res.degats, Date.now());
+    if (n.erreur) { toast(n.erreur); return; }
+    enregistrerPartie(n.profil);
+    if (S.relie(joueur)) await S.poster({ raid: { semaine: leg.semaine, jour, degats: res.degats } });
+    ouvrirModale(f => {
+      const p = svgEl(leg.code, 'assaut'); p.classList.add('portrait'); f.append(p);
+      f.append(el('p', 'revelation', 'Ton équipe inflige ' + res.degats + ' dégâts à ' + leg.nom + ' !'));
+      f.append(el('p', 'info', res.vaincu ? 'Le légendaire s\'effondre !' : 'Il tient encore debout. Reviens demain, et que la famille attaque aussi !'));
+      const b = el('button', 'bouton second', 'Fermer'); b.addEventListener('click', fermerModale); f.append(b);
+    });
+    son(res.degats > 300 ? 'victoire' : 'capture');
+    afficherLegendaire();
+  }
+
+  // ---------- Projet familial : un total à atteindre ensemble ----------
+  async function afficherProjetFamille() {
+    const z = $('projet-famille'), pr = P.projetFamille(Date.now());
+    const val = sem => !sem || sem.cle !== pr.semaine ? 0 : pr.type === 'especes' ? (sem.especes || []).length : (sem[pr.type] || 0);
+    let total = val(profil.semaine);
+    if (S.relie(joueur)) { if (!vitrines) vitrines = await S.autres(); (vitrines || []).forEach(v => { total += val(v.stats && v.stats.semaine); }); }
+    z.innerHTML = '';
+    const piste = el('div', 'piste-progres'), r = el('div', 'rempli'); r.style.transform = 'scaleX(' + Math.min(1, total / pr.cible) + ')'; piste.append(r);
+    z.append(el('div', 'objectif-t', pr.texte), piste, el('p', 'info', Math.min(total, pr.cible) + ' / ' + pr.cible + (S.relie(joueur) ? ' (toute la famille)' : ' (relie la sauvegarde pour compter la famille)')));
+    if ((profil.famille || {})[pr.semaine]) z.append(el('p', 'revelation', 'Récompense reçue ✓'));
+    else if (total >= pr.cible) {
+      const b = el('button', 'bouton', 'Récupérer 100 ADN');
+      b.addEventListener('click', () => { const res = P.reclamerFamille(profil, total, Date.now()); if (res.erreur) { toast(res.erreur); return; } enregistrerPartie(res.profil); feter('objectif'); afficherProjetFamille(); });
+      z.append(b);
+    }
   }
 
   // ---------- Classement de la famille (semaine en cours) ----------
@@ -1358,7 +1535,13 @@
     P.indices(profil).forEach(i => zi.append(el('p', 'indice', i.indice)));
     $('rapide').checked = !!profil.reglages.rapide;
     $('sons').checked = sonsActifs();
+    if (document.activeElement !== $('ntfy')) {
+      let idee = ''; try { idee = localStorage.getItem('hbx_ntfy_' + joueur) || ''; if (!idee) { idee = 'hybridex-' + joueur + '-' + Math.random().toString(36).slice(2, 8); localStorage.setItem('hbx_ntfy_' + joueur, idee); } } catch (e) { /* rien */ }
+      $('ntfy').value = profil.reglages.ntfy || idee;
+    }
     afficherObjectifs();
+    afficherLegendaire();
+    afficherProjetFamille();
     afficherClassement();
     afficherSucces();
   }
@@ -1428,6 +1611,7 @@
     if (!zoneCapture) zoneCapture = leaflet.circle(position, { radius: RAYON_CAPTURE, color: '#39d0ff', weight: 1.5, opacity: 0.6, fillColor: '#39d0ff', fillOpacity: 0.07, interactive: false }).addTo(carte);
     else zoneCapture.setLatLng(position);
     majPortee();
+    lireMeteo();
     if (premier) carte.setView(position, 16);
     const c = K.caseDe(position[0], position[1]);
     if (!caseCourante || c.i !== caseCourante.i || c.j !== caseCourante.j || !donnees) { caseCourante = c; await chargerZone(c); }
@@ -1491,7 +1675,7 @@
     apparitionsVues = [];
     dessinerBiomes();
     const creees = especesCreees();
-    K.voisines(caseCourante.i, caseCourante.j).forEach(c => K.apparitions(c.i, c.j, jour, donnees, creees, heure).forEach(a => {
+    K.voisines(caseCourante.i, caseCourante.j).forEach(c => K.apparitions(c.i, c.j, jour, donnees, creees, heure, meteo).forEach(a => {
       if (!K.sortie(a.code, heure) || P.dejaVue(profil, a.id, jour)) return; // déjà capturée ou enfuie aujourd'hui
       apparitionsVues.push(a);
       // Les créatures flottent (chacune à son rythme), les rares brillent, les chromatiques scintillent
@@ -1522,8 +1706,23 @@
     donnees.zones.forEach(z => leaflet.polygon(z.poly, { stroke: true, color: TEINTES_BIOME[z.type], weight: 1, opacity: 0.35, fillColor: TEINTES_BIOME[z.type], fillOpacity: z.type === 'eau' ? 0.35 : 0.28, interactive: false }).addTo(teintes));
     donnees.rivieres.forEach(l => leaflet.polyline(l, { color: TEINTES_BIOME.eau, weight: 5, opacity: 0.45, interactive: false }).addTo(teintes));
   }
+  // ---------- Météo réelle (Open-Meteo, gratuit, sans clé) : mise à jour toutes les 30 minutes ----------
+  let meteo = null, meteoLue = 0;
+  async function lireMeteo() {
+    if (!position || Date.now() - meteoLue < 30 * 60e3) return;
+    meteoLue = Date.now();
+    try {
+      const u = 'https://api.open-meteo.com/v1/forecast?latitude=' + position[0].toFixed(2) + '&longitude=' + position[1].toFixed(2) + '&current=weather_code,temperature_2m,is_day';
+      const j = await (await fetch(u)).json(), c = j.current || {};
+      const m = K.meteoDe(c.weather_code, c.temperature_2m, c.is_day);
+      if (m !== meteo) { meteo = m; if (donnees) dessinerApparitions(); }
+    } catch (e) { /* sans météo, la carte reste normale */ }
+    majBandeau();
+  }
   function majBandeau() {
     if (!position || !donnees) return;
+    const m = meteo ? C.METEO[meteo] : null, bm = $('meteo-ici');
+    bm.hidden = !m; if (m) bm.textContent = m.symbole + ' ' + m.nom + ' : ' + m.texte;
     const b = C.BIOMES[K.biomeDe(position, donnees)];
     $('biome-ici').textContent = 'Biome ici : ' + b.nom;
     const proches = apparitionsVues.filter(a => K.distance(position, [a.lat, a.lng]) < 500).length;
@@ -1756,6 +1955,7 @@
   }
   function toutAfficher() {
     avatar($('puce-avatar'), joueur);
+    afficherADN();
     $('puce-nom').textContent = profil.pseudo || nomJoueur(joueur);
     vitrines = null;
     afficherLabo(); afficherCarnet(); afficherBestiaire(); afficherCombats(); majEtat(S.etat());
@@ -1794,6 +1994,19 @@
   }
   document.querySelectorAll('#segments-carnet button').forEach(b => b.addEventListener('click', () => { vibrer(8); montrerOngletCarnet(b.dataset.onglet); }));
   $('revoir-tuto').addEventListener('click', () => montrerTuto());
+  // Sujet ntfy pour les notifications d'éclosion (enregistré dans la partie : le script le lit)
+  $('ntfy-ok').addEventListener('click', () => {
+    const v = $('ntfy').value.trim().replace(/[^A-Za-z0-9_-]/g, '').slice(0, 60);
+    $('ntfy').value = v;
+    enregistrerPartie(Object.assign({}, profil, { reglages: Object.assign({}, profil.reglages, { ntfy: v }) }));
+    toast(v ? 'Sujet enregistré : ' + v : 'Notifications coupées');
+  });
+  $('ntfy-test').addEventListener('click', async () => {
+    const v = $('ntfy').value.trim(); if (!v) { toast('Choisis d\'abord un sujet.'); return; }
+    try { await fetch('https://ntfy.sh/' + encodeURIComponent(v), { method: 'POST', body: 'Test Hybridex : les notifications marchent !' }); toast('Message de test envoyé'); } catch (e) { toast('Envoi impossible (réseau ?)'); }
+  });
+  $('meteo-ici').addEventListener('click', () => { if (meteo) toast(C.METEO[meteo].symbole + ' Il fait « ' + C.METEO[meteo].nom.toLowerCase() + ' » chez toi : ' + C.METEO[meteo].texte + ' sur la carte.'); });
+  $('puce-adn').addEventListener('click', () => { ouvrir('labo'); setTimeout(() => $('titre-boutique').scrollIntoView({ behavior: reduit() ? 'auto' : 'smooth' }), 80); });
   $('mon-oeuf').addEventListener('click', () => {
     const oeuf = profil.creatures.find(c => c.origine === 'oeuf') || { code: profil.oeuf };
     $('saisie').value = espace(oeuf.code); analyser(oeuf.code, true); toast('Ton premier œuf : ' + nomDe(oeuf.code));

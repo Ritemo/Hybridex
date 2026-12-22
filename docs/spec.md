@@ -234,6 +234,18 @@ L’arbre se lit de gauche à droite, des fondatrices capturées vers les hybrid
 - Chromatiques : 1 sur 200 dans la nature et en mode canapé, 1 sur 150 à l'éclosion (1 sur 40 si un parent l'est) ; signalées par ✨ sur la carte, dans le labo, la fiche et la capture ; succès « Chromatique ! ».
 - Décor discret propre à chaque écran (labo, bestiaire, combat, carnet) et cartes qui arrivent l'une après l'autre.
 
+## Ajouts de la version 3.0
+
+- Gènes cachés : un second exemplaire caché pour la queue, les ailes et la teinte. Chaque parent transmet au hasard son exemplaire visible ou caché ; « avec queue » domine « sans queue », « sans ailes » domine « avec ailes », la teinte la plus foncée domine. Un exemplaire caché se révèle quand il ressort chez un bébé, ou avec le séquenceur. Le labo ne compte, pour ses prévisions, que les gènes cachés déjà connus.
+- ADN : gagné en capturant (5, 10 ou 20 selon la rareté, +50 si chromatique), à chaque éclosion (+3, +15 pour une espèce nouvelle), en combat (+5 ou +1), avec les objectifs (+20, contrat +40), les commandes, le projet familial (+100), le légendaire (+200) et en relâchant une créature. Niveau de généticien (10 niveaux) selon l'ADN gagné au total.
+- Boutique du labo : accélérateur, appât, séquenceur, cendre fertile, potion d'harmonie, incubateur permanent (300 puis 800), sérum de mutation, fixateur ; débloqués selon le niveau.
+- Commandes d'élevage : 3 par semaine (élément, ailes, queue, aptitude), jamais remplies par une fondatrice ; récompenses 60, 100 et 150 ADN ; plus simples pour Priam.
+- Météo réelle (Open-Meteo) : pluie et neige favorisent l'Eau, la chaleur le Feu, le soleil la Plante, la brume les Neutres.
+- Légendaire de la semaine (4 à tour de rôle, 2 500 PV communs) : un assaut automatique par jour avec son équipe ; dégâts additionnés par le script (version 5) ; seul, un tiers des PV. Récompense : 200 ADN et un bébé du légendaire.
+- Projet familial de la semaine : un total commun (captures, éclosions, victoires ou espèces).
+- Notification ntfy quand un œuf est prêt (script version 5, vérification toutes les 15 minutes).
+- Rendu : contours teintés, texture de peau selon l'élément (braises, écailles, nervures, poils), liseré de lumière.
+
 ## Critères de validation
 
 - **Génome déterministe** : un même code de 28 chiffres donne le même dessin, le même nom et les mêmes stats sur deux téléphones.

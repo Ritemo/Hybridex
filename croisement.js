@@ -79,16 +79,50 @@
   }
 
   // ---------- Croisement ----------
-  function croiser(codeA, codeB, rand) {
+  // cachesA, cachesB : exemplaires cachés des parents { q, a, t } (queue, ailes : 2 chiffres ; teinte : 1 chiffre).
+  // Sans exemplaire caché connu, le parent est « pur » : son exemplaire caché est le même que le visible.
+  function croiser(codeA, codeB, rand, cachesA, cachesB) {
     rand = rand || Math.random;
     const a = genes(codeA), b = genes(codeB), e = [];
     NOMS.forEach((_, i) => {
       if (CHIFFRES.indexOf(i) >= 0) e[i] = borne(Math.round((a[i] + b[i]) / 2) + entier(rand, -5, 5));
       else e[i] = rand() < partA(i, a[i], b[i]) ? a[i] : b[i];
     });
+    const caches = mendel(a, b, cachesA, cachesB, rand, e);
     let enfant = code(e), mutation = null;
     if (rand() < MUTATION) { const r = muter(enfant, rand); enfant = r.code; mutation = r.mutation; }
-    return { code: enfant, mutation };
+    return { code: enfant, mutation, caches };
+  }
+
+  // ---------- Gènes cachés (hérédité de Mendel) ----------
+  // Pour la queue, les ailes et la teinte, chaque créature a deux exemplaires : un visible, un caché.
+  // Chaque parent en transmet un au hasard. « Avec queue » domine « sans queue » ; « sans ailes » domine « avec ailes » ;
+  // pour la teinte, la couleur la plus foncée (chiffre le plus petit) domine.
+  const pur = (g, c) => ({ q: c && c.q !== undefined ? c.q : g[2], a: c && c.a !== undefined ? c.a : g[4], t: c && c.t !== undefined ? c.t : g[0] % 10 });
+  function mendel(a, b, cachesA, cachesB, rand, e) {
+    const ca = pur(a, cachesA), cb = pur(b, cachesB);
+    const deux = (va, ha, vb, hb) => [rand() < 0.5 ? va : ha, rand() < 0.5 ? vb : hb];
+    // queue
+    let [x, y] = deux(a[2], ca.q, b[2], cb.q);
+    let vis = x === 0 ? y : y === 0 ? x : (rand() < 0.5 ? x : y), cache = vis === x ? y : x;
+    e[2] = vis; const q = cache;
+    // ailes (l'absence domine)
+    [x, y] = deux(a[4], ca.a, b[4], cb.a);
+    vis = x === 0 || y === 0 ? 0 : (rand() < 0.5 ? x : y); cache = vis === x ? y : x;
+    e[4] = vis; const al = cache;
+    // teinte (le chiffre des unités du corps)
+    [x, y] = deux(a[0] % 10, ca.t, b[0] % 10, cb.t);
+    vis = Math.min(x, y); cache = Math.max(x, y);
+    e[0] = Math.floor(e[0] / 10) * 10 + vis;
+    return { q, a: al, t: cache };
+  }
+  // Exemplaires cachés d'une créature sauvage : le plus souvent identiques au visible, parfois « porteuse »
+  function cachesSauvages(codeC, rand) {
+    const g = genes(codeC), c = { q: g[2], a: g[4], t: g[0] % 10 };
+    if (g[2] !== 0 && rand() < 0.25) c.q = rand() < 0.6 ? 0 : entier(rand, 0, 9) * 10 + entier(rand, 1, 9); // sans queue : forcément pur (récessif)
+    if (rand() < 0.3) c.a = g[4] === 0 ? entier(rand, 1, 4) * 10 + entier(rand, 0, 9) : (rand() < 0.5 ? g[4] : entier(rand, 1, 4) * 10 + entier(rand, 0, 9));
+    if (rand() < 0.3) c.t = entier(rand, 0, 9);
+    return c;
   }
 
   // ---------- Mutations, de la plus légère à la plus forte ----------
@@ -122,7 +156,7 @@
     return { code: c.slice(0, pos) + apres + c.slice(pos + 1), mutation: { type: 'legere', gravite: 'légère', position: pos, gene: LIBELLES[Math.floor(pos / 2)], avant, apres, texte: 'Mutation légère : ' + LIBELLES[Math.floor(pos / 2)].toLowerCase() + ' (' + avant + ' → ' + apres + ')' } };
   }
 
-  const api = { individu, chances, croiser, muter, graine, partA, NOMS, LIBELLES, MUTATION };
+  const api = { individu, chances, croiser, muter, graine, partA, mendel, cachesSauvages, NOMS, LIBELLES, MUTATION };
   if (enNode) module.exports = api;
   else racine.Croisement = api;
 })(typeof self !== 'undefined' ? self : this);

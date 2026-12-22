@@ -127,4 +127,12 @@ test('avec l\'heure, chaque point a une créature qui sort à ce moment-là', ()
   assert.notStrictEqual(midi[0].id, nuit[0].id);
   assert.deepStrictEqual(midi, K.apparitions(1000, 2000, '2027-03-01', vide, [], 13)); // même moment : mêmes créatures
 });
+
+
+test('météo : la chaleur amène plus de créatures Feu', () => {
+  const G = require('../genetique.js'), vide = { zones: [], routes: [], rails: [], rivieres: [] };
+  const feu = m => { let n = 0; for (let k = 0; k < 60; k++) K.apparitions(1000 + k, 2000, '2027-03-01', vide, [], 12, m).forEach(a => { if (G.element(+a.code.slice(14, 16)) === 'feu') n++; }); return n; };
+  assert.ok(feu('chaleur') > feu(null) * 1.4, feu('chaleur') + ' contre ' + feu(null));
+  assert.strictEqual(K.meteoDe(61, 10, 1), 'pluie'); assert.strictEqual(K.meteoDe(0, 28, 1), 'chaleur'); assert.strictEqual(K.meteoDe(0, 28, 0), null);
+});
 console.log(n + ' tests réussis');

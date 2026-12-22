@@ -32,7 +32,8 @@
       const depart = [{ id: 'c1', code: p.oeuf, origine: 'oeuf', parents: null, ne: p.cree || 0, surnom: '' }];
       C().DEPART.forEach((nom, k) => {
         const f = C().FONDATRICES.find(x => x.nom === nom);
-        depart.push({ id: 'c' + (k + 2), code: X().individu(f, X().graine(p.joueur + ':' + nom)), origine: 'depart', parents: null, ne: p.cree || 0, surnom: '' });
+        const code = X().individu(f, X().graine(p.joueur + ':' + nom));
+        depart.push({ id: 'c' + (k + 2), code, caches: X().cachesSauvages(code, X().graine(p.joueur + ':caches:' + nom)), origine: 'depart', parents: null, ne: p.cree || 0, surnom: '' });
       });
       p.creatures = depart;
     }
@@ -64,6 +65,8 @@
       eclosions: p.creatures.filter(c => c.parents).length, objectifs: 0, contrats: 0
     };
     p.succes = p.succes || [];
+    p.adn = p.adn || 0; p.adnTotal = p.adnTotal || 0;
+    p.outils = p.outils || {};
     p.creatures.forEach(c => { if (c.parents) { const k = G().lire(c.code).espece.cle; if (!estFondatrice(k) && !p.creees[k]) p.creees[k] = { code: c.code, niveau: c.niveau || 2 }; } });
     p.objets = p.objets || {}; // espèces nouvelles créées par ce joueur : { cle: { code, niveau } }
     // Niveau : 1 pour une créature sauvage ou de départ, niveau du parent le plus élevé + 1 pour un enfant
@@ -104,7 +107,150 @@
     return clesFondatrices.indexOf(cle) >= 0;
   }
   const disponibles = p => completer(p).creatures.filter(c => !c.utilisee);
-  const nbIncubateurs = (p, maintenant) => NB_INCUBATEURS + ((p.incubateurBonus || 0) > maintenant ? 1 : 0);
+  const nbIncubateurs = (p, maintenant) => NB_INCUBATEURS + (p.outils ? p.outils.incubateur || 0 : 0) + ((p.incubateurBonus || 0) > maintenant ? 1 : 0);
+
+  // ---------- ADN : la monnaie du labo ----------
+  const GAINS = { capture: [5, 10, 20], chroma: 50, eclosion: 3, espece: 15, victoire: 5, defaite: 1, objectif: 20, contrat: 40, commande: 0 };
+  function gagner(p, n) { p.adn = (p.adn || 0) + n; p.adnTotal = (p.adnTotal || 0) + n; return n; }
+  function niveauJoueur(profil) {
+    const t = (profil && profil.adnTotal) || 0, N = C().NIVEAUX;
+    let k = 0; N.forEach((x, i) => { if (t >= x.adn) k = i; });
+    const suivant = N[k + 1];
+    return { niveau: k + 1, titre: N[k].titre, total: t, prochain: suivant ? suivant.adn : null, part: suivant ? (t - N[k].adn) / (suivant.adn - N[k].adn) : 1 };
+  }
+  function prixDe(p, article) { return article.id === 'incubateur' ? [300, 800][(p.outils && p.outils.incubateur) || 0] : article.prix; }
+  function acheter(profil, id) {
+    const p = completer(profil), art = C().BOUTIQUE.find(x => x.id === id);
+    if (!art) return { erreur: 'Article inconnu.' };
+    if (niveauJoueur(p).niveau < art.niveau) return { erreur: 'Il faut être généticien de niveau ' + art.niveau + '.' };
+    const deja = (p.outils[id] || 0);
+    if (art.max && deja >= art.max) return { erreur: 'Tu as déjà tout acheté.' };
+    const prix = prixDe(p, art);
+    if ((p.adn || 0) < prix) return { erreur: 'Pas assez d\'ADN (' + prix + ' nécessaires).' };
+    p.adn -= prix;
+    if (id === 'appat') p.appats++;
+    else if (id === 'cendre' || id === 'potion') p.objets[id] = (p.objets[id] || 0) + 1;
+    else p.outils[id] = deja + 1;
+    return { profil: p, prix };
+  }
+  // Outils
+  function accelerer(profil, k, maintenant) {
+    const p = completer(profil);
+    if (!p.incubateurs[k]) return { erreur: 'Incubateur vide.' };
+    if (!(p.outils.accelerateur > 0)) return { erreur: 'Il te faut un accélérateur (boutique du labo).' };
+    p.outils.accelerateur--; p.incubateurs[k].fin = maintenant;
+    return { profil: p };
+  }
+  function sequencer(profil, id) {
+    const p = completer(profil), c = creature(p, id);
+    if (!c) return { erreur: 'Créature introuvable.' };
+    if (!(p.outils.sequenceur > 0)) return { erreur: 'Il te faut un séquenceur (boutique du labo).' };
+    p.outils.sequenceur--; c.revele = { q: true, a: true, t: true };
+    return { profil: p, genes: genesCaches(c) };
+  }
+  // ---------- Commandes d'élevage : 3 par semaine, à remplir en planifiant plusieurs générations ----------
+  const QUEUES_TXT = ['fine', 'touffue', 'plate', 'en dard', 'en massue', 'enroulée', 'en éventail', 'fourchue', 'préhensile', 'lumineuse'];
+  const APTS = { force: 'force', vitalite: 'vitalité', vitesse: 'vitesse', taille: 'taille' };
+  const ELEMENTS_TXT = { feu: 'Feu', eau: 'Eau', plante: 'Plante', neutre: 'Neutre' };
+  function remplit(code, cmd) {
+    const f = G().lire(code); if (!f) return false;
+    const [, , , q, a] = f.espece.cle.split('-'), qf = +code.slice(4, 6);
+    if (cmd.element && f.espece.cle.split('-')[2] !== cmd.element) return false;
+    if (cmd.ailes !== undefined && (a === 'a') !== cmd.ailes) return false;
+    if (cmd.queue !== undefined && (cmd.queue === -1 ? q !== 'n' : (qf === 0 || Math.floor(qf / 10) !== cmd.queue))) return false;
+    if (cmd.apt && f.aptitudes[cmd.apt.nom] < cmd.apt.min) return false;
+    return true;
+  }
+  function commandes(profil, maintenant) {
+    const p = completer(profil), cle = O().semaine(O().jourParis(new Date(maintenant)));
+    const facile = !!(H().JOUEURS.find(j => j.id === p.joueur) || {}).facile;
+    const out = [];
+    for (let k = 0; out.length < 3 && k < 60; k++) {
+      const r = X().graine('commande:' + cle + ':' + p.joueur + ':' + k);
+      const cmd = { id: cle + ':' + out.length, element: ['feu', 'eau', 'plante', 'neutre'][Math.floor(r() * 4)], ailes: r() < 0.5 };
+      if (!facile || out.length > 0) cmd.queue = r() < 0.25 ? -1 : Math.floor(r() * 10);
+      if (!facile && out.length === 2) { const n = Object.keys(APTS)[Math.floor(r() * 4)]; cmd.apt = { nom: n, min: 60 + Math.floor(r() * 3) * 5 }; }
+      // pas trop facile : aucune fondatrice ne la remplit telle quelle
+      if (C().FONDATRICES.some(f => remplit(f.code, cmd))) continue;
+      const crit = [ELEMENTS_TXT[cmd.element], cmd.ailes ? 'ailée' : 'sans ailes'];
+      if (cmd.queue !== undefined) crit.push(cmd.queue === -1 ? 'sans queue' : 'queue ' + QUEUES_TXT[cmd.queue]);
+      if (cmd.apt) crit.push(APTS[cmd.apt.nom] + ' ≥ ' + cmd.apt.min);
+      cmd.texte = crit.join(' · ');
+      cmd.recompense = [60, 100, 150][out.length];
+      cmd.reclamee = (p.commandesReclamees || []).indexOf(cmd.id) >= 0;
+      cmd.candidates = p.creatures.filter(c => remplit(c.code, cmd)).map(c => c.id);
+      out.push(cmd);
+    }
+    return out;
+  }
+  function livrer(profil, idCommande, maintenant) {
+    const p = completer(profil), cmd = commandes(p, maintenant).find(c => c.id === idCommande);
+    if (!cmd) return { erreur: 'Commande introuvable.' };
+    if (cmd.reclamee) return { erreur: 'Déjà livrée.' };
+    if (!cmd.candidates.length) return { erreur: 'Aucune créature ne correspond encore.' };
+    p.commandesReclamees = (p.commandesReclamees || []).concat([cmd.id]);
+    p.totaux.commandes = (p.totaux.commandes || 0) + 1;
+    return { profil: p, gain: gagner(p, cmd.recompense) };
+  }
+
+  // ---------- Légendaire de la semaine et projet familial ----------
+  const numeroSemaine = cle => +cle.split('-S')[1] + 53 * +cle.split('-S')[0];
+  function semaineDe(maintenant) { return O().semaine(O().jourParis(new Date(maintenant))); }
+  function legendaire(maintenant) {
+    const cle = semaineDe(maintenant), L = C().LEGENDAIRES;
+    return Object.assign({ semaine: cle }, L[numeroSemaine(cle) % L.length]);
+  }
+  // Un assaut par jour ; les dégâts sont gardés dans la partie (et envoyés à la famille si la sauvegarde est reliée)
+  function noterAssaut(profil, jour, degats, maintenant) {
+    const p = completer(profil), cle = semaineDe(maintenant);
+    p.raids = p.raids || {};
+    const r = p.raids[cle] = p.raids[cle] || { degats: 0, jours: [], recompense: false };
+    if (r.jours.indexOf(jour) >= 0) return { erreur: 'Un seul assaut par jour : reviens demain.' };
+    r.jours.push(jour); r.degats += degats;
+    Object.keys(p.raids).sort().slice(0, -4).forEach(k => { delete p.raids[k]; });
+    return { profil: p };
+  }
+  function assautDuJourFait(profil, jour, maintenant) { const r = (profil.raids || {})[semaineDe(maintenant)]; return !!r && r.jours.indexOf(jour) >= 0; }
+  // total : dégâts de toute la famille (ou les siens seuls sans sauvegarde commune, contre un légendaire trois fois moins solide)
+  function recompenseLegendaire(profil, total, solo, maintenant) {
+    const p = completer(profil), leg = legendaire(maintenant), r = (p.raids || {})[leg.semaine];
+    if (!r || !r.degats) return { erreur: 'Participe d\'abord à un assaut.' };
+    if (r.recompense) return { erreur: 'Récompense déjà reçue.' };
+    if (total < (solo ? Math.round(leg.pv / 3) : leg.pv)) return { erreur: 'Le légendaire tient encore debout.' };
+    r.recompense = true;
+    const code = X().individu({ code: leg.code }, X().graine('legendaire:' + leg.semaine + ':' + p.joueur));
+    const c = { id: nouvelId(p), code, origine: 'legendaire', parents: null, ne: maintenant, surnom: '', niveau: 1, chroma: false };
+    p.creatures.push(c); obtenir(p, c, maintenant);
+    p.totaux.legendaires = (p.totaux.legendaires || 0) + 1;
+    return { profil: p, creature: c, gain: gagner(p, 200) };
+  }
+  function projetFamille(maintenant) {
+    const cle = semaineDe(maintenant), P2 = C().PROJETS_FAMILLE;
+    return Object.assign({ semaine: cle }, P2[(numeroSemaine(cle) + 2) % P2.length]);
+  }
+  function reclamerFamille(profil, total, maintenant) {
+    const p = completer(profil), pr = projetFamille(maintenant);
+    p.famille = p.famille || {};
+    if (p.famille[pr.semaine]) return { erreur: 'Déjà réclamé.' };
+    if (total < pr.cible) return { erreur: 'Pas encore atteint.' };
+    p.famille[pr.semaine] = true;
+    return { profil: p, gain: gagner(p, 100) };
+  }
+
+  // Relâcher une créature : elle retourne dans la nature et rapporte de l'ADN
+  function valeurRelache(c) { return 2 + 2 * (c.niveau || 1) + P_RANG(c) * 2 + (c.chroma ? 30 : 0); }
+  const P_RANG = c => rang(c.xp);
+  function relacher(profil, id) {
+    const p = completer(profil), c = creature(p, id);
+    if (!c) return { erreur: 'Créature introuvable.' };
+    if (p.creatures.length <= 3) return { erreur: 'Garde au moins 3 créatures.' };
+    if ((p.equipe || []).indexOf(id) >= 0 || (p.defense || []).indexOf(id) >= 0) return { erreur: 'Elle fait partie de ton équipe de combat.' };
+    if (p.incubateurs.some(o => o && (o.parents || []).indexOf(id) >= 0)) return { erreur: 'Son œuf est en train d\'incuber.' };
+    const gain = gagner(p, valeurRelache(c));
+    p.creatures = p.creatures.filter(x => x.id !== id);
+    p.totaux.relaches = (p.totaux.relaches || 0) + 1;
+    return { profil: p, gain };
+  }
 
   // ---------- Résumé de la semaine (pour les objectifs) ----------
   function suivre(p, maintenant) {
@@ -185,8 +331,16 @@
     while (p.incubateurs.length < nb) p.incubateurs.push(null);
     const k = p.incubateurs.findIndex((x, i) => !x && i < nb);
     if (k < 0) return { erreur: 'Tous les incubateurs sont occupés.' };
-    const r = X().croiser(a.code, b.code, rand);
-    p.incubateurs[k] = { parents: [idA, idB], codesParents: [a.code, b.code], code: r.code, mutation: r.mutation, debut: maintenant, fin: maintenant + duree(p, a.code, b.code), pretDe: a.pretDe || b.pretDe || null,
+    const r = X().croiser(a.code, b.code, rand, a.caches, b.caches);
+    const ctx = contexte || {};
+    // Fixateur : le caractère choisi vient du parent choisi
+    if (ctx.fixer && p.outils.fixateur > 0) {
+      const i = X().NOMS.indexOf(ctx.fixer.gene), source = ctx.fixer.parent === 'B' ? b.code : a.code;
+      if (i >= 0) { r.code = r.code.slice(0, i * 2) + source.slice(i * 2, i * 2 + 2) + r.code.slice(i * 2 + 2); p.outils.fixateur--; }
+    }
+    // Sérum : mutation assurée
+    if (ctx.serum && p.outils.serum > 0 && !r.mutation) { const m = X().muter(r.code, rand); r.code = m.code; r.mutation = m.mutation; p.outils.serum--; }
+    p.incubateurs[k] = { parents: [idA, idB], codesParents: [a.code, b.code], caches: r.caches, code: r.code, mutation: r.mutation, debut: maintenant, fin: maintenant + duree(p, a.code, b.code), pretDe: a.pretDe || b.pretDe || null,
       niveau: 1 + Math.max(a.niveau || 1, b.niveau || 1),
       // Chromatique : 1 chance sur 150, 1 sur 40 si un parent l'est déjà (tirage propre à l'œuf)
       chroma: X().graine('chroma:' + r.code + ':' + maintenant)() < (a.chroma || b.chroma ? 1 / 40 : 1 / 150) };
@@ -205,15 +359,48 @@
     if (maintenant < oeuf.fin) return { erreur: 'L\'œuf n\'est pas encore prêt.' };
     const avant = p.especes.length;
     const c = { id: nouvelId(p), code: oeuf.code, origine: 'croisement', parents: oeuf.parents, codesParents: oeuf.codesParents || null, pretDe: oeuf.pretDe || null, mutation: oeuf.mutation || null, ne: maintenant, surnom: '', niveau: oeuf.niveau || 2, chroma: !!oeuf.chroma };
+    if (oeuf.caches) c.caches = oeuf.caches;
     const nouvelles = obtenir(p, c, maintenant);
     p.totaux.eclosions++;
+    const revelations = reveler(p, c, oeuf);
+    gagner(p, GAINS.eclosion);
     // Espèce jamais vue et qui n'est pas une fondatrice : elle entre au registre et pourra vivre dans la nature
     const cle = G().lire(c.code).espece.cle;
     if (p.especes.length > avant && !estFondatrice(cle) && !p.creees[cle]) p.creees[cle] = { code: c.code, niveau: c.niveau };
+    if (p.especes.length > avant) gagner(p, GAINS.espece);
     p.incubateurs[k] = null;
     if (k >= NB_INCUBATEURS && nbIncubateurs(p, maintenant) <= k) p.incubateurs.splice(k, 1); // le 4e incubateur disparaît une fois vidé
     suivre(p, maintenant).eclosions++;
-    return { profil: p, creature: c, nouvelles, nouvelleEspece: p.especes.length > avant ? G().lire(c.code).espece.cle : null };
+    return { profil: p, creature: c, nouvelles, revelations, nouvelleEspece: p.especes.length > avant ? G().lire(c.code).espece.cle : null };
+  }
+
+  // ---------- Gènes cachés ----------
+  const GENES_CACHES = { q: { i: 2, nom: 'queue' }, a: { i: 4, nom: 'ailes' }, t: { i: 0, nom: 'couleur' } };
+  const valeur = (code, k) => { const v = +code.slice(GENES_CACHES[k].i * 2, GENES_CACHES[k].i * 2 + 2); return k === 't' ? v % 10 : v; };
+  // Exemplaires visible et caché d'une créature, et si le caché est connu du joueur
+  function genesCaches(c) {
+    const r = {};
+    Object.keys(GENES_CACHES).forEach(k => {
+      const vis = valeur(c.code, k), cache = c.caches && c.caches[k] !== undefined ? c.caches[k] : vis;
+      r[k] = { nom: GENES_CACHES[k].nom, visible: vis, cache, connu: !!(c.revele && c.revele[k]), porteur: k === 't' ? cache !== vis : (cache === 0) !== (vis === 0) || (cache !== vis && cache !== 0 && vis !== 0) };
+    });
+    return r;
+  }
+  // Quand un bébé montre un caractère qu'aucun parent n'affiche, le gène caché d'un parent est révélé (modifie p)
+  function reveler(p, c, oeuf) {
+    const out = [];
+    (oeuf.parents || []).forEach((pid, n) => {
+      const parent = p.creatures.find(x => x.id === pid); if (!parent) return;
+      Object.keys(GENES_CACHES).forEach(k => {
+        const vb = valeur(c.code, k), vp = valeur(parent.code, k), autre = oeuf.codesParents && oeuf.codesParents[1 - n] ? valeur(oeuf.codesParents[1 - n], k) : null;
+        const pres = v => k === 't' ? v : v === 0 ? 0 : Math.floor(v / 10);
+        if (pres(vb) === pres(vp) || (autre !== null && pres(vb) === pres(autre))) return;
+        if (!parent.caches || parent.caches[k] === undefined || pres(parent.caches[k]) !== pres(vb)) return;
+        parent.revele = parent.revele || {};
+        if (!parent.revele[k]) { parent.revele[k] = true; out.push({ id: pid, gene: GENES_CACHES[k].nom }); }
+      });
+    });
+    return out;
   }
 
   // Inscrit au carnet les synergies d'une créature qui n'y sont pas encore (modifie p). Renvoie les nouvelles.
@@ -248,10 +435,12 @@
     if (dejaVue(p, a.id, jour)) return { erreur: 'Cette créature n\'est plus là.' };
     marquer(p, a.id, jour);
     const avant = p.especes.length;
-    const c = { id: nouvelId(p), code: a.code, origine: 'capture', biome: a.biome, parents: null, ne: maintenant, surnom: '', niveau: a.niveau || 1, chroma: !!a.chroma };
+    const c = { id: nouvelId(p), code: a.code, origine: 'capture', biome: a.biome, parents: null, ne: maintenant, surnom: '', niveau: a.niveau || 1, chroma: !!a.chroma,
+      caches: a.caches || X().cachesSauvages(a.code, X().graine('caches:' + a.id)) };
     const nouvelles = obtenir(p, c, maintenant);
     const s = suivre(p, maintenant); s.captures++; if (s.biomes.indexOf(a.biome) < 0) s.biomes.push(a.biome);
     p.totaux.captures++;
+    gagner(p, GAINS.capture[(a.rarete || 1) - 1] + (a.chroma ? GAINS.chroma : 0));
     const objet = gagnerObjet(p, p.joueur + ':' + a.id);
     return { profil: p, creature: c, nouvelles, objet, nouvelleEspece: p.especes.length > avant ? G().lire(c.code).espece.cle : null };
   }
@@ -304,6 +493,7 @@
     const p = completer(profil);
     let recompense = null;
     const montees = [];
+    gagner(p, victoire ? GAINS.victoire : GAINS.defaite);
     (ids || []).forEach(id => {
       const c = p.creatures.find(x => x.id === id); if (!c) return;
       const avant = rang(c.xp); c.xp = (c.xp || 0) + (victoire ? 8 : 3);
@@ -356,6 +546,7 @@
     if (!o.progres.fait) return { erreur: 'Objectif pas encore atteint.' };
     p.objectifsReclames = { [semaine.cle]: (p.objectifsReclames[semaine.cle] || []).concat([id]) }; // on ne garde que la semaine en cours
     p.totaux.objectifs++; if (o.id === semaine.contrat.id) p.totaux.contrats++;
+    gagner(p, o.id === semaine.contrat.id ? GAINS.contrat : GAINS.objectif);
     if (o.recompense === 'indice') p.indicesBonus++;
     if (o.recompense === 'appat') p.appats++;
     let objet = null;
@@ -388,7 +579,7 @@
     return p;
   }
 
-  const api = { RANGS, rang, progression, completer, lancer, eclore, noter, indices, renommer, duree, nbIncubateurs, dejaVue, capturer, rater, rencontresDuJour, rencontre, consommer,
+  const api = { RANGS, rang, progression, genesCaches, niveauJoueur, legendaire, noterAssaut, assautDuJourFait, recompenseLegendaire, projetFamille, reclamerFamille, commandes, livrer, remplit, acheter, prixDe, accelerer, sequencer, relacher, valeurRelache, GAINS, completer, lancer, eclore, noter, indices, renommer, duree, nbIncubateurs, dejaVue, capturer, rater, rencontresDuJour, rencontre, consommer,
     choisirEquipe, resultatCombat, appliquerEchange, recevoirPret, objectifsDeLaSemaine, reclamer, nommerEspece, doitChoisirOeuf, choisirOeuf, ecart, estFondatrice, disponibles, compatibilite, NB_INCUBATEURS, MINUTE };
   if (enNode) module.exports = api;
   else racine.Partie = api;

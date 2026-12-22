@@ -119,10 +119,12 @@
   const rythmeDe = f => { if (!rythmes) { rythmes = {}; C().FONDATRICES.forEach(x => { rythmes[x.nom] = G().lire(x.code).rythme; }); } return rythmes[f.nom]; };
   const DEHORS = { diurne: h => h >= 7 && h < 20, nocturne: h => h >= 20 || h < 7, 'crépusculaire': h => (h >= 5 && h < 10) || (h >= 17 && h < 23) };
   // heure (facultative) : on ne tire que parmi les espèces qui sortent à cette heure-là
-  function tirerEspece(biome, rand, heure) {
+  // meteo (facultatif) : 'pluie', 'soleil'... ; l'élément qui profite du temps a plus de chances de sortir
+  function tirerEspece(biome, rand, heure, meteo) {
     let liste = C().FONDATRICES.filter(f => f.biome === biome);
     if (heure !== undefined && heure !== null) { const dehors = liste.filter(f => DEHORS[rythmeDe(f)](heure)); if (dehors.length) liste = dehors; }
-    const poids = liste.map(f => C().POIDS_RARETE[f.rarete]);
+    const m = meteo && C().METEO ? C().METEO[meteo] : null;
+    const poids = liste.map(f => C().POIDS_RARETE[f.rarete] * (m && G().element(+f.code.slice(14, 16)) === m.element ? m.bonus : 1));
     let r = rand() * poids.reduce((a, b) => a + b, 0);
     for (let k = 0; k < liste.length; k++) { r -= poids[k]; if (r < 0) return liste[k]; }
     return liste[liste.length - 1];
@@ -141,8 +143,8 @@
   // creees : espèces créées par les joueurs [{ cle, code, niveau, nom }], les mêmes pour tous grâce à la sauvegarde commune.
   // heure (facultative) : chaque point accueille une créature qui sort à cette heure ; quand on passe du jour au soir,
   // puis à la nuit, d'autres créatures prennent la place (identifiant différent).
-  function apparitions(i, j, date, d, creees, heure) {
-    const moment = heure === undefined || heure === null ? '' : ':' + Object.keys(DEHORS).filter(r => DEHORS[r](heure)).map(r => r[0]).join('');
+  function apparitions(i, j, date, d, creees, heure, meteo) {
+    const moment = (heure === undefined || heure === null ? '' : ':' + Object.keys(DEHORS).filter(r => DEHORS[r](heure)).map(r => r[0]).join('')) + (meteo ? ':' + meteo : '');
     const liste = (creees || []).slice().sort((x, y) => x.cle < y.cle ? -1 : 1).map(x => Object.assign({ biome: biomeHybride(x.code) }, x));
     const rand = X().graine(SAISON + ':' + date + ':' + i + ':' + j);
     const b = bornes(i, j), out = [];
@@ -162,7 +164,7 @@
           chroma: X().graine('c' + graineCreature + moment)() < CHANCE_CHROMA });
         continue;
       }
-      const espece = tirerEspece(biome, X().graine(String(graineCreature) + moment), heure);
+      const espece = tirerEspece(biome, X().graine(String(graineCreature) + moment), heure, meteo);
       let code = X().individu(espece, X().graine('i' + graineCreature + moment));
       // l'individu garde le rythme de son espèce (sinon il pourrait ne pas sortir à cette heure)
       if (moment) code = code.slice(0, 16) + espece.code.slice(16, 18) + code.slice(18);
@@ -187,7 +189,15 @@
     return +p.find(x => x.type === 'hour').value;
   }
 
-  const api = { biomeHybride, PAR_CASE, PAS_LAT, PAS_LNG, OVERPASS, ECART_ROUTE, distance, distanceLigne, dansPolygone, caseDe, bornes, voisines, requete, lireOsm, biomeDe, tropPresDUneVoie, apparitions, sortie, jourParis, heureParis };
+  // Code météo WMO (Open-Meteo) vers le temps qui compte pour le jeu
+  function meteoDe(code, temperature, jour) {
+    if ([51, 53, 55, 56, 57, 61, 63, 65, 66, 67, 80, 81, 82, 95, 96, 99].indexOf(code) >= 0) return 'pluie';
+    if ([71, 73, 75, 77, 85, 86].indexOf(code) >= 0) return 'neige';
+    if ([45, 48].indexOf(code) >= 0) return 'brume';
+    if ((code === 0 || code === 1) && jour) return temperature >= 25 ? 'chaleur' : 'soleil';
+    return null;
+  }
+  const api = { meteoDe, biomeHybride, PAR_CASE, PAS_LAT, PAS_LNG, OVERPASS, ECART_ROUTE, distance, distanceLigne, dansPolygone, caseDe, bornes, voisines, requete, lireOsm, biomeDe, tropPresDUneVoie, apparitions, sortie, jourParis, heureParis };
   if (enNode) module.exports = api;
   else racine.Carte = api;
 })(typeof self !== 'undefined' ? self : this);

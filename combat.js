@@ -51,12 +51,18 @@
   function creer(codesA, codesB, options) {
     options = options || {};
     const nomsA = options.nomsA || [], nomsB = options.nomsB || [], rangsA = options.rangsA || [], rangsB = options.rangsB || [];
-    return {
+    const e = {
       nuit: !!options.nuit,
       rand: options.rand || Math.random,
       equipes: [codesA.map((c, k) => combattant(c, 0, k, nomsA[k], options.nuit, rangsA[k])), codesB.map((c, k) => combattant(c, 1, k, nomsB[k], options.nuit, rangsB[k]))],
       file: [], tour: 0, journal: [], fini: false, gagnant: null
     };
+    // Légendaire : énormément de points de vie et une attaque renforcée
+    if (options.boss) e.equipes[1].forEach(c => {
+      c.pv = c.max = Math.round(c.pv * options.boss.pv); c.attaque *= options.boss.attaque;
+      c.traits = c.traits.filter(t => ['dormeur', 'heliophile', 'symbiose'].indexOf(t) < 0); // pas de soins pour un légendaire
+    });
+    return e;
   }
 
   const vivants = (e, camp) => e.equipes[camp].filter(c => c.pv > 0);
@@ -168,6 +174,13 @@
     return e;
   }
 
+  // Assaut contre le légendaire de la semaine : combat automatique, renvoie les dégâts infligés
+  function assaut(codesA, codeLegendaire, options) {
+    const o = Object.assign({}, options || {}, { boss: { pv: 12, attaque: 1.4 } });
+    const e = simuler(codesA, [codeLegendaire], o), b = e.equipes[1][0];
+    return { degats: b.max - Math.max(0, b.pv), vaincu: b.pv <= 0, journal: e.journal };
+  }
+
   // Adversaires du combat du jour : 3 créatures sauvages, au niveau de l'équipe du joueur
   function adversairesDuJour(jour, joueur, codesEquipe) {
     const rand = X().graine('combat:' + jour + ':' + joueur);
@@ -183,7 +196,7 @@
     });
   }
 
-  const api = { stats, creer, actif, attaquer, choixIa, simuler, adversairesDuJour, multiplicateur };
+  const api = { stats, creer, actif, attaquer, choixIa, simuler, assaut, adversairesDuJour, multiplicateur };
   if (enNode) module.exports = api;
   else racine.Combat = api;
 })(typeof self !== 'undefined' ? self : this);

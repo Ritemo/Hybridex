@@ -8,9 +8,9 @@ function test(nom, f) { f(); n++; }
 Math.random = X.graine('tests-succes');
 const T0 = Date.UTC(2026, 11, 20, 12);
 
-test('32 succès bien formés, aucun obtenu au départ sauf ce qui est déjà fait', () => {
-  assert.strictEqual(S.LISTE.length, 32);
-  assert.strictEqual(new Set(S.LISTE.map(s => s.id)).size, 32);
+test('37 succès bien formés, aucun obtenu au départ sauf ce qui est déjà fait', () => {
+  assert.strictEqual(S.LISTE.length, 37);
+  assert.strictEqual(new Set(S.LISTE.map(s => s.id)).size, 37);
   const p = P.completer(H.nouveauProfil('priam', T0));
   const e = S.etat(p);
   assert.ok(!e.find(s => s.id === 'capture1').obtenu);
@@ -30,7 +30,7 @@ test('un succès obtenu n\'est annoncé qu\'une fois', () => {
 test('les captures et éclosions sont comptées', () => {
   let p = P.completer(H.nouveauProfil('priam', T0));
   let r = P.lancer(p, 'c2', 'c3', T0, X.graine('s1'));
-  p = P.eclore(r.profil, 0, T0 + 3 * 3600e3).profil;
+  p = P.eclore(r.profil, 0, T0 + 3 * 3700e3).profil;
   assert.strictEqual(p.totaux.eclosions, 1);
   assert.ok(S.etat(p).find(s => s.id === 'oeuf1').obtenu);
 });

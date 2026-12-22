@@ -7,7 +7,9 @@
   const enNode = typeof module !== 'undefined' && module.exports;
   const G = () => enNode ? require('./genetique.js') : racine.Genetique;
 
-  const TRAIT = '#1b1f3b';
+  // Contour : bleu nuit par défaut, teinté de la couleur de la créature pendant son dessin (voir svg)
+  const TRAIT_BASE = '#1b1f3b';
+  let TRAIT = TRAIT_BASE;
   const TEINTES = ['#ff5a5f', '#ff9f43', '#ffd93d', '#6bdc5a', '#2fd6c3', '#4aa3ff', '#9b6bff', '#ff7ac6', '#c68a5a', '#a9b1c7'];
   // Couleurs chromatiques : chaque teinte a sa version rare (nacrée, décalée sur le cercle des couleurs)
   const CHROMA = ['#c9a7ff', '#ff8fd8', '#9ff7d0', '#ffe27a', '#ffb3c7', '#b6ff8a', '#7ff0ff', '#ffc070', '#e6e9ff', '#ffd1a8'];
@@ -235,6 +237,28 @@
 
   // ---------- Assemblage ----------
   function svg(code, options) {
+    try { return dessiner(code, options); } finally { TRAIT = TRAIT_BASE; }
+  }
+  // Texture de peau selon l'élément : braises, écailles, nervures de feuilles ou poils
+  function texture(element, b, c, id) {
+    const x0 = b.cx - b.rx, x1 = b.cx + b.rx, y0 = b.cy - b.ry, y1 = b.cy + b.ry;
+    let t = '';
+    if (element === 'Feu') {
+      for (let i = 0; i < 9; i++) { const x = x0 + 8 + (i * 29) % (x1 - x0 - 12), y = y0 + 10 + (i * 17) % (y1 - y0 - 16); t += `<circle cx="${f1(x)}" cy="${f1(y)}" r="${1.6 + (i % 3)}" fill="#ffd36b" opacity="0.7"/>`; }
+      t += `<path d="M${f1(b.cx - b.rx * 0.5)} ${f1(y0 + 6)} q6 -10 4 -18 q8 8 6 18 M${f1(b.cx + b.rx * 0.1)} ${f1(y0 + 2)} q5 -8 3 -14 q7 7 5 14" fill="none" stroke="#ffb347" stroke-width="2.5" stroke-linecap="round" opacity="0.6"/>`;
+    } else if (element === 'Eau') {
+      for (let y = y0 + 8, r = 0; y < y1; y += 11, r++) for (let x = x0 + (r % 2 ? 0 : 6); x < x1; x += 12) t += `<path d="M${f1(x)} ${f1(y)} q6 7 12 0" fill="none" stroke="#ffffff" stroke-width="1.6" opacity="0.28"/>`;
+    } else if (element === 'Plante') {
+      for (let i = 0; i < 7; i++) { const x = x0 + 12 + (i * 31) % (x1 - x0 - 20), y = y0 + 14 + (i * 19) % (y1 - y0 - 22); t += `<path d="M${f1(x)} ${f1(y + 6)} L${f1(x)} ${f1(y - 6)} M${f1(x)} ${f1(y)} l-5 -4 M${f1(x)} ${f1(y + 3)} l5 -4" stroke="${sombre(c, 0.3)}" stroke-width="1.8" stroke-linecap="round" opacity="0.55"/>`; }
+      for (let k = 0; k < 5; k++) { const x = b.cx - b.rx * 0.6 + k * b.rx * 0.3; t += `<circle cx="${f1(x)}" cy="${f1(b.cy - b.ry * 0.92)}" r="${4 + (k % 2) * 2}" fill="#6fcf5a" opacity="0.75"/>`; }
+    } else {
+      for (let y = y0 + 10, r = 0; y < y1; y += 13, r++) for (let x = x0 + (r % 2 ? 4 : 11); x < x1; x += 14) t += `<path d="M${f1(x)} ${f1(y)} l3 -6" stroke="${sombre(c, 0.25)}" stroke-width="1.6" stroke-linecap="round" opacity="0.45"/>`;
+    }
+    // Liseré de lumière sur le haut du corps
+    const lisere = `<${b.el} ${b.svg} transform="translate(2 6)" fill="none" stroke="#ffffff" stroke-width="5" opacity="0.22"/>`;
+    return `<g clip-path="url(#${id})">${t}${lisere}</g>`;
+  }
+  function dessiner(code, options) {
     options = options || {};
     const f = G().lire(code);
     if (!f) return '';
@@ -245,6 +269,7 @@
     // Albinisme : blanc aux yeux roses ; mélanisme : tout noir ; yeux vairons : une couleur par œil
     // Chromatique (rare) : teinte décalée et reflets irisés
     const c = options.chroma ? CHROMA[u(g[0])] : a('albinisme') ? '#f4f1ea' : a('melanisme') ? '#34374f' : TEINTES[u(g[0])];
+    TRAIT = melange(sombre(c, 0.62), TRAIT_BASE, 0.45); // contour teinté, plus doux qu'un trait noir
     const pupilles = a('albinisme') ? ['#ff5f8f', '#ff5f8f'] : a('vairons') ? ['#2f8bff', '#9a5b26'] : null;
     const b = corps(d(g[0]));
     const dessins = f.synergies.map(s => s.dessin);
@@ -283,7 +308,7 @@
       (g[3] !== 0 && double('pattes') ? decale(pattes(d(g[3]), b, sombre(c, 0.25)), 17, -4) : '') +
       (g[3] === 0 ? '' : pattes(d(g[3]), b, c)) +
       (double('tete') ? `<g transform="translate(${f1(tx - 30)} ${f1(ty + 4)}) scale(0.78) translate(${-tx} ${-ty})">${tete(d(g[1]), tx, ty, sombre(c, 0.08), g[9], f.traits, pupilles)}</g>` : '') +
-      corpsSvg + ventre + (g[2] === 0 ? '' : motif(u(g[2]), b, c, id)) + facettes + reflet +
+      corpsSvg + ventre + (g[2] === 0 ? '' : motif(u(g[2]), b, c, id)) + texture(f.element, b, c, id) + facettes + reflet +
       medaillon(f.element, f1(b.cx - b.rx * 0.42), f1(b.cy - b.ry * 0.05)) +
       (double('corps') ? forme('ellipse', c, `cx="${b.cx - b.rx * 0.25}" cy="${b.cy - b.ry * 0.85}" rx="${f1(b.rx * 0.38)}" ry="${f1(b.ry * 0.32)}"`) : '') +
       (typeAiles === 3 ? elytres(b, c) : '') +

@@ -31,7 +31,11 @@
       echanges: creatures.filter(c => c.origine === 'echange').length,
       prets: creatures.filter(c => c.pretDe).length,
       surnoms: creatures.filter(c => c.surnom).length,
-      chroma: creatures.filter(c => c.chroma).length
+      chroma: creatures.filter(c => c.chroma).length,
+      commandes: (p.totaux || {}).commandes || 0,
+      niveauJoueur: P().niveauJoueur(p).niveau,
+      legendaires: (p.totaux || {}).legendaires || 0,
+      revele: creatures.filter(c => c.revele && Object.keys(c.revele).length).length
     };
   }
 
@@ -68,7 +72,12 @@
     ['echange', '🤝', 'Troc', 'Faire un échange avec un autre joueur', 'echanges', 1],
     ['pret', '🎁', 'Coup de main', 'Croiser avec un génome prêté', 'prets', 1],
     ['surnom', '🏷️', 'Parrain', 'Donner un surnom à une créature', 'surnoms', 1],
-    ['chroma', '✨', 'Chromatique !', 'Obtenir une créature chromatique', 'chroma', 1]
+    ['chroma', '✨', 'Chromatique !', 'Obtenir une créature chromatique', 'chroma', 1],
+    ['commande1', '📦', 'Livraison', 'Remplir une commande d\'élevage', 'commandes', 1],
+    ['commande10', '🚚', 'Fournisseur officiel', 'Remplir 10 commandes d\'élevage', 'commandes', 10],
+    ['cache', '🧬', 'Gène caché', 'Découvrir un gène caché', 'revele', 1],
+    ['legendaire', '🐉', 'Tueur de légende', 'Vaincre un légendaire de la semaine', 'legendaires', 1],
+    ['niveau5', '🎓', 'Généticien', 'Atteindre le niveau 5 de généticien', 'niveauJoueur', 5]
   ].map(([id, symbole, nom, texte, mesure, cible]) => ({ id, symbole, nom, texte, mesure, cible }));
 
   // État de tous les succès : obtenu, date, progression

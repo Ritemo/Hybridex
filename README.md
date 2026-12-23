@@ -41,7 +41,7 @@ Téléphone ou ordinateur                Google Drive de Mathieu
 - **Carnet**, en trois onglets :
   - *Saison* : la saison (8 semaines, avec un thème), les 3 objectifs de la semaine et le contrat (plus faciles pour Priam), le classement de la famille, les échanges et les prêts ;
   - *Découvertes* : les 31 succès, le premier œuf, les 44 synergies et les indices ;
-  - *Réglages* : nom, sons, mode test (éclosion instantanée), sujet ntfy pour être prévenu quand un œuf est prêt, revoir le tutoriel, sauvegarde commune, changer de joueur.
+  - *Réglages* : nom, sons, sujet ntfy pour être prévenu quand un œuf est prêt, revoir le tutoriel, sauvegarde commune, changer de joueur.
 - **ADN et boutique** : la pastille 🧬 en haut montre ton ADN. On en gagne en jouant et on le dépense dans la boutique du labo (outils, incubateurs). Le niveau de généticien débloque la boutique petit à petit.
 - **Gènes cachés** : chaque créature peut porter une queue, des ailes ou une couleur cachées, qui peuvent ressortir chez ses bébés. La fiche montre ceux qu'on connaît ; le séquenceur les révèle tous.
 - **Commandes d'élevage** (labo), **légendaire de la semaine** et **projet familial** (Carnet > Saison).

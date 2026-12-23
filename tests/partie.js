@@ -51,11 +51,11 @@ test('croisement : l\'œuf éclot au bout de sa durée, pas avant', () => {
   assert.strictEqual(e.profil.incubateurs[0], null);
 });
 
-test('mode test : éclosion instantanée', () => {
-  let p = P.completer(H.nouveauProfil('mathieu', T0, X.graine('a')));
-  p.reglages.rapide = true;
-  p = P.lancer(p, 'c1', 'c2', T0, X.graine('y')).profil;
-  assert.ok(!P.eclore(p, 0, T0).erreur);
+test('plus de mode test : un ancien réglage « rapide » ne raccourcit plus l\'incubation', () => {
+  const p = P.completer(H.nouveauProfil('mathieu', T0, X.graine('a')));
+  const q = Object.assign({}, p, { reglages: { rapide: true } });
+  const r1 = P.lancer(p, 'c1', 'c2', T0, X.graine('y')).profil, r2 = P.lancer(q, 'c1', 'c2', T0, X.graine('y')).profil;
+  assert.strictEqual(r2.incubateurs[0].fin, r1.incubateurs[0].fin);
 });
 
 test('durée : rapide entre créatures proches, plus longue entre créatures très différentes', () => {

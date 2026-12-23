@@ -3,7 +3,7 @@
   'use strict';
   const H = window.Hybridex, S = window.Sync, G = window.Genetique, C = window.Contenu;
   const X = window.Croisement, D = window.Dessin, P = window.Partie, K = window.Carte, B = window.Combat, O = window.Objectifs;
-  const VERSION_APPLI = '3.2.0';
+  const VERSION_APPLI = '3.2.1';
   const COULEURS = { mathieu: '#b6f23c', priam: '#39d0ff', marion: '#ff5fa2' };
   const $ = id => document.getElementById(id);
 
@@ -592,7 +592,7 @@
     $('lancer').disabled = !libre || !compat.ok;
     const ms = P.duree(profil, a.code, b.code), min = Math.round(ms / 60000);
     const quand = min === 0 ? 'éclosion immédiate' : min >= 60 ? Math.floor(min / 60) + ' h' + (min % 60 ? ' ' + String(min % 60).padStart(2, '0') : '') : min + ' min';
-    $('lancer').textContent = !compat.ok ? 'Combinaison impossible pour l\'instant' : !libre ? 'Incubateurs pleins' : profil.reglages.rapide ? 'Faire éclore tout de suite (mode test)' : 'Lancer l\'incubation (' + quand + ')';
+    $('lancer').textContent = !compat.ok ? 'Combinaison impossible pour l\'instant' : !libre ? 'Incubateurs pleins' : 'Lancer l\'incubation (' + quand + ')';
     afficherOptionsCroisement();
   }
 
@@ -643,8 +643,8 @@
     selection = [];
     vibrer(12);
     if (r.compat && r.compat.par === 'objet') toast(C.OBJETS[r.compat.objet].nom + ' utilisée');
-    // Mode test, ou couple qui éclot tout de suite : on enchaîne sur l'éclosion
-    if (profil.reglages.rapide || profil.incubateurs[r.incubateur].fin <= Date.now()) { afficherLabo(); faireEclore(r.incubateur); return; }
+    // Couple qui éclot tout de suite : on enchaîne sur l'éclosion
+    if (profil.incubateurs[r.incubateur].fin <= Date.now()) { afficherLabo(); faireEclore(r.incubateur); return; }
     toast('Œuf placé dans l\'incubateur ' + (r.incubateur + 1));
     demanderNotifications();
     afficherLabo();
@@ -1621,7 +1621,6 @@
     });
     const zi = $('indices'); zi.innerHTML = '';
     P.indices(profil).forEach(i => zi.append(el('p', 'indice', i.indice)));
-    $('rapide').checked = !!profil.reglages.rapide;
     $('sons').checked = sonsActifs();
     $('musique').checked = musiqueActive();
     if (document.activeElement !== $('ntfy')) {
@@ -2165,7 +2164,6 @@
     if (!v || v === profil.pseudo) return;
     enregistrer({ pseudo: v }); $('puce-nom').textContent = v; majEtat(S.etat());
   });
-  $('rapide').addEventListener('change', e => { enregistrer({ reglages: Object.assign({}, profil.reglages, { rapide: e.target.checked }) }); toast(e.target.checked ? 'Mode test : les œufs éclosent tout de suite' : 'Incubation normale : de 5 min à 1 h selon les parents'); });
   $('saisie').addEventListener('input', e => analyser(e.target.value));
   $('musique').addEventListener('change', e => { try { localStorage.setItem('hbx_musique', e.target.checked ? '1' : '0'); } catch (x) { /* rien */ } if (window.Musique) Musique.regler(e.target.checked); });
   $('sons').addEventListener('change', e => { try { localStorage.setItem('hbx_sons', e.target.checked ? '1' : '0'); } catch (x) { /* rien */ } if (e.target.checked) son('objectif'); });

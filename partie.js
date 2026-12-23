@@ -26,7 +26,7 @@
     p.croisements = p.croisements || 0;
     p.carnet = p.carnet || {};
     p.carnet.synergies = p.carnet.synergies || [];
-    p.reglages = p.reglages || { rapide: false };
+    p.reglages = p.reglages || {};
     if (!p.creatures || !p.creatures.length) {
       // Départ : l'œuf du joueur, une Cornebrûle et une Hydrocauda (de quoi découvrir les ailes en les croisant)
       const depart = [{ id: 'c1', code: p.oeuf, origine: 'oeuf', parents: null, ne: p.cree || 0, surnom: '' }];
@@ -82,7 +82,7 @@
   }
 
   // Durée d'incubation : 5 min, plus 4 min par gène qui diffère vraiment entre les parents (de 5 min à 1 h environ).
-  // Deux créatures proches éclosent vite, deux créatures très différentes prennent leur temps. Mode test : instantané.
+  // Deux créatures proches éclosent vite, deux créatures très différentes prennent leur temps.
   function ecart(codeA, codeB) {
     let n = 0;
     for (let i = 0; i < 28; i += 2) {
@@ -92,7 +92,6 @@
     return n;
   }
   function duree(p, codeA, codeB) {
-    if (p.reglages && p.reglages.rapide) return 0;
     // De l'instantané à 2 h : plus les parents sont différents, plus c'est long, avec une part de surprise
     // (toujours la même pour un couple donné) ; environ un couple sur six éclot tout de suite.
     if (!codeA || !codeB) return 60 * MINUTE;

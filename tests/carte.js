@@ -135,4 +135,11 @@ test('météo : la chaleur amène plus de créatures Feu', () => {
   assert.ok(feu('chaleur') > feu(null) * 1.4, feu('chaleur') + ' contre ' + feu(null));
   assert.strictEqual(K.meteoDe(61, 10, 1), 'pluie'); assert.strictEqual(K.meteoDe(0, 28, 1), 'chaleur'); assert.strictEqual(K.meteoDe(0, 28, 0), null);
 });
+test('mode passager : des créatures partout sur la route, biomes variés et stables', () => {
+  const a = K.apparitions(10400, 380, '2026-12-23', K.EN_ROUTE, [], 14);
+  assert.strictEqual(a.length, K.PAR_CASE, 'aucun point écarté : pas de routes connues');
+  const biomes = new Set(a.map(x => x.biome));
+  assert.ok(biomes.size >= 3);
+  assert.deepStrictEqual(K.apparitions(10400, 380, '2026-12-23', K.EN_ROUTE, [], 14).map(x => x.id + x.biome), a.map(x => x.id + x.biome));
+});
 console.log(n + ' tests réussis');

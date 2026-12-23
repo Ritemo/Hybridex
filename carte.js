@@ -102,7 +102,17 @@
 
   // Ordre de priorité quand des zones se chevauchent (un étang dans un parc reste de l'eau)
   const PRIORITE = ['eau', 'foret', 'parc', 'champ'];
+  // Mode passager (voiture, train) : pas de lecture OpenStreetMap à chaque case traversée.
+  // Le biome de chaque point est tiré au hasard (toujours le même pour un point donné), surtout de la campagne.
+  const EN_ROUTE = { zones: [], rivieres: [], routes: [], rails: [], voyage: true };
+  const BIOMES_ROUTE = [['champ', 35], ['foret', 28], ['parc', 15], ['eau', 12], ['ville', 10]];
+  function biomeDeRoute(p) {
+    let r = X().graine('route:' + p[0].toFixed(5) + ':' + p[1].toFixed(5))() * 100;
+    for (const [b, poids] of BIOMES_ROUTE) { if (r < poids) return b; r -= poids; }
+    return 'champ';
+  }
   function biomeDe(p, d) {
+    if (d.voyage) return biomeDeRoute(p);
     if (d.rivieres.some(l => distanceLigne(p, l) < 20)) return 'eau';
     const dans = d.zones.filter(z => dansPolygone(p, z.poly)).map(z => z.type);
     for (const b of PRIORITE) if (dans.indexOf(b) >= 0) return b;
@@ -197,7 +207,7 @@
     if ((code === 0 || code === 1) && jour) return temperature >= 25 ? 'chaleur' : 'soleil';
     return null;
   }
-  const api = { meteoDe, biomeHybride, PAR_CASE, PAS_LAT, PAS_LNG, OVERPASS, ECART_ROUTE, distance, distanceLigne, dansPolygone, caseDe, bornes, voisines, requete, lireOsm, biomeDe, tropPresDUneVoie, apparitions, sortie, jourParis, heureParis };
+  const api = { EN_ROUTE, biomeDeRoute, meteoDe, biomeHybride, PAR_CASE, PAS_LAT, PAS_LNG, OVERPASS, ECART_ROUTE, distance, distanceLigne, dansPolygone, caseDe, bornes, voisines, requete, lireOsm, biomeDe, tropPresDUneVoie, apparitions, sortie, jourParis, heureParis };
   if (enNode) module.exports = api;
   else racine.Carte = api;
 })(typeof self !== 'undefined' ? self : this);

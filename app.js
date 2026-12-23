@@ -3,7 +3,7 @@
   'use strict';
   const H = window.Hybridex, S = window.Sync, G = window.Genetique, C = window.Contenu;
   const X = window.Croisement, D = window.Dessin, P = window.Partie, K = window.Carte, B = window.Combat, O = window.Objectifs;
-  const VERSION_APPLI = '3.1.0';
+  const VERSION_APPLI = '3.2.0';
   const COULEURS = { mathieu: '#b6f23c', priam: '#39d0ff', marion: '#ff5fa2' };
   const $ = id => document.getElementById(id);
 
@@ -141,6 +141,7 @@
     const adnAvant = profil ? profil.adn || 0 : 0, nivAvant = profil ? P.niveauJoueur(profil).niveau : 0;
     let q = P.completer(H.modifier(p, {}));
     if (profil) q = P.noterJournal(profil, q, jourIci());
+    setTimeout(() => { if (profil) majFilet(); }, 0);
     const n = window.Succes ? window.Succes.nouveaux(q, Date.now()) : { neufs: [] };
     if (n.neufs.length) q = n.profil;
     profil = q; ecrireLocal(profil); S.envoyer(profil);
@@ -1667,8 +1668,9 @@
     if (!('geolocation' in navigator)) { avisCarte('Ton appareil ne donne pas sa position.'); return; }
     if (suivi !== null) return;
     suivi = navigator.geolocation.watchPosition(surPosition, err => {
-      avisCarte(err.code === 1 ? 'Autorise la localisation pour voir les créatures autour de toi (réglages du navigateur). Ta position reste sur ton téléphone.' : 'Position introuvable pour l\'instant.', true);
-      arreterSuivi();
+      // Refus : on arrête. Position perdue un moment (tunnel, intérieur) : on continue d'écouter.
+      if (err.code === 1) { avisCarte('Autorise la localisation pour voir les créatures autour de toi (réglages du navigateur). Ta position reste sur ton téléphone.', true); arreterSuivi(); }
+      else if (!position) avisCarte('Position introuvable pour l\'instant.', true);
     }, { enableHighAccuracy: true, maximumAge: 10000, timeout: 20000 });
   }
   $('recentrer').addEventListener('click', () => {
@@ -1678,6 +1680,91 @@
     if (suivi === null) ouvrirCarte();
   });
   function arreterSuivi() { if (suivi !== null) { navigator.geolocation.clearWatch(suivi); suivi = null; } }
+
+  // ---------- Mode passager (voiture, train, car) ----------
+  // Les créatures croisées à moins de 300 m de la route vont dans un filet (une toutes les 3 minutes au plus, la plus rare
+  // à portée) ; on les tente ensuite quand on veut, pendant 2 heures. 20 créatures au plus par jour dans le filet. Les biomes de la route sont tirés au hasard
+  // (pas de lecture OpenStreetMap à chaque case traversée).
+  const RAYON_ROUTE = 300, DUREE_FILET = 2 * 3600e3, MAX_FILET = 20, ECART_FILET = 3 * 60e3, DUREE_PASSAGER = 6 * 3600e3;
+  const clePassager = () => 'hbx_passager_' + joueur, cleFilet = () => 'hbx_filet_' + joueur;
+  function passager() { try { return Date.now() - (+localStorage.getItem(clePassager()) || 0) < DUREE_PASSAGER; } catch (e) { return false; } }
+  function lireFilet() {
+    let f = null; try { f = JSON.parse(localStorage.getItem(cleFilet()) || 'null'); } catch (e) { f = null; }
+    const jour = K.jourParis();
+    if (!f || f.jour !== jour) f = { jour, entres: 0, liste: [] };
+    f.liste = f.liste.filter(x => Date.now() - x.t < DUREE_FILET && !P.dejaVue(profil, x.a.id, jour));
+    return f;
+  }
+  function ecrireFilet(f) { try { localStorage.setItem(cleFilet(), JSON.stringify(f)); } catch (e) { /* plein */ } }
+  function remplirFilet() {
+    if (!passager() || !position || !profil) return;
+    const f = lireFilet(), heure = K.heureParis();
+    if (f.entres < MAX_FILET && Date.now() - (f.dernier || 0) >= ECART_FILET) {
+      const choix = apparitionsVues.filter(a => !f.liste.some(x => x.a.id === a.id) && K.sortie(a.code, heure) && K.distance(position, [a.lat, a.lng]) <= RAYON_ROUTE)
+        .sort((x, y) => (y.rarete || 1) - (x.rarete || 1))[0];
+      if (choix) {
+        f.liste.push({ a: choix, t: Date.now() }); f.entres++; f.dernier = Date.now();
+        vibrer(8); son('capture'); toast('🚗 ' + nomDe(choix.code) + ' rejoint ton filet !');
+      }
+    }
+    ecrireFilet(f);
+    majFilet(f);
+  }
+  function majFilet(f) {
+    const b = $('filet'), actif = passager();
+    $('passager').classList.toggle('actif', actif);
+    b.hidden = !actif;
+    if (!actif) return;
+    f = f || lireFilet();
+    b.innerHTML = '';
+    const txt = el('span');
+    txt.append(document.createTextNode(f.liste.length ? 'Créatures dans ton filet' : 'Mode passager : regarde par la fenêtre !'),
+      el('span', 's', f.entres >= MAX_FILET ? 'Filet plein pour aujourd\'hui' : (f.liste.length ? 'Touche pour les attraper' : 'Une créature croisée toutes les 3 minutes environ') + ' · encore ' + (MAX_FILET - f.entres) + ' aujourd\'hui'));
+    b.append(el('b', '', String(f.liste.length)), txt);
+  }
+  function ouvrirFilet() {
+    const f = lireFilet();
+    ouvrirModale(z => {
+      z.append(el('h2', 'sous-titre', '🚗 Ton filet'));
+      z.append(el('p', 'info', f.liste.length ? 'Les créatures croisées sur la route. Elles restent deux heures : tente ta chance quand tu veux.' : 'Rien pour l\'instant. Les créatures croisées à moins de 300 m de la route arrivent ici toutes seules.'));
+      f.liste.slice().reverse().forEach((x, i) => {
+        const a = x.a, l = el('button', 'ligne-filet'), t = el('div'), reste = Math.max(1, Math.round((DUREE_FILET - (Date.now() - x.t)) / 60e3));
+        t.append(el('div', 't', (a.chroma ? '✨ ' : '') + nomDe(a.code)), el('div', 's', C.BIOMES[a.biome].nom + ' · ' + '★'.repeat(a.rarete || 1) + ' · encore ' + reste + ' min'));
+        l.append(svgEl(a.code, 'fi' + i, 0, a.chroma), t);
+        l.addEventListener('click', () => jeuCapture(a, false));
+        z.append(l);
+      });
+      const arr = el('button', 'bouton second', 'Arrêter le mode passager');
+      arr.addEventListener('click', () => { basculerPassager(false); fermerModale(); });
+      const fe = el('button', 'bouton second', 'Fermer'); fe.addEventListener('click', fermerModale);
+      z.append(arr, fe);
+    });
+  }
+  function basculerPassager(oui) {
+    try { if (oui) localStorage.setItem(clePassager(), String(Date.now())); else localStorage.removeItem(clePassager()); } catch (e) { /* rien */ }
+    if (zoneCapture) zoneCapture.setRadius(oui ? RAYON_ROUTE : RAYON_CAPTURE);
+    caseCourante = null; donnees = null; // on relit la zone autrement
+    if (position) surPosition({ coords: { latitude: position[0], longitude: position[1], speed: vitesseGps } });
+    majFilet();
+  }
+  $('passager').addEventListener('click', () => {
+    if (passager()) { ouvrirFilet(); return; }
+    ouvrirModale(z => {
+      z.append(el('h2', 'sous-titre', '🚗 Mode passager'));
+      z.append(el('p', 'info', 'En voiture, en train ou en car : les créatures croisées à moins de 300 m de la route vont dans ton filet. Environ une toutes les 3 minutes, à tenter tranquillement pendant deux heures. Jusqu\'à 20 créatures par jour.'));
+      z.append(el('p', 'avertissement', 'Seulement si tu ne conduis pas !'));
+      const ok = el('button', 'bouton', 'Je suis passager'); ok.addEventListener('click', () => { fermerModale(); basculerPassager(true); toast('Mode passager activé. Bon voyage !'); });
+      const no = el('button', 'bouton second', 'Annuler'); no.addEventListener('click', fermerModale);
+      z.append(ok, no);
+    });
+  });
+  $('filet').addEventListener('click', ouvrirFilet);
+  let conseilPassager = false;
+  function conseillerPassager() {
+    if (conseilPassager || passager() || vitesseGps === null || vitesseGps < 7) return; // au-delà de 25 km/h environ
+    conseilPassager = true;
+    toast('Tu roules ? Si tu ne conduis pas, touche 🚗 pour le mode passager.');
+  }
 
   // « À l'arrêt » : vitesse donnée par le GPS, sinon distance parcourue sur les 8 dernières secondes
   let historique = [], vitesseGps = null;
@@ -1696,14 +1783,16 @@
     if (!moi) moi = leaflet.marker(position, { icon: leaflet.divIcon({ className: '', html: '<div class="moi"></div>', iconSize: [18, 18] }), interactive: false, zIndexOffset: 1000 }).addTo(carte);
     else moi.setLatLng(position);
     // Zone de capture autour du joueur
-    if (!zoneCapture) zoneCapture = leaflet.circle(position, { radius: RAYON_CAPTURE, color: '#39d0ff', weight: 1.5, opacity: 0.6, fillColor: '#39d0ff', fillOpacity: 0.07, interactive: false }).addTo(carte);
+    if (!zoneCapture) zoneCapture = leaflet.circle(position, { radius: passager() ? RAYON_ROUTE : RAYON_CAPTURE, color: '#39d0ff', weight: 1.5, opacity: 0.6, fillColor: '#39d0ff', fillOpacity: 0.07, interactive: false }).addTo(carte);
     else zoneCapture.setLatLng(position);
     majPortee();
     lireMeteo();
     if (premier) carte.setView(position, 16);
+    else if (passager()) carte.panTo(position, { animate: !reduit() }); // en route, la carte suit
     const c = K.caseDe(position[0], position[1]);
     if (!caseCourante || c.i !== caseCourante.i || c.j !== caseCourante.j || !donnees) { caseCourante = c; await chargerZone(c); }
     majBandeau();
+    remplirFilet(); conseillerPassager();
   }
 
   async function chargerZone(c) {
@@ -1713,6 +1802,8 @@
     let json = null, copie = null;
     try { copie = JSON.parse(localStorage.getItem(cle) || 'null'); } catch (e) { copie = null; }
     if (copie && copie.json && Date.now() - copie.t < 7 * 864e5) json = copie.json;
+    // En mode passager, sans copie : biomes de la route, sans rien télécharger
+    if (!json && passager()) { donnees = K.EN_ROUTE; dessinerApparitions(); return; }
     if (!json) {
       $('biome-ici').textContent = 'Lecture des biomes…';
       const erreurs = [];
@@ -1782,7 +1873,7 @@
     if (!position) return;
     marqueurs.forEach(({ a, m }) => {
       const e = m.getElement && m.getElement(), d = e && e.querySelector('.marqueur');
-      if (d) d.classList.toggle('a-portee', K.distance(position, [a.lat, a.lng]) <= RAYON_CAPTURE);
+      if (d) d.classList.toggle('a-portee', K.distance(position, [a.lat, a.lng]) <= (passager() ? RAYON_ROUTE : RAYON_CAPTURE));
     });
   }
   // Biomes teintés (forêts, parcs, champs, eau) pour un rendu de carte de jeu
@@ -1812,7 +1903,7 @@
     const m = meteo ? C.METEO[meteo] : null, bm = $('meteo-ici');
     bm.hidden = !m; if (m) bm.textContent = m.symbole + ' ' + m.nom + ' : ' + m.texte;
     const b = C.BIOMES[K.biomeDe(position, donnees)];
-    $('biome-ici').textContent = 'Biome ici : ' + b.nom;
+    $('biome-ici').textContent = donnees.voyage ? '🚗 En route' : 'Biome ici : ' + b.nom;
     const proches = apparitionsVues.filter(a => K.distance(position, [a.lat, a.lng]) < 500).length;
     $('nb-ici').hidden = false; $('nb-ici').textContent = H.compter(proches, 'créature') + ' à moins de 500 m';
   }
@@ -1832,7 +1923,8 @@
         const b = el('button', 'bouton', 'Tenter la capture');
         b.addEventListener('click', () => jeuCapture(a, false));
         c.append(b);
-      } else c.append(el('p', 'info', dist !== null && dist <= RAYON_CAPTURE ? 'Arrête-toi pour tenter la capture.' : 'Approche-toi à moins de ' + RAYON_CAPTURE + ' m pour tenter la capture' + (dist !== null ? ' (encore ' + (dist - RAYON_CAPTURE) + ' m).' : '.')));
+      } else if (passager()) c.append(el('p', 'info', '🚗 En route, une créature croisée arrive dans ton filet toutes les 3 minutes environ.'));
+      else c.append(el('p', 'info', dist !== null && dist <= RAYON_CAPTURE ? 'Arrête-toi pour tenter la capture.' : 'Approche-toi à moins de ' + RAYON_CAPTURE + ' m pour tenter la capture' + (dist !== null ? ' (encore ' + (dist - RAYON_CAPTURE) + ' m).' : '.')));
       f.append(c, fiche(G.lire(a.code), true));
       const b = el('button', 'bouton second', 'Fermer'); b.addEventListener('click', fermerModale); f.append(b);
     });
@@ -2044,6 +2136,7 @@
   }
   function toutAfficher() {
     avatar($('puce-avatar'), joueur);
+    majFilet();
     afficherADN();
     $('puce-nom').textContent = profil.pseudo || nomJoueur(joueur);
     vitrines = null;

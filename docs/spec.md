@@ -263,6 +263,15 @@ L’arbre se lit de gauche à droite, des fondatrices capturées vers les hybrid
 - Au-delà d'environ 25 km/h hors mode passager, un message propose ce mode.
 - La position n'est plus abandonnée après une perte de signal (tunnel) : seul un refus de localisation arrête le suivi.
 
+## Corrections de la version 3.2.3 (audit du labo)
+
+- Le sérum de mutation faisait planter le lancement de l'incubation (aucune source de hasard fournie par l'appli) : le bouton ne faisait rien.
+- La récompense du légendaire ajoutait deux fois la même créature : la copie restait dans le labo sans pouvoir être choisie, et la croiser donnait « Une créature ne se croise qu'une fois ». Les parties touchées sont réparées à l'ouverture (copie fusionnée, état « déjà croisée » conservé).
+- Le compteur de numéros de créatures passe toujours après le plus grand numéro existant.
+- Prêt ou échange envoyé plusieurs fois quand on touchait le bouton pendant que le serveur répondait : un seul envoi désormais, les doublons déjà reçus sont nettoyés, et le script (version 5) refuse un prêt identique encore en attente.
+- Une erreur imprévue s'affiche désormais à l'écran au lieu de passer inaperçue.
+- Audit automatique (tests/audit.js) : croisements avec sérum, fixateur, cendre fertile, potion ; chaque article de la boutique ; accélérateur, séquenceur ; récompense du légendaire ; partie au hasard de 3 000 actions.
+
 ## Critères de validation
 
 - **Génome déterministe** : un même code de 28 chiffres donne le même dessin, le même nom et les mêmes stats sur deux téléphones.

@@ -3,7 +3,7 @@
   'use strict';
   const H = window.Hybridex, S = window.Sync, G = window.Genetique, C = window.Contenu;
   const X = window.Croisement, D = window.Dessin, P = window.Partie, K = window.Carte, B = window.Combat, O = window.Objectifs;
-  const VERSION_APPLI = '3.2.2';
+  const VERSION_APPLI = '3.2.3';
   const COULEURS = { mathieu: '#b6f23c', priam: '#39d0ff', marion: '#ff5fa2' };
   const $ = id => document.getElementById(id);
 
@@ -29,6 +29,14 @@
   // Dessin d'une créature de la collection, avec les ornements de son rang et ses couleurs chromatiques
   const dessinDe = (c, id) => svgEl(c.code, id, P.rang(c.xp), c.chroma);
   let minuterieToast = null;
+  // Une erreur imprévue ne doit plus passer inaperçue (bouton qui « ne fait rien ») : on l'affiche
+  let derniereErreur = 0;
+  function signalerErreur(m) {
+    if (Date.now() - derniereErreur < 4000) return; derniereErreur = Date.now();
+    try { toast('Oups, un bug : ' + String(m || 'erreur inconnue').slice(0, 120) + '. Fais une capture et envoie-la à Mathieu.'); } catch (e) { /* rien */ }
+  }
+  window.addEventListener('error', e => signalerErreur(e.message));
+  window.addEventListener('unhandledrejection', e => signalerErreur(e.reason && (e.reason.message || e.reason)));
   function toast(texte) {
     const t = $('toast'); t.textContent = texte; t.classList.add('visible');
     clearTimeout(minuterieToast); minuterieToast = setTimeout(() => t.classList.remove('visible'), 2600);
@@ -467,6 +475,7 @@
     const prets = (profil.prets || []).map(x => ({ id: 'pret:' + x.id, code: x.code, surnom: x.surnom, pretDe: x.de }));
     prets.concat(profil.creatures.slice().reverse().filter(c => !c.utilisee)).forEach(c => {
       const b = el('button', 'bestiole' + (c.pretDe ? ' pret' : '') + (c.chroma ? ' chroma' : ''));
+      b.dataset.id = c.id;
       if (c.chroma) b.append(el('span', 'chroma-tag', '✨'));
       const k = selection.indexOf(c.id);
       if (k === 0) b.classList.add('a'); if (k === 1) b.classList.add('b');
@@ -1577,6 +1586,10 @@
           profil.creatures.slice().reverse().filter(c => reserves.indexOf(c.id) < 0).forEach(c => {
             const b = el('button'); b.append(svgEl(c.code, 'm' + c.id), el('div', 'n', nomDe(c.code, c.surnom)));
             b.addEventListener('click', async () => {
+              // Le serveur peut mettre quelques secondes à répondre : un seul envoi, même si on touche plusieurs fois
+              if (g.dataset.envoi) return; g.dataset.envoi = '1';
+              g.querySelectorAll('button').forEach(x => { x.disabled = true; }); b.classList.add('choisi');
+              b.querySelector('.n').textContent = 'Envoi…';
               const corps = type === 'pret' ? { pret: { a: choix.v.joueur, code: c.code, surnom: c.surnom || nomDe(c.code) } }
                 : { echange: { action: 'proposer', a: choix.v.joueur, donne: { id: c.id, code: c.code, surnom: c.surnom || '' }, demande: choix.demande } };
               const r = await S.poster(corps);

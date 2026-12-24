@@ -37,7 +37,19 @@
       });
       p.creatures = depart;
     }
-    p.prochain = Math.max(p.prochain || 0, p.creatures.length + 1);
+    // Prêts en double (même joueur, même génome) : un seul suffit
+    p.prets = (p.prets || []).filter((x, i, l) => l.findIndex(y => y.de === x.de && y.code === x.code) === i);
+    // Identifiants : le compteur passe toujours après le plus grand numéro déjà pris
+    const numeros = p.creatures.map(c => +String(c.id).slice(1)).filter(n => n > 0);
+    p.prochain = Math.max(p.prochain || 0, p.creatures.length + 1, numeros.length ? Math.max.apply(null, numeros) + 1 : 0);
+    // Réparation des doublons (versions ≤ 3.2.2) : une copie exacte est fusionnée, une autre créature reçoit un nouveau numéro
+    const vusId = {};
+    p.creatures = p.creatures.filter(c => {
+      const o = vusId[c.id];
+      if (!o) { vusId[c.id] = c; return true; }
+      if (o.code === c.code && o.ne === c.ne) { o.utilisee = !!(o.utilisee || c.utilisee); o.xp = Math.max(o.xp || 0, c.xp || 0); return false; }
+      c.id = 'c' + p.prochain++; vusId[c.id] = c; return true;
+    });
     if (!p.especes) p.especes = [];
     // Version 2.0 : une espèce = élément, corps, tête, avec ou sans ailes, avec ou sans queue ; les anciennes clés sont recalculées
     const ancienne = k => !G().cleValide(k);
@@ -219,7 +231,7 @@
     r.recompense = true;
     const code = X().individu({ code: leg.code }, X().graine('legendaire:' + leg.semaine + ':' + p.joueur));
     const c = { id: nouvelId(p), code, origine: 'legendaire', parents: null, ne: maintenant, surnom: '', niveau: 1, chroma: false };
-    p.creatures.push(c); obtenir(p, c, maintenant);
+    obtenir(p, c, maintenant); // obtenir ajoute déjà la créature (elle était ajoutée deux fois)
     p.totaux.legendaires = (p.totaux.legendaires || 0) + 1;
     return { profil: p, creature: c, gain: gagner(p, 200) };
   }
@@ -319,6 +331,7 @@
 
   // Lance un croisement dans le premier incubateur libre. Un parent peut être un génome prêté ('pret:<id>').
   function lancer(profil, idA, idB, maintenant, rand, contexte) {
+    rand = rand || Math.random; // l'appli n'en fournit pas : sans ça, le sérum plantait le lancement
     const p = completer(profil);
     if (idA === idB) return { erreur: 'Il faut deux créatures différentes.' };
     const parent = id => {
@@ -580,7 +593,8 @@
   // Un génome prêté arrive dans le labo : il servira une fois de parent
   function recevoirPret(profil, pret) {
     const p = completer(profil);
-    if (!p.prets.some(x => x.id === pret.id)) p.prets.push({ id: pret.id, code: pret.code, de: pret.de, surnom: pret.surnom || '' });
+    // Même génome du même joueur déjà en attente : c'est un doublon (bouton touché plusieurs fois)
+    if (!p.prets.some(x => x.id === pret.id || (x.de === pret.de && x.code === pret.code))) p.prets.push({ id: pret.id, code: pret.code, de: pret.de, surnom: pret.surnom || '' });
     return p;
   }
 

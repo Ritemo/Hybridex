@@ -32,6 +32,7 @@
   // ---------- Individus sauvages ----------
   // Même espèce que la fondatrice (corps, tête, élément), nuances et aptitudes qui varient
   function individu(fondatrice, rand) {
+    rand = rand || Math.random;
     const g = genes(fondatrice.code);
     // La dizaine (la forme) ne change pas. Un caractère présent ne doit jamais tomber sur 00 (absent).
     const nuance = i => {
@@ -118,6 +119,7 @@
   }
   // Exemplaires cachés d'une créature sauvage : le plus souvent identiques au visible, parfois « porteuse »
   function cachesSauvages(codeC, rand) {
+    rand = rand || Math.random;
     const g = genes(codeC), c = { q: g[2], a: g[4], t: g[0] % 10 };
     if (g[2] !== 0 && rand() < 0.25) c.q = rand() < 0.6 ? 0 : entier(rand, 0, 9) * 10 + entier(rand, 1, 9); // sans queue : forcément pur (récessif)
     if (rand() < 0.3) c.a = g[4] === 0 ? entier(rand, 1, 4) * 10 + entier(rand, 0, 9) : (rand() < 0.5 ? g[4] : entier(rand, 1, 4) * 10 + entier(rand, 0, 9));
@@ -130,6 +132,7 @@
   // inversion (15 %) : deux aptitudes échangent leurs valeurs ; doublon (10 %) : une aptitude doublée (+25), une autre affaiblie (-15)
   const APTITUDES = [10, 11, 12, 13]; // taille, force, vitalité, vitesse
   function muter(enfant, rand) {
+    rand = rand || Math.random;
     const g = genes(enfant), t = rand();
     if (t < 0.15) {
       const presents = [2, 3, 4].filter(i => g[i] !== 0);

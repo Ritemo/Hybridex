@@ -149,6 +149,9 @@ function preter(joueur, m) {
   const a = nettoyer(m.a);
   if (!a || a === joueur || !/^\d{28}$/.test(String(m.code))) return { ok: false, erreur: 'pret' };
   const liste = lireEchanges();
+  // Même prêt déjà en attente (bouton touché plusieurs fois) : on renvoie le premier
+  const deja = liste.filter(function (y) { return y.type === 'pret' && y.etat === 'attente' && y.de === joueur && y.a === a && y.code === String(m.code); })[0];
+  if (deja) return { ok: true, pret: deja };
   const x = { id: Utilities.getUuid(), type: 'pret', de: joueur, a: a, code: String(m.code), surnom: String(m.surnom || '').slice(0, 20), etat: 'attente', date: Date.now() };
   liste.push(x); ecrireEchanges(liste);
   return { ok: true, pret: x };

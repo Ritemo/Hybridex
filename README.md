@@ -49,7 +49,7 @@ Téléphone ou ordinateur                Google Drive de Mathieu
 - **Créatures mythiques et collection de la saison** (Carnet > Saison) : les recettes des mythiques sont données comme des énigmes, avec la meilleure génération atteinte.
 - **Journal d'équilibrage** (Carnet > Réglages) : ce que la partie rapporte et coûte chaque jour, pour régler les prix.
 - **Musique d'ambiance** : se coupe dans Carnet > Réglages.
-- **Mode passager** (bouton 🚗 sur la carte) : en voiture ou en train, si on ne conduit pas. Une créature croisée sur la route arrive dans le filet toutes les 3 minutes environ (20 par jour) ; on la tente quand on veut pendant 2 heures.
+- **Mode passager** (bouton 🚗 sur la carte) : en voiture ou en train, si on ne conduit pas. On peut capturer même en roulant, comme à pied (créature à moins de 100 m).
 
 Les échanges, les prêts, les ombres et les noms d'espèces passent par la sauvegarde commune : il faut l'avoir installée et reliée (voir plus bas).
 

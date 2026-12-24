@@ -258,7 +258,7 @@ L’arbre se lit de gauche à droite, des fondatrices capturées vers les hybrid
 
 ## Ajouts de la version 3.2
 
-- Mode passager (bouton 🚗 sur la carte, après confirmation « Je suis passager ») : en voiture, en train ou en car. Une créature croisée à moins de 300 m de la route rejoint le filet toutes les 3 minutes au plus (la plus rare à portée) ; elle y reste 2 heures, à tenter avec le mini-jeu habituel. 20 entrées par jour au plus. Pas de capture directe en roulant. Le mode s'arrête seul au bout de 6 heures.
+- Mode passager (bouton 🚗 sur la carte, après confirmation « Je suis passager ») : en voiture, en train ou en car, la condition « être à l'arrêt » est levée. On capture comme à pied (créature à moins de 100 m, mini-jeu habituel), même en roulant. Rien n'est capturé automatiquement. Le mode s'arrête seul au bout de 6 heures (version 3.2.4 : le filet automatique de la 3.2 est retiré).
 - En mode passager, sans biomes déjà en mémoire, la carte ne télécharge rien : le biome de chaque point est tiré au hasard (surtout de la campagne), toujours le même pour un point donné. La carte suit la position.
 - Au-delà d'environ 25 km/h hors mode passager, un message propose ce mode.
 - La position n'est plus abandonnée après une perte de signal (tunnel) : seul un refus de localisation arrête le suivi.

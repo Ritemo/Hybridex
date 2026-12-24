@@ -129,4 +129,13 @@ test('4e incubateur : bonus, incubateur acheté, bonus expiré', () => {
   p = partieRiche(); p.outils.incubateur = 1; p.incubateurBonus = T0 + 3600e3; // les deux : 5 places
   assert.strictEqual(remplir(5, T0), null, 'acheté + bonus = 5');
 });
+test('un prêt déjà reçu puis utilisé ne revient pas', () => {
+  let p = partieRiche(); const code = p.creatures[4].code;
+  p = P.recevoirPret(p, { id: 'px', code, de: 'marion' }); delete p.nouveauPret;
+  const [a] = p.creatures.filter(c => !c.utilisee).map(c => c.id);
+  p = P.lancer(p, a, 'pret:px', T0, undefined, {}).profil || p;
+  p.prets = []; // utilisé
+  const q = P.recevoirPret(p, { id: 'px', code, de: 'marion' });
+  assert.strictEqual(q.prets.length, 0); assert.strictEqual(q.nouveauPret, false);
+});
 console.log(n + ' tests réussis');

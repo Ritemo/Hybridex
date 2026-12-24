@@ -593,8 +593,14 @@
   // Un génome prêté arrive dans le labo : il servira une fois de parent
   function recevoirPret(profil, pret) {
     const p = completer(profil);
+    // Déjà reçu une fois (même s'il a servi depuis) : le serveur peut le montrer encore « en attente » un moment
+    p.pretsRecus = p.pretsRecus || [];
+    if (p.pretsRecus.indexOf(pret.id) >= 0) return Object.assign(p, { nouveauPret: false });
+    p.pretsRecus = p.pretsRecus.concat([pret.id]).slice(-60);
     // Même génome du même joueur déjà en attente : c'est un doublon (bouton touché plusieurs fois)
-    if (!p.prets.some(x => x.id === pret.id || (x.de === pret.de && x.code === pret.code))) p.prets.push({ id: pret.id, code: pret.code, de: pret.de, surnom: pret.surnom || '' });
+    const doublon = p.prets.some(x => x.id === pret.id || (x.de === pret.de && x.code === pret.code));
+    if (!doublon) p.prets.push({ id: pret.id, code: pret.code, de: pret.de, surnom: pret.surnom || '' });
+    p.nouveauPret = !doublon;
     return p;
   }
 

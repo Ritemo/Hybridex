@@ -227,7 +227,7 @@ details.pliable .carte { background: var(--carte2); }
 .bandeau .pastille { background: rgba(18, 22, 43, 0.9); color: var(--texte); pointer-events: auto; padding: 8px 12px; font-size: 13px; }
 .avis-carte { position: absolute; inset: 0; z-index: 600; display: none; align-items: center; justify-content: center; padding: 24px; text-align: center; background: var(--fond); }
 .avis-carte.visible { display: flex; }
-.marqueur { width: 52px; height: 52px; filter: drop-shadow(0 2px 3px rgba(0,0,0,0.35)); }
+.marqueur { width: 52px; height: 52px; filter: drop-shadow(0 2px 3px rgba(0,0,0,0.35)); will-change: transform; } /* calque à part : l'ombre n'est pas redessinée à chaque image */
 .marqueur svg { width: 52px; height: 52px; }
 .moi { width: 18px; height: 18px; border-radius: 50%; background: var(--cyan); border: 3px solid #ffffff; box-shadow: 0 0 0 6px rgba(57, 208, 255, 0.3); }
 .leaflet-container { font: inherit; }
@@ -440,15 +440,20 @@ button.pastille { border: 0; min-height: 36px; }
 
 /* ---------- Version 2.3 : créatures vivantes ---------- */
 @media (prefers-reduced-motion: no-preference) {
-  .vivant .a-corps { transform-box: fill-box; transform-origin: 50% 100%; animation: respire 3.4s ease-in-out infinite; animation-delay: var(--d, 0s); }
-  .vivant .a-corps.vole { animation: planer 2.6s ease-in-out infinite; animation-delay: var(--d, 0s); }
-  .vivant .a-queue { transform-box: fill-box; transform-origin: 100% 60%; animation: remuer 1.9s ease-in-out infinite; animation-delay: var(--d, 0s); }
-  .vivant .a-ailes { transform-box: fill-box; transform-origin: 55% 95%; animation: battre 0.9s ease-in-out infinite; animation-delay: var(--d, 0s); }
-  .vivant .a-yeux { transform-box: fill-box; transform-origin: 50% 50%; animation: cligner 5.2s infinite; animation-delay: var(--d, 0s); }
+  /* Animations seulement là où on regarde une créature de près (fiche, combat, capture, éclosion, duel du labo).
+     Dans les listes, des dizaines de dessins animés en même temps saturaient les téléphones et les créatures
+     semblaient trembler ; elles y restent immobiles.
+     Pivot du corps fixe au sol (donné dans le dessin) : avec fill-box, le pivot suivait la boîte englobante,
+     qui bouge avec les ailes et la queue. */
+  :is(#modale, #duel, #fiche-labo) .vivant .a-corps { transform-box: view-box; animation: respire 3.4s ease-in-out infinite; animation-delay: var(--d, 0s); }
+  :is(#modale, #duel, #fiche-labo) .vivant .a-corps.vole { animation: planer 2.6s ease-in-out infinite; animation-delay: var(--d, 0s); }
+  :is(#modale, #duel, #fiche-labo) .vivant .a-queue { transform-box: fill-box; transform-origin: 100% 60%; animation: remuer 1.9s ease-in-out infinite; animation-delay: var(--d, 0s); }
+  :is(#modale, #duel, #fiche-labo) .vivant .a-ailes { transform-box: fill-box; transform-origin: 55% 95%; animation: battre 0.9s ease-in-out infinite; animation-delay: var(--d, 0s); }
+  :is(#modale, #duel, #fiche-labo) .vivant .a-yeux { transform-box: fill-box; transform-origin: 50% 50%; animation: cligner 5.2s infinite; animation-delay: var(--d, 0s); }
   .a-scintille { transform-box: fill-box; transform-origin: 50% 50%; animation: scintiller 1.6s ease-in-out infinite; }
   .a-scintille:nth-of-type(2n) { animation-delay: 0.5s; } .a-scintille:nth-of-type(3n) { animation-delay: 0.9s; }
 }
-@keyframes respire { 0%, 100% { transform: scale(1, 1); } 50% { transform: scale(1.025, 0.97); } }
+@keyframes respire { 0%, 100% { transform: scale(1, 1); } 50% { transform: scale(1.02, 0.975); } }
 @keyframes planer { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-5px); } }
 @keyframes remuer { 0%, 100% { transform: rotate(0deg); } 30% { transform: rotate(7deg); } 65% { transform: rotate(-5deg); } }
 @keyframes battre { 0%, 100% { transform: rotate(0deg); } 50% { transform: rotate(-9deg) scaleY(0.92); } }
@@ -1010,18 +1015,18 @@ div.noeud-p:not(.vide) { opacity: 0.75; }
   </defs>
 </svg>
 
-<script src="core.js?v=3.2.5"></script>
-<script src="contenu.js?v=3.2.5"></script>
-<script src="genetique.js?v=3.2.5"></script>
-<script src="croisement.js?v=3.2.5"></script>
-<script src="dessin.js?v=3.2.5"></script>
-<script src="partie.js?v=3.2.5"></script>
-<script src="succes.js?v=3.2.5"></script>
-<script src="carte.js?v=3.2.5"></script>
-<script src="combat.js?v=3.2.5"></script>
-<script src="objectifs.js?v=3.2.5"></script>
-<script src="sync.js?v=3.2.5"></script>
-<script src="musique.js?v=3.2.5"></script>
-<script src="app.js?v=3.2.5"></script>
+<script src="core.js?v=3.2.6"></script>
+<script src="contenu.js?v=3.2.6"></script>
+<script src="genetique.js?v=3.2.6"></script>
+<script src="croisement.js?v=3.2.6"></script>
+<script src="dessin.js?v=3.2.6"></script>
+<script src="partie.js?v=3.2.6"></script>
+<script src="succes.js?v=3.2.6"></script>
+<script src="carte.js?v=3.2.6"></script>
+<script src="combat.js?v=3.2.6"></script>
+<script src="objectifs.js?v=3.2.6"></script>
+<script src="sync.js?v=3.2.6"></script>
+<script src="musique.js?v=3.2.6"></script>
+<script src="app.js?v=3.2.6"></script>
 </body>
 </html>

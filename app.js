@@ -3,7 +3,7 @@
   'use strict';
   const H = window.Hybridex, S = window.Sync, G = window.Genetique, C = window.Contenu;
   const X = window.Croisement, D = window.Dessin, P = window.Partie, K = window.Carte, B = window.Combat, O = window.Objectifs;
-  const VERSION_APPLI = '3.2.5';
+  const VERSION_APPLI = '3.2.6';
   const COULEURS = { mathieu: '#b6f23c', priam: '#39d0ff', marion: '#ff5fa2' };
   const $ = id => document.getElementById(id);
 
@@ -1533,7 +1533,11 @@
       if (r.applique) { p = r.profil; change = true; messages.push('Échange avec ' + nomJoueur(x.de === joueur ? x.a : x.de) + ' terminé !'); }
     });
     const prets = liste.filter(x => x.type === 'pret' && x.a === joueur && x.etat === 'attente');
-    prets.forEach(x => { p = P.recevoirPret(p, x); change = true; messages.push(nomJoueur(x.de) + ' te prête une créature pour un croisement'); });
+    prets.forEach(x => {
+      const q = P.recevoirPret(p, x), neuf = q.nouveauPret; delete q.nouveauPret;
+      if (q.pretsRecus.length !== (p.pretsRecus || []).length) { p = q; change = true; }
+      if (neuf) messages.push(nomJoueur(x.de) + ' te prête une créature pour un croisement');
+    });
     if (change) { enregistrerPartie(p); toutAfficher(); messages.forEach((m, i) => setTimeout(() => toast(m), i * 2700)); }
     if (prets.length) S.poster({ pretRecu: prets.map(x => x.id) });
     dernierPartage = liste;

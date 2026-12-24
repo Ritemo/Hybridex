@@ -363,7 +363,7 @@
         : `<radialGradient id="${id}g" cx="0.35" cy="0.3" r="0.85"><stop offset="0" stop-color="${clair(c, 0.4)}"/><stop offset="0.55" stop-color="${c}"/><stop offset="1" stop-color="${sombre(c, 0.2)}"/></radialGradient>`) +
       `<radialGradient id="${id}s"><stop offset="0" stop-color="#000000" stop-opacity="0.45"/><stop offset="1" stop-color="#000000" stop-opacity="0"/></radialGradient>` +
       `<radialGradient id="${id}h"><stop offset="0.45" stop-color="#ffe66b" stop-opacity="0.55"/><stop offset="1" stop-color="#ffe66b" stop-opacity="0"/></radialGradient></defs>` + (options.decor ? decor(options.decor, id) : '') + halo + ombre + socle +
-      `<g transform="translate(100 ${SOL}) scale(${f1(echelle * sx * 100) / 100} ${f1(echelle * sy * 100) / 100}) translate(-100 ${-SOL + decalage})"><g class="a-corps${volant ? ' vole' : ''}">${creature}</g></g>` + etoiles + irise + '</svg>';
+      `<g transform="translate(100 ${SOL}) scale(${f1(echelle * sx * 100) / 100} ${f1(echelle * sy * 100) / 100}) translate(-100 ${-SOL + decalage})"><g class="a-corps${volant ? ' vole' : ''}" style="transform-origin: 100px ${SOL}px">${creature}</g></g>` + etoiles + irise + '</svg>';
   }
 
   const api = { svg, TEINTES, DECORS };

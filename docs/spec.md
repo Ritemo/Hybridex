@@ -276,6 +276,13 @@ L’arbre se lit de gauche à droite, des fondatrices capturées vers les hybrid
 
 - 4e incubateur : quand le bonus de 24 h (récompense d'objectif) expirait, sa place vide restait affichée « Libre » sans pouvoir servir. Le labo n'affiche plus que les incubateurs utilisables ; un incubateur acheté s'affiche dès l'achat, et la place bonus indique jusqu'à quand elle sert.
 
+## Corrections de la version 3.2.6 (audit)
+
+- Créatures qui tremblaient : toutes les créatures affichées étaient animées en même temps (147 animations dans un labo de 40 créatures) ; sur un téléphone lent, l'affichage tombait vers 20 images par seconde et les animations saccadaient. Les créatures ne bougent plus que là où on les regarde de près (fiche, combat, capture, éclosion, croisement du labo). Mesure sur processeur ralenti 6 fois : 47 ms par image avant, 16,7 ms après.
+- Le pivot de la respiration suivait la boîte englobante de la créature, qui change avec les ailes et la queue : il est maintenant fixé au sol.
+- Marqueurs de la carte sur un calque à part (l'ombre n'est plus redessinée à chaque image).
+- Un prêt déjà reçu ne revient plus, même si le serveur le montre encore en attente (il pouvait resservir et s'annonçait à chaque synchronisation).
+
 ## Critères de validation
 
 - **Génome déterministe** : un même code de 28 chiffres donne le même dessin, le même nom et les mêmes stats sur deux téléphones.

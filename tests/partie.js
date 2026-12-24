@@ -464,4 +464,11 @@ test('collection de la saison : espèces découvertes et médaille', () => {
   assert.strictEqual(col[1].suivante.nom, 'or');
   assert.strictEqual(col[0].medaille, null);
 });
+test('croiser une créature déjà croisée : refus qui dit laquelle', () => {
+  let p = P.completer(H.nouveauProfil('mathieu', T0, X.graine('a')));
+  p = P.lancer(p, 'c1', 'c2', T0, X.graine('y')).profil;
+  const r = P.lancer(p, 'c1', 'c3', T0, X.graine('z'));
+  assert.ok(r.erreur);
+  assert.deepStrictEqual(r.dejaCroisees, ['c1']);
+});
 console.log(n + ' tests réussis');

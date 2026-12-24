@@ -3,7 +3,7 @@
   'use strict';
   const H = window.Hybridex, S = window.Sync, G = window.Genetique, C = window.Contenu;
   const X = window.Croisement, D = window.Dessin, P = window.Partie, K = window.Carte, B = window.Combat, O = window.Objectifs;
-  const VERSION_APPLI = '3.2.1';
+  const VERSION_APPLI = '3.2.2';
   const COULEURS = { mathieu: '#b6f23c', priam: '#39d0ff', marion: '#ff5fa2' };
   const $ = id => document.getElementById(id);
 
@@ -461,6 +461,8 @@
   // ---------- Labo ----------
   let selection = [];
   function afficherLabo() {
+    // Une sélection devenue invalide (partie récupérée depuis la sauvegarde, créature déjà croisée ou relâchée) est retirée
+    selection = selection.filter(id => { const c = parentDe(id); return c && !c.utilisee; });
     const r = $('mes-creatures'), defile = r.scrollLeft; r.innerHTML = '';
     const prets = (profil.prets || []).map(x => ({ id: 'pret:' + x.id, code: x.code, surnom: x.surnom, pretDe: x.de }));
     prets.concat(profil.creatures.slice().reverse().filter(c => !c.utilisee)).forEach(c => {
@@ -638,6 +640,13 @@
     if ($('opt-serum') && $('opt-serum').checked) ctx.serum = true;
     if ($('opt-fixer') && $('opt-fixer').value) { const [gene, parent] = $('opt-fixer').value.split(':'); ctx.fixer = { gene, parent }; }
     const r = P.lancer(profil, selection[0], selection[1], Date.now(), undefined, ctx);
+    if (r.erreur && r.dejaCroisees) {
+      const noms = r.dejaCroisees.map(nomParent).join(' et ');
+      selection = selection.filter(id => r.dejaCroisees.indexOf(id) < 0);
+      afficherLabo();
+      toast(noms + (r.dejaCroisees.length > 1 ? ' ont' : ' a') + ' déjà été croisée' + (r.dejaCroisees.length > 1 ? 's' : '') + ' : une créature ne se croise qu\'une fois. Choisis un autre parent.');
+      return;
+    }
     if (r.erreur) { $('msg-lancer').textContent = r.erreur; return; }
     enregistrerPartie(r.profil);
     selection = [];

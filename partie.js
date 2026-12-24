@@ -327,7 +327,7 @@
     };
     const a = parent(idA), b = parent(idB);
     if (!a || !b) return { erreur: 'Créature introuvable.' };
-    if (a.utilisee || b.utilisee) return { erreur: 'Une créature ne se croise qu\'une fois.' };
+    if (a.utilisee || b.utilisee) return { erreur: 'Une créature ne se croise qu\'une fois.', dejaCroisees: [a.utilisee ? idA : null, b.utilisee ? idB : null].filter(Boolean) };
     const compat = compatibilite(p, a.code, b.code, contexte || { heure: 12, biome: null });
     if (!compat.ok) return { erreur: compat.regle.nom + ' : ' + compat.manque, compat };
     if (compat.par === 'objet') p.objets[compat.objet]--; // l'objet est utilisé

@@ -10,6 +10,7 @@
   const X = () => enNode ? require('./croisement.js') : racine.Croisement;
   const G = () => enNode ? require('./genetique.js') : racine.Genetique;
   const O = () => enNode ? require('./objectifs.js') : racine.Objectifs;
+  const B = () => enNode ? require('./combat.js') : racine.Combat;
   const H = () => enNode ? require('./core.js') : racine.Hybridex;
 
   const NB_INCUBATEURS = 3;
@@ -689,7 +690,29 @@
   function nouveautes(p, a, b) { return estFacile(p) ? DEBLOCAGES.filter(d => d.niveau > a && d.niveau <= b) : []; }
   function prochainDeblocage(p) { const n = niveauJoueur(p).niveau; return estFacile(p) ? DEBLOCAGES.find(d => d.niveau > n) || null : null; }
 
-  const api = { mythiqueDe, progresMythiques, collections, MEDAILLES, DEBLOCAGES, debloque, nouveautes, prochainDeblocage, CHAMPS_JOURNAL, noterJournal, RANGS, rang, progression, genesCaches, niveauJoueur, legendaire, noterAssaut, assautDuJourFait, recompenseLegendaire, projetFamille, reclamerFamille, commandes, livrer, remplit, acheter, prixDe, accelerer, sequencer, relacher, valeurRelache, GAINS, completer, lancer, eclore, noter, indices, renommer, duree, nbIncubateurs, dejaVue, capturer, rater, rencontresDuJour, rencontre, consommer,
+  // Équipes proposées : les plus fortes, une équipe équilibrée (3 éléments différents), une équipe à faire progresser
+  function equipesProposees(profil) {
+    const p = completer(profil);
+    const toutes = p.creatures.map(c => ({ id: c.id, el: B().stats(c.code).element, f: B().puissance(c.code, rang(c.xp)), rang: rang(c.xp) }))
+      .sort((a, b) => b.f - a.f);
+    if (!toutes.length) return [];
+    const total = l => l.reduce((s, x) => s + x.f, 0);
+    const out = [];
+    const fortes = toutes.slice(0, 3);
+    out.push({ id: 'fortes', nom: 'Les plus fortes', texte: 'Tes 3 créatures les plus puissantes.', ids: fortes.map(x => x.id), puissance: total(fortes) });
+    // Équilibrée : la meilleure de chaque élément, pour toujours avoir une attaque « super efficace »
+    const parElement = [];
+    toutes.forEach(x => { if (parElement.length < 3 && !parElement.some(y => y.el === x.el)) parElement.push(x); });
+    toutes.forEach(x => { if (parElement.length < 3 && parElement.indexOf(x) < 0) parElement.push(x); });
+    out.push({ id: 'equilibree', nom: 'Équilibrée', texte: 'Des éléments différents : une réponse à chaque adversaire.', ids: parElement.map(x => x.id), puissance: total(parElement) });
+    // À faire progresser : les plus fortes qui ne sont pas encore Championnes (elles gagnent de l'expérience en combat)
+    const jeunes = toutes.filter(x => x.rang < 3).slice(0, 3);
+    if (jeunes.length) out.push({ id: 'progresser', nom: 'À faire progresser', texte: 'De bonnes créatures qui ne sont pas encore Championnes : elles gagnent des rangs.', ids: jeunes.map(x => x.id), puissance: total(jeunes) });
+    // Pas deux propositions identiques
+    return out.filter((e, i) => !out.slice(0, i).some(o => o.ids.slice().sort().join() === e.ids.slice().sort().join()));
+  }
+
+  const api = { equipesProposees, mythiqueDe, progresMythiques, collections, MEDAILLES, DEBLOCAGES, debloque, nouveautes, prochainDeblocage, CHAMPS_JOURNAL, noterJournal, RANGS, rang, progression, genesCaches, niveauJoueur, legendaire, noterAssaut, assautDuJourFait, recompenseLegendaire, projetFamille, reclamerFamille, commandes, livrer, remplit, acheter, prixDe, accelerer, sequencer, relacher, valeurRelache, GAINS, completer, lancer, eclore, noter, indices, renommer, duree, nbIncubateurs, dejaVue, capturer, rater, rencontresDuJour, rencontre, consommer,
     choisirEquipe, resultatCombat, appliquerEchange, recevoirPret, objectifsDeLaSemaine, reclamer, nommerEspece, doitChoisirOeuf, choisirOeuf, ecart, estFondatrice, disponibles, compatibilite, NB_INCUBATEURS, MINUTE };
   if (enNode) module.exports = api;
   else racine.Partie = api;

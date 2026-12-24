@@ -3,7 +3,7 @@
   'use strict';
   const H = window.Hybridex, S = window.Sync, G = window.Genetique, C = window.Contenu;
   const X = window.Croisement, D = window.Dessin, P = window.Partie, K = window.Carte, B = window.Combat, O = window.Objectifs;
-  const VERSION_APPLI = '3.2.6';
+  const VERSION_APPLI = '3.3.0';
   const COULEURS = { mathieu: '#b6f23c', priam: '#39d0ff', marion: '#ff5fa2' };
   const $ = id => document.getElementById(id);
 
@@ -149,6 +149,7 @@
     const adnAvant = profil ? profil.adn || 0 : 0, nivAvant = profil ? P.niveauJoueur(profil).niveau : 0;
     let q = P.completer(H.modifier(p, {}));
     if (profil) q = P.noterJournal(profil, q, jourIci());
+    if (q.reglages && q.reglages.equipeAuto) { const pr = P.equipesProposees(q)[0]; if (pr && pr.ids.join() !== (q.equipe || []).join()) q = P.choisirEquipe(q, 'equipe', pr.ids); }
     const n = window.Succes ? window.Succes.nouveaux(q, Date.now()) : { neufs: [] };
     if (n.neufs.length) q = n.profil;
     profil = q; ecrireLocal(profil); S.envoyer(profil);
@@ -1181,7 +1182,7 @@
     for (let k = 0; k < 3; k++) {
       const id = (profil[champ] || [])[k], c = id && profil.creatures.find(x => x.id === id);
       const b = el('button');
-      if (c) b.append(dessinDe(c, champ + k), el('div', 'n', nomDe(c.code, c.surnom))); else b.append(el('div', '', '+ Choisir'));
+      if (c) b.append(dessinDe(c, champ + k), el('div', 'n', nomDe(c.code, c.surnom)), el('div', 'n puissance', '⚡ ' + B.puissance(c.code, P.rang(c.xp)))); else b.append(el('div', '', '+ Choisir'));
       b.addEventListener('click', () => choisirPour(champ, k));
       z.append(b);
     }
@@ -1193,7 +1194,7 @@
       profil.creatures.slice().reverse().forEach(c => {
         const b = el('button', (profil[champ] || []).indexOf(c.id) >= 0 ? 'choisi' : '');
         const st = B.stats(c.code);
-        b.append(dessinDe(c, 'ch' + c.id), el('div', 'n', nomDe(c.code, c.surnom)), el('div', 'n', st.element + ' · ' + P.progression(c).nom));
+        b.append(dessinDe(c, 'ch' + c.id), el('div', 'n', nomDe(c.code, c.surnom)), el('div', 'n', st.element + ' · ' + P.progression(c).nom + ' · ⚡ ' + B.puissance(c.code, P.rang(c.xp))));
         b.addEventListener('click', () => {
           const ids = (profil[champ] || []).slice(), ancien = ids.indexOf(c.id);
           if (ancien >= 0) ids.splice(ancien, 1);
@@ -1208,8 +1209,43 @@
     });
   }
 
+  // Meilleure équipe : propositions de l'appli, ou équipe tenue à jour automatiquement
+  function puissanceEquipe(ids) { return ids.reduce((s, id) => { const c = profil.creatures.find(x => x.id === id); return s + (c ? B.puissance(c.code, P.rang(c.xp)) : 0); }, 0); }
+  function proposerEquipe(champ) {
+    const props = P.equipesProposees(profil), actuels = (profil[champ] || []).slice().sort().join();
+    ouvrirModale(f => {
+      f.append(el('h2', 'sous-titre', champ === 'defense' ? '✨ Meilleure défense' : '✨ Meilleure équipe'));
+      f.append(el('p', 'info', 'Ton équipe actuelle : ⚡ ' + puissanceEquipe(profil[champ] || []) + '. La puissance tient compte des PV, de l\'attaque, de la vitesse et du rang.'));
+      if (!props.length) f.append(el('p', 'info', 'Il te faut d\'abord des créatures !'));
+      props.forEach((pr, i) => {
+        const z = el('div', 'proposition' + (pr.ids.slice().sort().join() === actuels ? ' actuelle' : '')), tete = el('div', 'tete'), mini = el('div', 'mini3');
+        tete.append(el('span', 't', pr.nom), el('span', 'f', '⚡ ' + pr.puissance));
+        pr.ids.forEach((id, k) => { const c = profil.creatures.find(x => x.id === id); const d = el('div'); d.append(dessinDe(c, 'pr' + i + k), el('div', '', nomDe(c.code, c.surnom))); mini.append(d); });
+        const b = el('button', 'bouton' + (i ? ' second' : ''), pr.ids.slice().sort().join() === actuels ? 'C\'est ton équipe' : 'Choisir cette équipe');
+        b.disabled = pr.ids.slice().sort().join() === actuels;
+        b.addEventListener('click', () => { vibrer(8); enregistrerPartie(P.choisirEquipe(profil, champ, pr.ids)); fermerModale(); afficherCombats(); toast('Équipe mise à jour !'); });
+        z.append(tete, el('div', 's', pr.texte), mini, b); f.append(z);
+      });
+      if (champ === 'equipe') {
+        const l = el('label', 'interrupteur'), cb = el('input');
+        cb.type = 'checkbox'; cb.checked = !!(profil.reglages && profil.reglages.equipeAuto);
+        l.append(el('span', '', 'Automatique : toujours mes 3 plus fortes'), cb);
+        cb.addEventListener('change', () => {
+          let q = Object.assign({}, profil, { reglages: Object.assign({}, profil.reglages, { equipeAuto: cb.checked }) });
+          enregistrerPartie(q); fermerModale(); afficherCombats();
+          toast(cb.checked ? 'Ton équipe suivra tes 3 créatures les plus fortes.' : 'Équipe automatique arrêtée.');
+        });
+        f.append(l);
+      }
+      const fe = el('button', 'bouton second', 'Fermer'); fe.addEventListener('click', fermerModale); f.append(fe);
+    });
+  }
+  $('meilleure-equipe').addEventListener('click', () => proposerEquipe('equipe'));
+  $('meilleure-defense').addEventListener('click', () => proposerEquipe('defense'));
+
   function afficherCombats() {
     if (!profil) return;
+    $('aide-equipe').textContent = profil.reglages && profil.reglages.equipeAuto ? 'Automatique : tes 3 créatures les plus fortes (✨ pour changer).' : 'Touche une case pour choisir une créature.';
     if (!profil.equipe.length) profil = P.choisirEquipe(profil, 'equipe', profil.creatures.slice(-3).map(c => c.id)); // équipe proposée au départ
     trio('trio-equipe', 'equipe'); trio('trio-defense', 'defense');
     const jour = jourIci(), adv = B.adversairesDuJour(jour, joueur, equipeCodes('equipe'));

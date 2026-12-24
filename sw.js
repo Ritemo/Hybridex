@@ -1,7 +1,7 @@
 // Changer VERSION (et le ?v= des scripts dans index.html) à chaque modification,
 // sinon les téléphones gardent l'ancienne version.
-const VERSION = 'hbx-v3.2.6';
-const V = '?v=3.2.6';
+const VERSION = 'hbx-v3.3.0';
+const V = '?v=3.3.0';
 const FICHIERS = ['./', 'index.html', 'manifest.json', 'icon.svg'].concat(
   ['core.js', 'contenu.js', 'genetique.js', 'croisement.js', 'dessin.js', 'partie.js', 'succes.js', 'carte.js', 'combat.js', 'objectifs.js', 'sync.js', 'musique.js', 'app.js'].map(f => f + V));
 // cache: 'reload' : on va chercher les fichiers sur le serveur, jamais dans le cache du navigateur

@@ -283,6 +283,12 @@ L’arbre se lit de gauche à droite, des fondatrices capturées vers les hybrid
 - Marqueurs de la carte sur un calque à part (l'ombre n'est plus redessinée à chaque image).
 - Un prêt déjà reçu ne revient plus, même si le serveur le montre encore en attente (il pouvait resservir et s'annonçait à chaque synchronisation).
 
+## Ajouts de la version 3.3
+
+- Bouton « ✨ Meilleure équipe » (et « Meilleure défense ») dans Combats : l'appli propose les plus fortes, une équipe équilibrée (éléments différents) et une équipe à faire progresser (pas encore Championnes), avec leur puissance ; un appui choisit l'équipe.
+- Option « Automatique : toujours mes 3 plus fortes » : l'équipe de combat se met à jour à chaque sauvegarde.
+- Puissance affichée (⚡) sur les créatures de l'équipe et dans le choix d'une créature : PV, attaque, vitesse et rang.
+
 ## Critères de validation
 
 - **Génome déterministe** : un même code de 28 chiffres donne le même dessin, le même nom et les mêmes stats sur deux téléphones.

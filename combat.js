@@ -13,6 +13,11 @@
   const VOLANTS = ['vol', 'plané', 'lévitation'];
 
   // ---------- Statistiques de combat ----------
+  // Puissance d'une créature (pour comparer et proposer une équipe) : PV, attaque, vitesse et rang
+  function puissance(code, rang) {
+    const s = stats(code);
+    return Math.round(Math.sqrt(s.pv * s.attaque) * (1 + s.vitesse / 300) * (1 + 0.04 * (rang || 0)));
+  }
   function stats(code) {
     const f = G().lire(code), a = f.aptitudes, m = (f.maladies || []).map(x => x.id), mal = id => m.indexOf(id) >= 0;
     // Maladies génétiques : des effets mêlés, jamais seulement négatifs
@@ -264,7 +269,7 @@
     });
   }
 
-  const api = { BAT, attaques, choixIaComplet, stats, creer, actif, attaquer, choixIa, simuler, assaut, adversairesDuJour, multiplicateur };
+  const api = { puissance, BAT, attaques, choixIaComplet, stats, creer, actif, attaquer, choixIa, simuler, assaut, adversairesDuJour, multiplicateur };
   if (enNode) module.exports = api;
   else racine.Combat = api;
 })(typeof self !== 'undefined' ? self : this);

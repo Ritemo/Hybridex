@@ -471,4 +471,17 @@ test('croiser une créature déjà croisée : refus qui dit laquelle', () => {
   assert.ok(r.erreur);
   assert.deepStrictEqual(r.dejaCroisees, ['c1']);
 });
+test('équipes proposées : les plus fortes, équilibrée, à faire progresser', () => {
+  let p = P.completer(H.nouveauProfil('mathieu', T0, X.graine('a')));
+  C.FONDATRICES.slice(0, 20).forEach((f, i) => p.creatures.push({ id: 'c' + (10 + i), code: X.individu(f, X.graine('x' + i)), origine: 'capture', parents: null, ne: T0, niveau: 1, xp: i * 9 }));
+  const props = P.equipesProposees(p), B = require('../combat.js');
+  assert.ok(props.length >= 2);
+  const fortes = props.find(e => e.id === 'fortes');
+  const pu = id => { const c = p.creatures.find(x => x.id === id); return B.puissance(c.code, P.rang(c.xp)); };
+  const min = Math.min.apply(null, fortes.ids.map(pu));
+  p.creatures.filter(c => fortes.ids.indexOf(c.id) < 0).forEach(c => assert.ok(pu(c.id) <= min, 'aucune créature hors équipe n\'est plus forte'));
+  const eq = props.find(e => e.id === 'equilibree');
+  if (eq) assert.ok(new Set(eq.ids.map(id => B.stats(p.creatures.find(c => c.id === id).code).element)).size >= Math.min(3, new Set(p.creatures.map(c => B.stats(c.code).element)).size));
+  props.forEach(e => assert.strictEqual(new Set(e.ids).size, e.ids.length));
+});
 console.log(n + ' tests réussis');

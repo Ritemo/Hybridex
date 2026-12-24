@@ -272,6 +272,10 @@ L’arbre se lit de gauche à droite, des fondatrices capturées vers les hybrid
 - Une erreur imprévue s'affiche désormais à l'écran au lieu de passer inaperçue.
 - Audit automatique (tests/audit.js) : croisements avec sérum, fixateur, cendre fertile, potion ; chaque article de la boutique ; accélérateur, séquenceur ; récompense du légendaire ; partie au hasard de 3 000 actions.
 
+## Correction de la version 3.2.5
+
+- 4e incubateur : quand le bonus de 24 h (récompense d'objectif) expirait, sa place vide restait affichée « Libre » sans pouvoir servir. Le labo n'affiche plus que les incubateurs utilisables ; un incubateur acheté s'affiche dès l'achat, et la place bonus indique jusqu'à quand elle sert.
+
 ## Critères de validation
 
 - **Génome déterministe** : un même code de 28 chiffres donne le même dessin, le même nom et les mêmes stats sur deux téléphones.

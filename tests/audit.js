@@ -117,4 +117,16 @@ test('prêt reçu en triple (bouton touché trois fois) : un seul dans le labo',
   assert.strictEqual(P.completer(q).prets.length, 1, 'les anciens doublons sont nettoyés');
   assert.strictEqual(P.recevoirPret(p, { id: 'p4', code: p.creatures[5].code, de: 'marion' }).prets.length, 2, 'un autre génome passe');
 });
+test('4e incubateur : bonus, incubateur acheté, bonus expiré', () => {
+  let p = partieRiche();
+  const libres = () => p.creatures.filter(c => !c.utilisee).map(c => c.id);
+  const remplir = (n, t) => { for (let i = 0; i < n; i++) { const [a, b] = libres(); const r = P.lancer(p, a, b, t, undefined, {}); if (r.erreur) return r.erreur; p = r.profil; } return null; };
+  p.incubateurBonus = T0 + 3600e3;                          // bonus actif : 4 places
+  assert.strictEqual(remplir(4, T0), null, 'le 4e incubateur bonus sert');
+  assert.ok(remplir(1, T0), 'pas de 5e');
+  p = partieRiche(); p.outils.incubateur = 1;              // incubateur acheté : 4 places, pour toujours
+  assert.strictEqual(remplir(4, T0 + 9e9), null, 'l\'incubateur acheté sert');
+  p = partieRiche(); p.outils.incubateur = 1; p.incubateurBonus = T0 + 3600e3; // les deux : 5 places
+  assert.strictEqual(remplir(5, T0), null, 'acheté + bonus = 5');
+});
 console.log(n + ' tests réussis');

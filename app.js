@@ -3,7 +3,7 @@
   'use strict';
   const H = window.Hybridex, S = window.Sync, G = window.Genetique, C = window.Contenu;
   const X = window.Croisement, D = window.Dessin, P = window.Partie, K = window.Carte, B = window.Combat, O = window.Objectifs;
-  const VERSION_APPLI = '3.2.4';
+  const VERSION_APPLI = '3.2.5';
   const COULEURS = { mathieu: '#b6f23c', priam: '#39d0ff', marion: '#ff5fa2' };
   const $ = id => document.getElementById(id);
 
@@ -676,10 +676,20 @@
   }
   function afficherIncubateurs() {
     const z = $('incubateurs'); z.innerHTML = '';
-    const maintenant = Date.now();
-    profil.incubateurs.forEach((o, k) => {
+    const maintenant = Date.now(), nb = P.nbIncubateurs(profil, maintenant), achetes = (profil.outils && profil.outils.incubateur) || 0;
+    // Tous les incubateurs utilisables, y compris ceux qui ne servent pas encore ; une place vide dont le bonus
+    // a expiré n'est plus montrée (elle s'affichait « Libre » sans pouvoir servir)
+    const places = Math.max(nb, profil.incubateurs.length);
+    for (let k = 0; k < places; k++) {
+      const o = profil.incubateurs[k] || null;
+      if (!o && k >= nb) continue;
       const l = el('div', 'incub');
-      if (!o) { const c = el('div', 'corps-incub'); c.append(el('div', 't', 'Incubateur ' + (k + 1)), el('div', 's', 'Libre')); l.append(c); z.append(l); return; }
+      if (!o) {
+        const c = el('div', 'corps-incub');
+        const bonus = k >= 3 + achetes ? 'bonus jusqu\'à ' + new Intl.DateTimeFormat('fr-FR', { weekday: 'short', hour: '2-digit', minute: '2-digit', timeZone: 'Europe/Paris' }).format(new Date(profil.incubateurBonus)) : '';
+        c.append(el('div', 't', 'Incubateur ' + (k + 1)), el('div', 's', 'Libre' + (bonus ? ' · ' + bonus : '')));
+        l.append(c); z.append(l); continue;
+      }
       const t = document.createElement('template'); t.innerHTML = OEUF; l.append(t.content.firstChild);
       const corps = el('div', 'corps-incub');
       const noms = o.parents.map(nomParent);
@@ -694,7 +704,7 @@
         l.append(b);
       }
       z.append(l);
-    });
+    }
   }
 
   // L'œuf tremble, se fissure, éclate dans un éclat de lumière, puis la créature apparaît.

@@ -184,6 +184,20 @@ main.plein { padding: 0 0 calc(70px + env(safe-area-inset-bottom)); max-width: n
 .proposition .mini3 svg { width: 100%; height: auto; max-height: 84px; }
 .proposition .bouton { margin-top: 8px; }
 .puissance { color: var(--or); font-weight: 800; font-variant-numeric: tabular-nums; }
+.arene-tour { display: flex; gap: 3px; margin: 6px 0 10px; }
+.arene-tour span { flex: 1; height: 8px; border-radius: 4px; background: var(--carte2); }
+.arene-tour span.fait { background: var(--adn); } .arene-tour span.boss { outline: 1px solid var(--or); } .arene-tour span.ici { background: var(--or); }
+.arene-adv { display: flex; gap: 6px; align-items: center; }
+.arene-adv svg { width: 64px; height: 64px; }
+.arene-adv .boss-tag { background: var(--rose); color: #fff; font-weight: 900; font-size: 11px; padding: 2px 8px; border-radius: 8px; }
+.duel-ligne { display: flex; align-items: center; gap: 8px; padding: 8px 0; border-top: 1px solid var(--carte2); }
+.duel-ligne:first-child { border-top: 0; }
+.duel-ligne .t { flex: 1; font-weight: 700; font-size: 14px; }
+.duel-ligne .s { display: block; font-size: 12px; color: var(--doux); font-weight: 500; }
+.duel-ligne .mini-bouton { flex-shrink: 0; }
+.a-toi { background: var(--or); color: #10142b; font-size: 11px; font-weight: 900; padding: 2px 7px; border-radius: 8px; margin-left: 6px; }
+.classement-duels { display: flex; gap: 8px; margin-top: 8px; flex-wrap: wrap; }
+.classement-duels span { background: var(--carte2); border-radius: 10px; padding: 4px 9px; font-size: 12px; font-weight: 700; font-variant-numeric: tabular-nums; }
 table.chances { width: 100%; border-collapse: collapse; font-size: 13px; margin-top: 8px; }
 .chances td { padding: 7px 4px; border-top: 1px solid var(--trait); vertical-align: top; }
 .chances td:first-child { color: var(--doux); width: 30%; }
@@ -297,6 +311,19 @@ svg.avec-decor { border-radius: 18px; }
 .coup .s { display: block; font-size: 10px; color: var(--doux); line-height: 1.25; margin-top: 2px; }
 .coup.choisi { outline-color: var(--or); }
 .coup.recharge { opacity: 0.45; }
+.coups.quatre { grid-template-columns: repeat(2, 1fr); }
+.coup.ultime .t { color: var(--or); }
+.coup.sac .t { color: var(--cyan); }
+.combattant { position: relative; }
+.combattant .statuts { min-height: 15px; font-size: 12px; line-height: 15px; letter-spacing: 1px; }
+.chiffre { position: absolute; left: 50%; top: 30%; transform: translate(-50%, 0); font-weight: 900; font-size: 18px; color: #fff; text-shadow: 0 2px 4px rgba(0,0,0,.7); pointer-events: none; animation: chiffre 1s var(--ease-out, ease-out) both; z-index: 3; }
+.chiffre.fort { color: var(--or); font-size: 22px; } .chiffre.soin { color: var(--adn); } .chiffre.esq { color: var(--cyan); font-size: 14px; }
+@keyframes chiffre { 0% { opacity: 0; transform: translate(-50%, 6px) scale(0.9); } 15% { opacity: 1; transform: translate(-50%, 0) scale(1.08); } 100% { opacity: 0; transform: translate(-50%, -34px) scale(1); } }
+.combattant.secoue { animation: secoue 320ms ease-out; }
+@keyframes secoue { 0%, 100% { transform: translateX(0); } 20% { transform: translateX(-5px); } 45% { transform: translateX(5px); } 70% { transform: translateX(-3px); } }
+.combattant.elan { animation: elan 300ms ease-out; } .combattant.elan-bas { animation: elan-bas 300ms ease-out; }
+@keyframes elan { 50% { transform: translateY(-10px) scale(1.04); } } @keyframes elan-bas { 50% { transform: translateY(10px) scale(1.04); } }
+@media (prefers-reduced-motion: reduce) { .chiffre { animation-duration: 0.01s; } .combattant.secoue, .combattant.elan, .combattant.elan-bas { animation: none; } }
 .combattant.touche { transform: translateX(4px); }
 .journal-combat { min-height: 44px; text-align: center; font-size: 14px; font-weight: 700; padding: 6px 4px; }
 .vs { text-align: center; font-weight: 900; color: var(--doux); font-size: 13px; letter-spacing: 0.1em; }
@@ -850,6 +877,16 @@ div.noeud-p:not(.vide) { opacity: 0.75; }
       <div id="ombres"></div>
     </div>
     <div class="carte">
+      <p class="etiquette">⚔️ Duels en famille</p>
+      <div id="duels"></div>
+    </div>
+
+    <div class="carte arene-carte">
+      <p class="etiquette">🏟️ Arène</p>
+      <div id="arene"></div>
+    </div>
+
+    <div class="carte">
       <p class="etiquette">Ton équipe de défense</p>
       <p class="info">C'est ton ombre : les autres joueurs l'affrontent, jouée par l'ordi.</p>
       <div class="trio" id="trio-defense"></div>
@@ -1029,18 +1066,18 @@ div.noeud-p:not(.vide) { opacity: 0.75; }
   </defs>
 </svg>
 
-<script src="core.js?v=3.3.1"></script>
-<script src="contenu.js?v=3.3.1"></script>
-<script src="genetique.js?v=3.3.1"></script>
-<script src="croisement.js?v=3.3.1"></script>
-<script src="dessin.js?v=3.3.1"></script>
-<script src="partie.js?v=3.3.1"></script>
-<script src="succes.js?v=3.3.1"></script>
-<script src="carte.js?v=3.3.1"></script>
-<script src="combat.js?v=3.3.1"></script>
-<script src="objectifs.js?v=3.3.1"></script>
-<script src="sync.js?v=3.3.1"></script>
-<script src="musique.js?v=3.3.1"></script>
-<script src="app.js?v=3.3.1"></script>
+<script src="core.js?v=3.4.0"></script>
+<script src="contenu.js?v=3.4.0"></script>
+<script src="genetique.js?v=3.4.0"></script>
+<script src="croisement.js?v=3.4.0"></script>
+<script src="dessin.js?v=3.4.0"></script>
+<script src="partie.js?v=3.4.0"></script>
+<script src="succes.js?v=3.4.0"></script>
+<script src="carte.js?v=3.4.0"></script>
+<script src="combat.js?v=3.4.0"></script>
+<script src="objectifs.js?v=3.4.0"></script>
+<script src="sync.js?v=3.4.0"></script>
+<script src="musique.js?v=3.4.0"></script>
+<script src="app.js?v=3.4.0"></script>
 </body>
 </html>

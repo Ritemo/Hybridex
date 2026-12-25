@@ -6,10 +6,11 @@
  *
  * Joueurs : une propriété du script par joueur, CLE_MATHIEU, CLE_PRIAM, CLE_MARION (une clé secrète chacun).
  * Fichiers : dossier « Hybridex » du Drive : hybridex-<joueur>.json (une partie par joueur),
- *            hybridex-echanges.json (échanges et prêts), hybridex-noms.json (noms donnés aux espèces).
+ *            hybridex-echanges.json (échanges et prêts), hybridex-noms.json (noms donnés aux espèces),
+ *            hybridex-duels.json (duels en famille, version 6).
  * Copies de secours : dossier « Hybridex secours », une copie par jour et par joueur, 7 jours gardés.
  */
-const VERSION_SCRIPT = 5;
+const VERSION_SCRIPT = 6;
 const JOUEURS = ['mathieu', 'priam', 'marion'];
 const COPIES_GARDEES = 7;
 const DUREE_ECHANGES = 30 * 24 * 3600 * 1000; // on oublie les échanges terminés au bout de 30 jours
@@ -24,6 +25,8 @@ function doGet(e) {
   if (e.parameter.echanges) return reponse({ ok: true, version: VERSION_SCRIPT, echanges: lireEchanges().filter(function (x) { return x.de === joueur || x.a === joueur; }) });
   if (e.parameter.noms) return reponse({ ok: true, version: VERSION_SCRIPT, noms: lireJson('hybridex-noms.json', {}) });
   if (e.parameter.especes) return reponse({ ok: true, version: VERSION_SCRIPT, especes: lireJson('hybridex-especes.json', {}) });
+  if (e.parameter.duels) return reponse({ ok: true, version: VERSION_SCRIPT, duels: lireDuels().filter(function (d) { return d.de === joueur || d.a === joueur; }), classement: classementDuels() });
+  if (e.parameter.duel) return reponse({ ok: true, version: VERSION_SCRIPT, duel: lireDuels().filter(function (d) { return d.id === String(e.parameter.duel) && (d.de === joueur || d.a === joueur); })[0] || null });
   if (e.parameter.raid) return reponse({ ok: true, version: VERSION_SCRIPT, raid: lireJson('hybridex-raid.json', {})[String(e.parameter.raid)] || { total: 0, parJoueur: {} } });
   return reponse({ ok: true, version: VERSION_SCRIPT, donnees: lire(joueur) });
 }
@@ -42,6 +45,7 @@ function doPost(e) {
     if (corps.nommer) return reponse(nommer(joueur, corps.nommer));
     if (corps.creer) return reponse(creer(joueur, corps.creer));
     if (corps.raid) return reponse(raid(joueur, corps.raid));
+    if (corps.duel) return reponse(duel(joueur, corps.duel));
     return reponse(sauver(joueur, corps.profil));
   } finally { verrou.releaseLock(); }
 }
@@ -112,6 +116,78 @@ function verifierOeufs() {
     const garde = deja.concat(prets.map(function (o) { return String(o.debut); })).slice(-40);
     props.setProperty('NOTIFIE_' + j.toUpperCase(), JSON.stringify(garde));
   });
+}
+
+// ---------- Duels en famille (version 6) ----------
+// Le serveur ne fait pas tourner le combat : il garde les deux équipes, une graine de hasard commune et la liste des
+// coups. Chaque téléphone rejoue le combat à partir de ces données et obtient exactement le même résultat.
+// proposer : { action, a, equipe: [{code, rang, nom}], nuit } ; accepter : { action, id, equipe } ; refuser / annuler : { action, id }
+// jouer : { action, id, n, camp, coup: {type, k, id} } (n = nombre de coups déjà joués, pour ne jamais compter deux fois un coup)
+// finir : { action, id, gagnant } (camp gagnant, 0 = celui qui a proposé)
+const DUREE_DUELS = 14 * 24 * 3600 * 1000;
+function lireDuels() { return lireJson('hybridex-duels.json', []) || []; }
+function equipeValide(l) {
+  return Array.isArray(l) && l.length >= 1 && l.length <= 3 && l.every(function (c) { return c && /^\d{28}$/.test(String(c.code)); });
+}
+function duel(joueur, m) {
+  const liste = lireDuels().filter(function (d) { return d.etat === 'propose' || d.etat === 'encours' || Date.now() - d.maj < DUREE_DUELS; });
+  const maintenant = Date.now();
+  let d = m.id ? liste.filter(function (x) { return x.id === String(m.id); })[0] : null;
+  if (m.action === 'proposer') {
+    const a = nettoyer(m.a);
+    if (!a || a === joueur || !equipeValide(m.equipe)) return { ok: false, erreur: 'duel' };
+    if (liste.some(function (x) { return x.de === joueur && x.a === a && (x.etat === 'propose' || x.etat === 'encours'); })) return { ok: false, erreur: 'deja' };
+    d = { id: Utilities.getUuid(), de: joueur, a: a, etat: 'propose', cree: maintenant, maj: maintenant, graine: Utilities.getUuid(), nuit: !!m.nuit,
+      equipeA: m.equipe.map(propre), equipeB: null, coups: [], gagnant: null };
+    liste.push(d); ecrireJson('hybridex-duels.json', liste);
+    prevenir(a, nomDe(joueur) + ' te défie en duel !');
+    return { ok: true, duel: d };
+  }
+  if (!d) return { ok: false, erreur: 'introuvable' };
+  if (d.de !== joueur && d.a !== joueur) return { ok: false, erreur: 'duel' };
+  if (m.action === 'accepter') {
+    if (d.a !== joueur || d.etat !== 'propose' || !equipeValide(m.equipe)) return { ok: false, erreur: 'etat' };
+    d.equipeB = m.equipe.map(propre); d.etat = 'encours';
+  } else if (m.action === 'refuser' || m.action === 'annuler') {
+    if (d.etat !== 'propose') return { ok: false, erreur: 'etat' };
+    d.etat = m.action === 'refuser' ? 'refuse' : 'annule';
+  } else if (m.action === 'jouer') {
+    if (d.etat !== 'encours') return { ok: false, erreur: 'etat' };
+    const camp = m.camp === 1 ? 1 : 0;
+    if ((camp === 0 ? d.de : d.a) !== joueur) return { ok: false, erreur: 'camp' };
+    if (Number(m.n) !== d.coups.length) return { ok: true, duel: d, ignore: true }; // coup déjà reçu (envoi répété)
+    const c = m.coup || {};
+    d.coups.push({ camp: camp, type: c.type === 'objet' ? 'objet' : 'attaque', k: Math.max(0, Math.min(2, Number(c.k) || 0)), id: String(c.id || 'frappe').slice(0, 20) });
+    prevenir(camp === 0 ? d.a : d.de, 'À toi de jouer contre ' + nomDe(joueur) + ' !');
+  } else if (m.action === 'finir') {
+    if (d.etat === 'encours') { d.etat = 'fini'; d.gagnant = m.gagnant === 1 ? 1 : 0; d.fin = maintenant; }
+  } else if (m.action === 'abandonner') {
+    if (d.etat !== 'encours') return { ok: false, erreur: 'etat' };
+    d.etat = 'fini'; d.gagnant = d.de === joueur ? 1 : 0; d.fin = maintenant; d.abandon = joueur;
+    prevenir(d.de === joueur ? d.a : d.de, nomDe(joueur) + ' abandonne le duel : victoire !');
+  } else return { ok: false, erreur: 'action' };
+  d.maj = maintenant;
+  ecrireJson('hybridex-duels.json', liste);
+  return { ok: true, duel: d };
+}
+function propre(c) { return { code: String(c.code), rang: Math.max(0, Math.min(4, Number(c.rang) || 0)), nom: String(c.nom || '').slice(0, 40) }; }
+function nomDe(j) { const p = lire(j); return (p && p.pseudo) || (j.charAt(0).toUpperCase() + j.slice(1)); }
+// Classement : victoires et défaites de chacun sur tous les duels finis gardés
+function classementDuels() {
+  const t = {};
+  JOUEURS.forEach(function (j) { t[j] = { victoires: 0, defaites: 0 }; });
+  lireDuels().filter(function (d) { return d.etat === 'fini'; }).forEach(function (d) {
+    const g = d.gagnant === 0 ? d.de : d.a, p = d.gagnant === 0 ? d.a : d.de;
+    if (t[g]) t[g].victoires++; if (t[p]) t[p].defaites++;
+  });
+  return t;
+}
+// Notification ntfy (si le joueur a choisi un sujet dans ses réglages)
+function prevenir(j, texte) {
+  try {
+    const p = lire(j); if (!p || !p.reglages || !p.reglages.ntfy) return;
+    UrlFetchApp.fetch('https://ntfy.sh/' + encodeURIComponent(p.reglages.ntfy), { method: 'post', payload: texte, headers: { Title: 'Hybridex', Tags: 'crossed_swords', Click: 'https://ritemo.github.io/Hybridex/' }, muteHttpExceptions: true });
+  } catch (err) { console.log('ntfy : ' + err); }
 }
 
 // ---------- Échanges 1 contre 1 ----------

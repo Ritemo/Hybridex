@@ -49,12 +49,27 @@
 
   // ---------- Attaques (version 3.1) ----------
   // Chaque créature a 3 attaques : la frappe, une attaque de son élément (recharge), et une troisième tirée de ses gènes.
+  // Version 3.4 : chaque attaque d'élément peut infliger un statut (brûlure, gel, poison, étourdissement)
   const SIGNATURES = {
-    Feu: { id: 'flamme', nom: 'Flammèche', puissance: 1.45, recharge: 2, texte: 'Gros dégâts de feu' },
-    Eau: { id: 'trombe', nom: 'Trombe', puissance: 1.35, recharge: 2, ralentit: 20, texte: 'Dégâts et ralentit la cible' },
-    Plante: { id: 'liane', nom: 'Fouet-liane', puissance: 1.3, recharge: 2, draine: 0.4, texte: 'Dégâts et récupère des PV' },
-    Neutre: { id: 'charge', nom: 'Charge', puissance: 1.55, recharge: 2, texte: 'Très gros dégâts' }
+    Feu: { id: 'flamme', nom: 'Flammèche', puissance: 1.45, recharge: 2, statut: { brulure: 0.3 }, texte: 'Gros dégâts, peut brûler' },
+    Eau: { id: 'trombe', nom: 'Trombe', puissance: 1.35, recharge: 2, ralentit: 20, statut: { gel: 0.25 }, texte: 'Ralentit, peut geler' },
+    Plante: { id: 'liane', nom: 'Fouet-liane', puissance: 1.3, recharge: 2, draine: 0.4, statut: { poison: 0.25 }, texte: 'Récupère des PV, peut empoisonner' },
+    Neutre: { id: 'charge', nom: 'Charge', puissance: 1.55, recharge: 2, statut: { etourdi: 0.2 }, texte: 'Très gros dégâts, peut étourdir' }
   };
+  // Attaque ultime, apprise au rang Experte (rang 2)
+  const ULTIMES = {
+    Feu: { id: 'fournaise', nom: 'Fournaise', puissance: 0.75, recharge: 4, zone: true, statut: { brulure: 0.2 }, texte: 'Touche toute l\'équipe adverse, peut brûler' },
+    Eau: { id: 'maree', nom: 'Raz-de-marée', puissance: 0.7, recharge: 4, zone: true, ralentit: 15, texte: 'Touche toute l\'équipe adverse et la ralentit' },
+    Plante: { id: 'floraison', nom: 'Floraison', recharge: 4, cible: 'equipe', texte: 'Soigne toute l\'équipe (20 %) et la guérit' },
+    Neutre: { id: 'frenesie', nom: 'Frénésie', puissance: 2.1, recharge: 4, texte: 'Une attaque dévastatrice' }
+  };
+  const RANG_ULTIME = 2;
+  // Objets utilisables en combat (2 au plus par combat) ; utiliser un objet prend le tour de la créature
+  const OBJETS_COMBAT = {
+    baie: { id: 'baie', nom: 'Baie de soin', emoji: '🍓', texte: 'Rend 40 % des PV à une alliée' },
+    elixir: { id: 'elixir', nom: 'Élixir', emoji: '🧪', texte: 'Guérit les statuts d\'une alliée et rend 15 % des PV' }
+  };
+  const MAX_OBJETS = 2;
   const FRAPPE = { id: 'frappe', nom: 'Frappe', puissance: 1, recharge: 0, texte: 'Attaque simple, toujours prête' };
   const SPECIALES = {
     pique: { id: 'pique', nom: 'Piqué', puissance: 1.2, recharge: 1, sansEsquive: true, texte: 'Ne peut pas être esquivé' },
@@ -71,7 +86,9 @@
   }
   // Les 3 attaques d'un combattant, avec le nombre de tours avant d'être prête (0 = prête)
   function attaques(c) {
-    return [FRAPPE, SIGNATURES[c.element] || SIGNATURES.Neutre, speciale(c)]
+    const liste = [FRAPPE, SIGNATURES[c.element] || SIGNATURES.Neutre, speciale(c)];
+    if ((c.rang || 0) >= RANG_ULTIME && !c.boss) liste.push(ULTIMES[c.element] || ULTIMES.Neutre);
+    return liste
       .map(x => Object.assign({}, x, { cible: x.cible || 'adversaire', attente: (c.recharges && c.recharges[x.id]) || 0 }));
   }
 
@@ -79,7 +96,7 @@
     const s = stats(code);
     if (rang) { s.pv = Math.round(s.pv * (1 + 0.04 * rang)); s.attaque *= 1 + 0.04 * rang; s.rang = rang; } // +4 % par rang
     if (!nuit && s.maladies.indexOf('albinisme') >= 0) s.pv = Math.round(s.pv * 0.9); // fragile au soleil
-    return Object.assign(s, { code, camp, k, nom: nom || G().lire(code).espece.nom, max: s.pv, recharges: {}, garde: false, poison: 0, etourdi: false, controleUtilise: false, criUtilise: false, ralenti: 0 });
+    return Object.assign(s, { code, camp, k, nom: nom || G().lire(code).espece.nom, max: s.pv, recharges: { fournaise: 2, maree: 2, floraison: 2, frenesie: 2 }, garde: false, poison: 0, brulure: 0, gele: false, immunise: 0, etourdi: false, controleUtilise: false, criUtilise: false, ralenti: 0 });
   }
 
   function creer(codesA, codesB, options) {
@@ -89,8 +106,10 @@
       nuit: !!options.nuit,
       rand: options.rand || Math.random,
       equipes: [codesA.map((c, k) => combattant(c, 0, k, nomsA[k], options.nuit, rangsA[k])), codesB.map((c, k) => combattant(c, 1, k, nomsB[k], options.nuit, rangsB[k]))],
-      file: [], tour: 0, journal: [], fini: false, gagnant: null
+      file: [], tour: 0, journal: [], fini: false, gagnant: null, objets: [0, 0]
     };
+    // Arène : adversaires renforcés (sans être des légendaires)
+    if (options.renfort) e.equipes[1].forEach(c => { c.pv = c.max = Math.round(c.pv * options.renfort.pv); c.attaque *= options.renfort.attaque; });
     // Légendaire : énormément de points de vie et une attaque renforcée
     if (options.boss) e.equipes[1].forEach(c => {
       c.pv = c.max = Math.round(c.pv * options.boss.pv); c.attaque *= options.boss.attaque;
@@ -125,7 +144,9 @@
         c.debutFait = true;
         c.garde = false;
         Object.keys(c.recharges).forEach(id => { if (c.recharges[id] > 0) c.recharges[id]--; });
+        if (c.immunise > 0) c.immunise--;
         if (c.poison > 0) { const d = Math.max(1, Math.round(c.max * 0.06)); c.pv = Math.max(0, c.pv - d); c.poison--; e.journal.push({ type: 'poison', qui: c, degats: d }); if (finir(e)) return null; if (c.pv <= 0) { e.file.shift(); continue; } }
+        if (c.brulure > 0) { const d = Math.max(1, Math.round(c.max * 0.05)); c.pv = Math.max(0, c.pv - d); c.brulure--; e.journal.push({ type: 'brulure', qui: c, degats: d }); if (finir(e)) return null; if (c.pv <= 0) { e.file.shift(); continue; } }
         let soin = 0;
         if (a(c, 'dormeur')) soin += 0.05;
         if (a(c, 'heliophile') && !e.nuit) soin += 0.08;
@@ -134,7 +155,8 @@
           const allie = vivants(e, c.camp).filter(x => x !== c).sort((x, y) => x.pv / x.max - y.pv / y.max)[0];
           if (allie) { const s = Math.round(allie.max * 0.08); allie.pv = Math.min(allie.max, allie.pv + s); e.journal.push({ type: 'soin', qui: allie, soin: s }); }
         }
-        if (c.etourdi) { c.etourdi = false; e.journal.push({ type: 'etourdi', qui: c }); passer(e); continue; }
+        if (c.etourdi) { c.etourdi = false; c.immunise = 2; e.journal.push({ type: 'etourdi', qui: c }); passer(e); continue; }
+        if (c.gele) { c.gele = false; c.immunise = 2; e.journal.push({ type: 'gel', qui: c }); passer(e); continue; }
       }
       return c;
     }
@@ -165,17 +187,56 @@
   function frapper(e, att, def, part, coup) {
     coup = coup || FRAPPE;
     if (!coup.sansEsquive && e.rand() < esquive(e, att, def)) { e.journal.push({ type: 'esquive', qui: att, cible: def, attaque: coup.nom }); return; }
-    const d = Math.max(1, Math.round(att.attaque * (coup.puissance || 1) * multiplicateur(att, def) * (0.85 + e.rand() * 0.3) * (part || 1) * (def.garde ? 0.5 : 1)));
+    const d = Math.max(1, Math.round(att.attaque * (att.brulure > 0 ? 0.85 : 1) * (coup.puissance || 1) * multiplicateur(att, def) * (0.85 + e.rand() * 0.3) * (part || 1) * (def.garde ? 0.5 : 1)));
     def.pv = Math.max(0, def.pv - d);
     e.journal.push({ type: 'coup', qui: att, cible: def, degats: d, attaque: coup.nom, garde: def.garde, efficace: BAT[att.element] === def.element, peuEfficace: BAT[def.element] === att.element });
     if (coup.draine && att.pv > 0) { const s = Math.min(att.max - att.pv, Math.round(d * coup.draine)); if (s > 0) { att.pv += s; e.journal.push({ type: 'soin', qui: att, soin: s }); } }
     if (coup.ralentit) def.ralenti = Math.max(def.ralenti, coup.ralentit);
     if (a(def, 'epines') && att.pv > 0) { const r = Math.max(1, Math.round(d * 0.15)); att.pv = Math.max(0, att.pv - r); e.journal.push({ type: 'epines', qui: def, cible: att, degats: r }); }
     if (def.pv <= 0) { e.journal.push({ type: 'ko', qui: def }); return; }
+    if (coup.statut) infliger(e, att, def, coup.statut);
     if (a(att, 'venin')) def.poison = 3;
     if (a(att, 'jet')) def.ralenti = 20;
     if (a(att, 'cri') && !att.criUtilise) { att.criUtilise = true; def.attaque *= 0.8; e.journal.push({ type: 'cri', qui: att, cible: def }); }
     if ((a(att, 'toile') || a(att, 'givre')) && !att.controleUtilise && e.rand() < 0.3) { att.controleUtilise = true; def.etourdi = true; e.journal.push({ type: 'immobilise', qui: att, cible: def }); }
+  }
+
+  // Statuts : brûlure (3 tours, 5 % des PV par tour et attaque réduite), gel et étourdissement (un tour perdu,
+  // puis 2 tours sans pouvoir être regelé ni étourdi), poison (3 tours, 6 % des PV). Un légendaire ne gèle pas.
+  function infliger(e, att, def, statut) {
+    Object.keys(statut).forEach(s => {
+      if (e.rand() >= statut[s] || def.pv <= 0) return;
+      if (s === 'brulure' && !def.brulure && def.element !== 'Feu') { def.brulure = 3; e.journal.push({ type: 'brule', qui: att, cible: def }); }
+      if (s === 'poison' && !def.poison) { def.poison = 3; e.journal.push({ type: 'empoisonne', qui: att, cible: def }); }
+      if ((s === 'gel' || s === 'etourdi') && !def.boss && !def.immunise && !def.gele && !def.etourdi) {
+        if (s === 'gel') def.gele = true; else def.etourdi = true;
+        e.journal.push({ type: s === 'gel' ? 'gele' : 'immobilise', qui: att, cible: def });
+      }
+    });
+  }
+  // Statuts en cours d'un combattant (pour l'affichage)
+  function statuts(c) {
+    const l = [];
+    if (c.brulure > 0) l.push({ id: 'brulure', emoji: '🔥', nom: 'Brûlure' });
+    if (c.poison > 0) l.push({ id: 'poison', emoji: '☠️', nom: 'Poison' });
+    if (c.gele) l.push({ id: 'gel', emoji: '❄️', nom: 'Gelée' });
+    if (c.etourdi) l.push({ id: 'etourdi', emoji: '💫', nom: 'Étourdie' });
+    if (c.garde) l.push({ id: 'garde', emoji: '🛡️', nom: 'En garde' });
+    if (c.ralenti > 0) l.push({ id: 'ralenti', emoji: '🐌', nom: 'Ralentie' });
+    return l;
+  }
+  // Utiliser un objet pendant son tour (camp de la créature qui joue) sur l'alliée k
+  function utiliserObjet(e, id, k) {
+    const att = actif(e); if (!att) return false;
+    const o = OBJETS_COMBAT[id]; if (!o || e.objets[att.camp] >= MAX_OBJETS) return false;
+    let al = e.equipes[att.camp][k]; if (!al || al.pv <= 0) al = att;
+    e.objets[att.camp]++;
+    const avant = al.pv;
+    if (id === 'baie') al.pv = Math.min(al.max, al.pv + Math.round(al.max * 0.4));
+    if (id === 'elixir') { al.poison = 0; al.brulure = 0; al.gele = false; al.etourdi = false; al.ralenti = 0; al.pv = Math.min(al.max, al.pv + Math.round(al.max * 0.15)); }
+    e.journal.push({ type: 'objet', qui: att, cible: al, objet: o.nom, soin: al.pv - avant });
+    passer(e);
+    return true;
   }
 
   // L'attaquant actif utilise l'attaque id (frappe par défaut) sur la cible k : de l'autre camp, ou de son camp pour un soin.
@@ -189,6 +250,14 @@
       att.garde = true; e.journal.push({ type: 'garde', qui: att });
       passer(e); return true; // la garde dure jusqu'au prochain tour : on ne la retire pas à la fin de celui-ci
     }
+    if (coup.cible === 'equipe') {
+      vivants(e, att.camp).forEach(al => {
+        const s = Math.min(al.max - al.pv, Math.round(al.max * 0.2));
+        al.pv += s; al.poison = 0; al.brulure = 0;
+        e.journal.push({ type: 'soin', qui: al, soin: s, par: att });
+      });
+      passer(e); return true;
+    }
     if (coup.cible === 'allie') {
       let al = e.equipes[att.camp][k]; if (!al || al.pv <= 0) al = att;
       const s = Math.min(al.max - al.pv, Math.round(al.max * 0.25));
@@ -201,7 +270,8 @@
     if (!cible) return false;
     if (coup.id === 'rugissement') {
       cible.attaque *= 0.85; e.journal.push({ type: 'cri', qui: att, cible });
-    } else if (a(att, 'souffle')) vivants(e, 1 - att.camp).forEach(c => frapper(e, att, c, 0.6, coup));
+    } else if (coup.zone) vivants(e, 1 - att.camp).forEach(c => frapper(e, att, c, 1, coup));
+    else if (a(att, 'souffle')) vivants(e, 1 - att.camp).forEach(c => frapper(e, att, c, 0.6, coup));
     else frapper(e, att, cible, 1, coup);
     passer(e);
     finir(e);
@@ -226,6 +296,11 @@
       if (blesse) return { k: blesse.k, id: 'soin' };
     }
     if (sp.id === 'garde' && pret('garde') && att.pv / att.max < 0.35) return { k: 0, id: 'garde' };
+    const ult = (ULTIMES[att.element] || ULTIMES.Neutre).id;
+    if (pret(ult)) {
+      const nbAdv = vivants(e, 1 - att.camp).length, blessees = vivants(e, att.camp).filter(c => c.pv / c.max < 0.6).length;
+      if (ult === 'floraison' ? blessees >= 2 : ult === 'frenesie' || nbAdv >= 2) return { k: choixIa(e), id: ult };
+    }
     const k = choixIa(e), sig = (SIGNATURES[att.element] || SIGNATURES.Neutre).id;
     if (pret(sig)) return { k, id: sig };
     if (sp.id === 'rugissement' && pret('rugissement') && e.tour <= 2) return { k, id: 'rugissement' };
@@ -269,7 +344,7 @@
     });
   }
 
-  const api = { puissance, BAT, attaques, choixIaComplet, stats, creer, actif, attaquer, choixIa, simuler, assaut, adversairesDuJour, multiplicateur };
+  const api = { OBJETS_COMBAT, MAX_OBJETS, RANG_ULTIME, ULTIMES, statuts, utiliserObjet, puissance, BAT, attaques, choixIaComplet, stats, creer, actif, attaquer, choixIa, simuler, assaut, adversairesDuJour, multiplicateur };
   if (enNode) module.exports = api;
   else racine.Combat = api;
 })(typeof self !== 'undefined' ? self : this);

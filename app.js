@@ -3,7 +3,7 @@
   'use strict';
   const H = window.Hybridex, S = window.Sync, G = window.Genetique, C = window.Contenu;
   const X = window.Croisement, D = window.Dessin, P = window.Partie, K = window.Carte, B = window.Combat, O = window.Objectifs;
-  const VERSION_APPLI = '3.3.1';
+  const VERSION_APPLI = '3.4.0';
   const COULEURS = { mathieu: '#b6f23c', priam: '#39d0ff', marion: '#ff5fa2' };
   const $ = id => document.getElementById(id);
 
@@ -1253,8 +1253,172 @@
   $('meilleure-equipe').addEventListener('click', () => proposerEquipe('equipe'));
   $('meilleure-defense').addEventListener('click', () => proposerEquipe('defense'));
 
+  // ---------- Duels en famille ----------
+  // Chaque téléphone rejoue le combat à partir des deux équipes, d'une graine commune et des coups gardés par le script.
+  let duelsCache = null, duelsCharge = 0;
+  const monCamp = d => d.de === joueur ? 0 : 1;
+  const aMoiDeJouer = d => {
+    if (d.etat !== 'encours') return false;
+    const e = moteurDuel(d); for (const c of d.coups) appliquerCoup(e, c);
+    const a = B.actif(e); return !!a && a.camp === monCamp(d);
+  };
+  function moteurDuel(d) {
+    return B.creer(d.equipeA.map(c => c.code), d.equipeB.map(c => c.code), { nuit: d.nuit, rand: X.graine(d.graine),
+      nomsA: d.equipeA.map(c => c.nom), nomsB: d.equipeB.map(c => c.nom), rangsA: d.equipeA.map(c => c.rang), rangsB: d.equipeB.map(c => c.rang) });
+  }
+  function appliquerCoup(e, c) { return c.type === 'objet' ? B.utiliserObjet(e, c.id, c.k) : B.attaquer(e, c.k, c.id); }
+  function monEquipeDuel() {
+    return profil.equipe.map(id => profil.creatures.find(x => x.id === id)).filter(Boolean).map(c => ({ code: c.code, rang: P.rang(c.xp), nom: nomDe(c.code, c.surnom) }));
+  }
+  async function afficherDuels(forcer) {
+    const z = $('duels'); if (!z) return;
+    if (!S.relie(joueur)) { z.innerHTML = ''; z.append(el('p', 'info', 'Relie la sauvegarde commune (Carnet, onglet Réglages) pour défier Marion, Priam ou Mathieu.')); return; }
+    if (forcer || !duelsCache || Date.now() - duelsCharge > 5000) {
+      if (!duelsCache) { z.innerHTML = ''; z.append(el('p', 'info', 'Chargement…')); }
+      const r = await S.duels(); duelsCharge = Date.now();
+      if (!r) { z.innerHTML = ''; z.append(el('p', 'info', 'Duels indisponibles : vérifie ta connexion, ou mets à jour le script de sauvegarde (version 6).')); return; }
+      duelsCache = r;
+    }
+    z.innerHTML = '';
+    const duels = (duelsCache.duels || []).slice().sort((a, b) => b.maj - a.maj), autres = H.JOUEURS.filter(j => j.id !== joueur);
+    // Résultats pas encore vus : récompense une fois
+    duels.filter(d => d.etat === 'fini').forEach(d => {
+      if ((profil.duelsVus || []).indexOf(d.id) >= 0) return;
+      const gagne = d.gagnant === monCamp(d);
+      const q = P.completer(profil); q.duelsVus = (q.duelsVus || []).concat([d.id]).slice(-80);
+      q.adn = (q.adn || 0) + (gagne ? 20 : 5); q.adnTotal = (q.adnTotal || 0) + (gagne ? 20 : 5);
+      enregistrerPartie(q);
+    });
+    duels.filter(d => d.etat === 'propose' || d.etat === 'encours' || (d.etat === 'fini' && Date.now() - d.maj < 3 * 864e5)).forEach(d => {
+      const autre = d.de === joueur ? d.a : d.de, l = el('div', 'duel-ligne'), t = el('div', 't');
+      let b = null, b2 = null;
+      if (d.etat === 'propose' && d.a === joueur) {
+        t.append(document.createTextNode(nomJoueur(autre) + ' te défie !'), el('span', 's', 'Accepte avec ton équipe actuelle'));
+        b = el('button', 'mini-bouton', 'Accepter'); b.addEventListener('click', () => repondreDuel(d, 'accepter'));
+        b2 = el('button', 'mini-bouton second', 'Refuser'); b2.addEventListener('click', () => repondreDuel(d, 'refuser'));
+      } else if (d.etat === 'propose') {
+        t.append(document.createTextNode('Défi envoyé à ' + nomJoueur(autre)), el('span', 's', 'En attente de sa réponse'));
+        b = el('button', 'mini-bouton second', 'Annuler'); b.addEventListener('click', () => repondreDuel(d, 'annuler'));
+      } else if (d.etat === 'encours') {
+        const moi = aMoiDeJouer(d);
+        t.append(document.createTextNode('Duel contre ' + nomJoueur(autre)));
+        if (moi) t.append(el('span', 'a-toi', 'À toi'));
+        t.append(el('span', 's', H.compter(d.coups.length, 'coup joué', 'coups joués')));
+        b = el('button', 'mini-bouton', moi ? 'Jouer' : 'Voir'); b.addEventListener('click', () => ouvrirDuel(d));
+        b2 = el('button', 'mini-bouton second', 'Abandonner'); b2.addEventListener('click', () => { if (confirmerUneFois(b2)) repondreDuel(d, 'abandonner'); });
+      } else {
+        const gagne = d.gagnant === monCamp(d);
+        t.append(document.createTextNode((gagne ? '🏆 Victoire contre ' : 'Défaite contre ') + nomJoueur(autre)), el('span', 's', d.abandon ? (d.abandon === joueur ? 'Tu as abandonné' : nomJoueur(d.abandon) + ' a abandonné') : 'Duel terminé'));
+      }
+      l.append(t); if (b) l.append(b); if (b2) l.append(b2);
+      z.append(l);
+    });
+    // Défier quelqu'un
+    autres.forEach(j => {
+      if (duels.some(d => (d.etat === 'propose' || d.etat === 'encours') && (d.de === j.id || d.a === j.id))) return;
+      const l = el('div', 'duel-ligne'), t = el('div', 't', nomJoueur(j.id));
+      const b = el('button', 'mini-bouton', 'Défier'); b.disabled = !profil.equipe.length;
+      b.addEventListener('click', async () => {
+        b.disabled = true; b.textContent = 'Envoi…';
+        const r = await S.poster({ duel: { action: 'proposer', a: j.id, equipe: monEquipeDuel(), nuit: (() => { const h = K.heureParis(); return h >= 20 || h < 7; })() } });
+        if (!r || !r.ok) { toast(r && r.erreur === 'deja' ? 'Un défi est déjà en cours.' : 'Défi impossible : vérifie ta connexion ou le script (version 6).'); }
+        else toast('Défi envoyé à ' + nomJoueur(j.id) + ' !');
+        afficherDuels(true);
+      });
+      l.append(t, b); z.append(l);
+    });
+    const cl = duelsCache.classement;
+    if (cl) { const c = el('div', 'classement-duels'); H.JOUEURS.forEach(j => { const x = cl[j.id] || { victoires: 0, defaites: 0 }; c.append(el('span', '', nomJoueur(j.id) + ' : ' + x.victoires + ' V · ' + x.defaites + ' D')); }); z.append(c); }
+  }
+  function confirmerUneFois(b) { if (b.dataset.sur) return true; b.dataset.sur = '1'; b.textContent = 'Sûr ?'; setTimeout(() => { delete b.dataset.sur; b.textContent = 'Abandonner'; }, 3000); return false; }
+  async function repondreDuel(d, action) {
+    const corps = { action, id: d.id };
+    if (action === 'accepter') { if (!profil.equipe.length) { toast('Choisis d\'abord ton équipe.'); return; } corps.equipe = monEquipeDuel(); }
+    const r = await S.poster({ duel: corps });
+    if (!r || !r.ok) { toast('Action impossible : vérifie ta connexion.'); afficherDuels(true); return; }
+    await afficherDuels(true);
+    if (action === 'accepter') ouvrirDuel(r.duel);
+  }
+  function ouvrirDuel(d) {
+    const moi = monCamp(d), lui = 1 - moi, autre = d.de === joueur ? d.a : d.de;
+    const miens = moi === 0 ? d.equipeA : d.equipeB, siens = moi === 0 ? d.equipeB : d.equipeA;
+    let n = 0; // coups déjà appliqués dans ce combat
+    lancerCombat(siens.map(c => c.code), siens.map(c => c.nom), {
+      titre: 'Duel contre ' + nomJoueur(autre), camp: moi, graine: d.graine, nuit: d.nuit, rangsB: siens.map(c => c.rang), nomAdversaire: nomJoueur(autre),
+      equipeA: { codes: miens.map(c => c.code), noms: miens.map(c => c.nom), rangs: miens.map(c => c.rang) },
+      dejaJoues: d.coups, surRejoue: () => { n = d.coups.length; },
+      surAction: (action) => {
+        const k = n++;
+        // Envoi répété en cas de coupure : le script ne compte un coup qu'une fois (numéro n)
+        const envoyer = async essai => {
+          const r = await S.poster({ duel: { action: 'jouer', id: d.id, n: k, camp: moi, coup: action } });
+          if (r && r.ok) return;
+          if (essai < 6) setTimeout(() => envoyer(essai + 1), 3000 * (essai + 1)); else toast('Ton coup n\'a pas pu être envoyé : rouvre le duel quand tu as du réseau.');
+        };
+        envoyer(0);
+      },
+      adversaire: (e, ouvert) => new Promise((res, rej) => {
+        let essais = 0;
+        const voir = async () => {
+          if (!ouvert()) return rej(new Error('fermé')); // le joueur a fermé le combat : on arrête d'attendre
+          const x = await S.duel(d.id);
+          if (x && x.coups.length > n && x.coups[n].camp === lui) { const c = x.coups[n]; n++; return res(c); }
+          if (x && x.etat === 'fini') return res(null);
+          if (++essais > 900) return rej(new Error('trop long'));
+          setTimeout(voir, 4000);
+        };
+        voir();
+      }),
+      surFin: (e, fin, victoire) => {
+        S.poster({ duel: { action: 'finir', id: d.id, gagnant: e.gagnant } }).then(() => afficherDuels(true));
+        fin.append(el('p', 'info', victoire ? 'Bravo ! +20 ADN.' : 'Pas de chance… +5 ADN pour avoir combattu.'));
+      }
+    });
+  }
+
+  // ---------- Arène à paliers ----------
+  function afficherArene() {
+    const z = $('arene'); if (!z) return; z.innerHTML = '';
+    const maintenant = Date.now(), et = P.etatArene(profil, maintenant), A = C.ARENE;
+    const tour = el('div', 'arene-tour');
+    for (let i = 1; i <= A.etages; i++) tour.append(el('span', (i < et.etage ? 'fait' : i === et.etage ? 'ici' : '') + (A.boss[i] ? ' boss' : '')));
+    if (et.fini) {
+      z.append(el('p', 'revelation', '🏆 Arène terminée cette semaine !'), tour, el('p', 'info', 'Elle recommence lundi, avec de nouveaux adversaires.'));
+      return;
+    }
+    const adv = P.adversairesArene(et.etage, maintenant);
+    z.append(el('div', 't', 'Étage ' + et.etage + ' sur ' + A.etages + (adv.estBoss ? ' · BOSS' : '')), tour);
+    const ligne = el('div', 'arene-adv');
+    adv.codes.forEach((c, k) => ligne.append(svgEl(c, 'ar' + k)));
+    if (adv.estBoss) ligne.append(el('span', 'boss-tag', adv.noms[0]));
+    z.append(ligne);
+    const r = A.recompenses[et.etage], txtR = 'Récompense : ' + (8 + 2 * et.etage) + ' ADN' + (r ? Object.keys(r).map(k => ' + ' + (k === 'adn' ? r[k] + ' ADN' : r[k] + ' ' + ({ baie: 'baie' + (r[k] > 1 ? 's' : ''), elixir: 'élixir' + (r[k] > 1 ? 's' : ''), appat: 'appât', serum: 'sérum' })[k])).join('') : '');
+    z.append(el('p', 'info', txtR + '. ' + (et.reste ? 'Défaites possibles aujourd\'hui : ' + et.reste + '.' : 'Plus de tentative aujourd\'hui : reviens demain !') + ' Remise à zéro chaque lundi.'));
+    const b = el('button', 'bouton', 'Combattre l\'étage ' + et.etage);
+    b.disabled = !et.reste || !equipeCodes('equipe').length;
+    b.addEventListener('click', () => {
+      const etage = et.etage, ids = profil.equipe.slice();
+      lancerCombat(adv.codes, adv.noms, { titre: 'Arène · étage ' + etage, rangsB: adv.rangs, boss: adv.boss, renfort: adv.renfort,
+        surFin: (e, fin, victoire) => {
+          const xp = P.resultatCombat(profil, victoire, jourIci(), Date.now(), false, ids);
+          const r2 = P.resultatArene(xp.profil, victoire, etage, Date.now());
+          if (r2.erreur) { fin.append(el('p', 'info', r2.erreur)); return; }
+          enregistrerPartie(r2.profil);
+          if (victoire) {
+            const g = r2.gains, morceaux = ['+' + g.adn + ' ADN'];
+            if (g.baie) morceaux.push(g.baie + ' 🍓'); if (g.elixir) morceaux.push(g.elixir + ' 🧪'); if (g.serum) morceaux.push(g.serum + ' 💉'); if (g.appat) morceaux.push(g.appat + ' 🍖');
+            fin.append(el('p', 'revelation', etage === C.ARENE.etages ? '🏆 Tu as vaincu l\'arène !' : 'Étage ' + etage + ' réussi !'), el('p', 'info', 'Gagné : ' + morceaux.join(', ') + '.'));
+          } else fin.append(el('p', 'info', 'Tu restes à l\'étage ' + etage + '. ' + (P.etatArene(r2.profil, Date.now()).reste ? 'Tu peux réessayer.' : 'Plus de tentative aujourd\'hui.')));
+          xp.montees.forEach(m => { const c = r2.profil.creatures.find(x => x.id === m.id); if (c) fin.append(el('p', 'revelation', nomDe(c.code, c.surnom) + ' devient ' + m.nom + ' !')); });
+        } });
+    });
+    z.append(b);
+  }
+
   function afficherCombats() {
     if (!profil) return;
+    afficherArene();
+    afficherDuels();
     $('aide-equipe').textContent = profil.reglages && profil.reglages.equipeAuto ? 'Automatique : tes 3 créatures les plus fortes (✨ pour changer).' : 'Touche une case pour choisir une créature.';
     if (!profil.equipe.length) profil = P.choisirEquipe(profil, 'equipe', profil.creatures.slice(-3).map(c => c.id)); // équipe proposée au départ
     trio('trio-equipe', 'equipe'); trio('trio-defense', 'defense');
@@ -1283,32 +1447,47 @@
     });
   }
 
-  // Arène : le joueur choisit la cible de chacune de ses créatures, l'ordi joue les autres
+  // Arène : le joueur choisit l'attaque et la cible de chacune de ses créatures ; l'ordi (ou l'autre joueur, en duel) joue les autres.
+  // options : titre, rangsB, boss (multiplicateurs), graine (hasard partagé), camp (0 ou 1 : de quel côté je joue),
+  //   equipeA (codes imposés, duel), adversaire(e) → Promise<action> (duel : coups de l'autre joueur),
+  //   surAction(action) (duel : envoyer mon coup), surFin(e, zone) (résultat propre au mode), sansObjets.
   function lancerCombat(codesB, nomsB, options) {
     options = options || {};
-    const ids = profil.equipe.filter(id => codeDe(id));
-    if (!ids.length) { toast('Choisis d\'abord ton équipe.'); return; }
+    const moi = options.camp || 0, lui = 1 - moi;
+    const ids = options.equipeA ? [] : profil.equipe.filter(id => codeDe(id));
+    if (!options.equipeA && !ids.length) { toast('Choisis d\'abord ton équipe.'); return; }
     const heure = K.heureParis();
-    const e = B.creer(ids.map(codeDe), codesB, { nuit: heure >= 20 || heure < 7, nomsA: ids.map(id => { const c = profil.creatures.find(x => x.id === id); return nomDe(c.code, c.surnom); }), nomsB,
-      rangsA: ids.map(id => P.rang((profil.creatures.find(x => x.id === id) || {}).xp)), rangsB: options.rangsB || [] });
-    let vu = 0;
+    const creaDe = id => profil.creatures.find(x => x.id === id) || {};
+    const mesCodes = options.equipeA ? options.equipeA.codes : ids.map(codeDe);
+    const mesNoms = options.equipeA ? options.equipeA.noms : ids.map(id => nomDe(creaDe(id).code, creaDe(id).surnom));
+    const mesRangs = options.equipeA ? options.equipeA.rangs : ids.map(id => P.rang(creaDe(id).xp));
+    const cA = moi === 0 ? mesCodes : codesB, cB = moi === 0 ? codesB : mesCodes;
+    const e = B.creer(cA, cB, { nuit: options.nuit !== undefined ? options.nuit : heure >= 20 || heure < 7,
+      nomsA: moi === 0 ? mesNoms : nomsB, nomsB: moi === 0 ? nomsB : mesNoms,
+      rangsA: moi === 0 ? mesRangs : options.rangsB || [], rangsB: moi === 0 ? options.rangsB || [] : mesRangs,
+      boss: options.boss, renfort: options.renfort, rand: options.graine ? X.graine(options.graine) : undefined });
+    // Duel : on rejoue d'abord les coups déjà joués
+    (options.dejaJoues || []).forEach(c => { if (!e.fini && B.actif(e)) (c.type === 'objet' ? B.utiliserObjet(e, c.id, c.k) : B.attaquer(e, c.k, c.id)); });
+    if (options.surRejoue) options.surRejoue();
+    const utilises = {}; // objets consommés pendant ce combat
+    let vu = options.dejaJoues ? e.journal.length : 0, occupe = false;
     ambiance('combat');
     ouvrirModale(f => {
       f.append(el('h2', 'sous-titre', options.titre || 'Combat du jour'));
-      const arene = el('div', 'arene'), campB = el('div', 'camp'), campA = el('div', 'camp'), journal = el('div', 'journal-combat'), vs = el('div', 'vs', e.nuit ? 'Il fait nuit : les nocturnes sont avantagées' : 'Il fait jour');
+      const arene = el('div', 'arene'), campHaut = el('div', 'camp'), campBas = el('div', 'camp'), journal = el('div', 'journal-combat'), vs = el('div', 'vs', e.nuit ? 'Il fait nuit : les nocturnes sont avantagées' : 'Il fait jour');
       const cartes = [[], []];
-      [[campA, 0], [campB, 1]].forEach(([z, camp]) => e.equipes[camp].forEach((c, k) => {
-        const d = el('button', 'combattant'), pv = el('div', 'pv'), barre = el('div');
+      [[campBas, moi], [campHaut, lui]].forEach(([z, camp]) => e.equipes[camp].forEach((c, k) => {
+        const d = el('button', 'combattant'), pv = el('div', 'pv'), barre = el('div'), st = el('div', 'statuts');
         pv.append(barre);
         const efficacite = el('span', 'efficacite');
-        d.append(efficacite, el('span', 'elt elt-' + c.element, c.element), svgEl(c.code, 'cb' + camp + k, camp === 0 ? (e.equipes[0][k].rang || 0) : 0, false, decorDe(c.code)), el('div', 'n', c.nom), pv);
-        d.addEventListener('click', () => camp === 1 ? viser(k) : soigner(k));
-        z.append(d); cartes[camp].push({ d, barre, efficacite });
+        d.append(efficacite, el('span', 'elt elt-' + c.element, c.element), svgEl(c.code, 'cb' + camp + k, c.rang || 0, false, decorDe(c.code)), el('div', 'n', c.nom), pv, st);
+        d.addEventListener('click', () => camp === lui ? viser(k) : soigner(k));
+        z.append(d); cartes[camp].push({ d, barre, efficacite, st });
       }));
       const coups = el('div', 'coups');
-      arene.append(campB, vs, journal, campA, coups);
+      arene.append(campHaut, vs, journal, campBas, coups);
       f.append(arene);
-      let choisi = 'frappe';
+      let choisi = 'frappe', objetChoisi = null;
       const fin = el('div'); f.append(fin);
 
       function phrase(j) {
@@ -1317,94 +1496,164 @@
           case 'garde': return j.qui.nom + ' se met en garde';
           case 'esquive': return j.cible.nom + ' esquive !';
           case 'ko': return j.qui.nom + ' est K.O.';
-          case 'poison': return j.qui.nom + ' souffre du venin (' + j.degats + ')';
+          case 'poison': return j.qui.nom + ' souffre du poison (' + j.degats + ')';
+          case 'brulure': return j.qui.nom + ' brûle (' + j.degats + ')';
+          case 'brule': return j.cible.nom + ' prend feu !';
+          case 'empoisonne': return j.cible.nom + ' est empoisonnée !';
+          case 'gele': return j.cible.nom + ' est gelée !';
+          case 'gel': return j.qui.nom + ' est gelée et ne bouge pas';
           case 'soin': return (j.par && j.par !== j.qui ? j.par.nom + ' soigne ' + j.qui.nom + ' : +' : j.qui.nom + ' récupère ') + j.soin + ' PV';
+          case 'objet': return j.qui.nom + ' utilise ' + j.objet + (j.soin ? ' sur ' + j.cible.nom + ' : +' + j.soin + ' PV' : ' sur ' + j.cible.nom);
           case 'epines': return 'Les épines de ' + j.qui.nom + ' blessent ' + j.cible.nom;
-          case 'immobilise': return j.cible.nom + ' est immobilisée !';
+          case 'immobilise': return j.cible.nom + ' est étourdie !';
           case 'etourdi': return j.qui.nom + ' ne peut pas bouger';
           case 'cri': return 'Le cri de ' + j.qui.nom + ' affaiblit ' + j.cible.nom;
           default: return '';
         }
       }
+      // Petits chiffres qui s'envolent au-dessus des cartes, et secousse de la cible
+      function effets(nouv) {
+        nouv.forEach((j, i) => {
+          const cible = j.type === 'coup' || j.type === 'esquive' || j.type === 'epines' ? j.cible : j.type === 'objet' ? j.cible : j.qui;
+          if (!cible || cible.camp === undefined) return;
+          const x = cartes[cible.camp][cible.k]; if (!x) return;
+          let t = '', cl = '';
+          if (j.type === 'coup' || j.type === 'poison' || j.type === 'brulure' || j.type === 'epines') { t = '−' + j.degats; cl = j.efficace ? 'fort' : ''; }
+          if (j.type === 'soin' || (j.type === 'objet' && j.soin)) { t = '+' + j.soin; cl = 'soin'; }
+          if (j.type === 'esquive') { t = 'Esquive'; cl = 'esq'; }
+          if (j.type === 'gele') { t = '❄️'; } if (j.type === 'brule') { t = '🔥'; } if (j.type === 'empoisonne') { t = '☠️'; } if (j.type === 'immobilise') { t = '💫'; }
+          if (!t) return;
+          const n = el('span', 'chiffre ' + cl, t); n.style.animationDelay = (i * 90) + 'ms';
+          x.d.append(n); setTimeout(() => n.remove(), 1100 + i * 90);
+          if (j.type === 'coup') { x.d.classList.remove('secoue'); void x.d.offsetWidth; x.d.classList.add('secoue'); }
+          if (j.type === 'coup' && j.qui && cartes[j.qui.camp][j.qui.k]) { const a = cartes[j.qui.camp][j.qui.k].d; a.classList.remove('elan', 'elan-bas'); void a.offsetWidth; a.classList.add(j.qui.camp === moi ? 'elan' : 'elan-bas'); }
+        });
+      }
       function rendre() {
         const actifC = e.fini ? null : B.actif(e);
+        const nouv = e.journal.slice(vu);
         [0, 1].forEach(camp => e.equipes[camp].forEach((c, k) => {
           const x = cartes[camp][k];
           x.barre.style.transform = 'scaleX(' + Math.max(0, c.pv / c.max) + ')';
           x.d.classList.toggle('ko', c.pv <= 0);
           x.d.classList.toggle('actif-tour', c === actifC);
-          const monTour = !!actifC && actifC.camp === 0, coupChoisi = monTour ? B.attaques(actifC).find(y => y.id === choisi) : null;
-          const versAllie = coupChoisi && coupChoisi.cible === 'allie';
-          x.d.classList.toggle('ciblable', monTour && c.pv > 0 && (versAllie ? camp === 0 : camp === 1 && !(coupChoisi && coupChoisi.cible === 'soi')));
-          // Indice d'efficacité de l'élément de la créature qui joue contre chaque adversaire
-          const eff = monTour && camp === 1 && c.pv > 0 ? (B.BAT[actifC.element] === c.element ? 'fort' : B.BAT[c.element] === actifC.element ? 'faible' : '') : '';
+          const monTour = !!actifC && actifC.camp === moi && !occupe;
+          const coupChoisi = monTour && !objetChoisi ? B.attaques(actifC).find(y => y.id === choisi) : null;
+          const versAllie = objetChoisi || (coupChoisi && coupChoisi.cible === 'allie');
+          x.d.classList.toggle('ciblable', monTour && c.pv > 0 && (versAllie ? camp === moi : camp === lui && !(coupChoisi && (coupChoisi.cible === 'soi' || coupChoisi.cible === 'equipe'))));
+          const eff = monTour && camp === lui && c.pv > 0 ? (B.BAT[actifC.element] === c.element ? 'fort' : B.BAT[c.element] === actifC.element ? 'faible' : '') : '';
           x.efficacite.textContent = eff === 'fort' ? 'Super efficace' : eff === 'faible' ? 'Résiste' : '';
           x.efficacite.className = 'efficacite ' + eff;
+          x.st.textContent = c.pv > 0 ? B.statuts(c).map(s => s.emoji).join('') : '';
+          x.st.title = B.statuts(c).map(s => s.nom).join(', ');
         }));
         afficherCoups(actifC);
-        const nouveaux = e.journal.slice(vu).map(phrase).filter(Boolean); vu = e.journal.length;
+        effets(nouv);
+        const nouveaux = nouv.map(phrase).filter(Boolean); vu = e.journal.length;
         let texte = nouveaux.slice(-2).join(' · ');
-        if (actifC && actifC.camp === 0) {
+        if (actifC && actifC.camp === moi && !occupe) {
           const cc = B.attaques(actifC).find(y => y.id === choisi);
-          texte = (texte ? texte + '. ' : '') + 'À ' + actifC.nom + ' : ' + (cc.cible === 'allie' ? 'touche une alliée à soigner.' : cc.cible === 'soi' ? 'appuie sur Garde.' : 'touche un adversaire.');
-        }
+          texte = (texte ? texte + '. ' : '') + 'À ' + actifC.nom + ' : ' + (objetChoisi ? 'touche l\'alliée qui reçoit l\'objet.' : cc.cible === 'allie' ? 'touche une alliée à soigner.' : cc.cible === 'soi' || cc.cible === 'equipe' ? 'appuie sur ' + cc.nom + '.' : 'touche un adversaire.');
+        } else if (actifC && actifC.camp === lui && options.adversaire) texte = (texte ? texte + '. ' : '') + 'Au tour de ' + (options.nomAdversaire || 'l\'adversaire') + '…';
         if (texte) journal.textContent = texte;
         return actifC;
       }
-      // Barre des 3 attaques de la créature qui joue
+      const restant = id => ((profil.outils && profil.outils[id]) || 0) - (utilises[id] || 0);
+      // Barre des attaques (3, ou 4 au rang Experte) et sac d'objets
       function afficherCoups(c) {
         coups.innerHTML = '';
-        if (!c || c.camp !== 0) { coups.classList.add('attente'); return; }
+        if (!c || c.camp !== moi || occupe) { coups.classList.add('attente'); coups.classList.remove('quatre'); return; }
         coups.classList.remove('attente');
         const liste = B.attaques(c);
+        coups.classList.toggle('quatre', liste.length + 1 > 4);
         if (!liste.some(x => x.id === choisi && x.attente === 0)) choisi = 'frappe';
         liste.forEach(x => {
-          const b = el('button', 'coup' + (x.id === choisi ? ' choisi' : '') + (x.attente ? ' recharge' : ''));
+          const b = el('button', 'coup' + (x.id === choisi && !objetChoisi ? ' choisi' : '') + (x.attente ? ' recharge' : '') + (x.id === (B.ULTIMES[c.element] || {}).id ? ' ultime' : ''));
           b.disabled = x.attente > 0;
           b.append(el('span', 't', x.nom), el('span', 's', x.attente ? 'prête dans ' + H.compter(x.attente, 'tour') : x.texte));
           b.addEventListener('click', () => {
-            if (x.cible === 'soi') { vibrer(8); choisi = 'frappe'; B.attaquer(e, 0, x.id); suite(); return; }
+            objetChoisi = null;
+            if (x.cible === 'soi' || x.cible === 'equipe') { vibrer(8); choisi = 'frappe'; jouer({ type: 'attaque', k: 0, id: x.id }); return; }
             choisi = x.id; rendre();
           });
           coups.append(b);
         });
+        // Sac : objets de combat (2 par combat)
+        if (!options.sansObjets) {
+          const dispo = Object.keys(B.OBJETS_COMBAT).filter(id => restant(id) > 0);
+          const sac = el('button', 'coup sac' + (objetChoisi ? ' choisi' : ''));
+          const plus = e.objets[moi] >= B.MAX_OBJETS;
+          sac.disabled = !dispo.length || plus;
+          sac.append(el('span', 't', '🎒 Sac'), el('span', 's', plus ? 'déjà 2 objets utilisés' : dispo.length ? dispo.map(id => B.OBJETS_COMBAT[id].emoji + ' ' + restant(id)).join('  ') : 'vide (boutique du labo)'));
+          sac.addEventListener('click', () => ouvrirSac());
+          coups.append(sac);
+        }
+      }
+      function ouvrirSac() {
+        const dispo = Object.keys(B.OBJETS_COMBAT).filter(id => restant(id) > 0);
+        if (dispo.length === 1) { objetChoisi = dispo[0]; rendre(); return; }
+        objetChoisi = objetChoisi === dispo[0] ? dispo[1] : dispo[0]; // un appui passe d'un objet à l'autre
+        rendre();
+        journal.textContent = B.OBJETS_COMBAT[objetChoisi].emoji + ' ' + B.OBJETS_COMBAT[objetChoisi].nom + ' : ' + B.OBJETS_COMBAT[objetChoisi].texte + '. Touche une alliée (ou encore le sac pour l\'autre objet).';
+      }
+      // Une action (la mienne ou celle de l'adversaire) appliquée au moteur
+      function appliquer(action) {
+        if (action.type === 'objet') return B.utiliserObjet(e, action.id, action.k);
+        return B.attaquer(e, action.k, action.id);
+      }
+      function jouer(action) {
+        if (action.type === 'objet') utilises[action.id] = (utilises[action.id] || 0) + 1;
+        appliquer(action);
+        if (options.surAction) options.surAction(action, e);
+        suite();
       }
       function suite() {
         const c = rendre();
         if (e.fini) return terminer();
-        if (c.camp === 1) setTimeout(() => { const ia = B.choixIaComplet(e); B.attaquer(e, ia.k, ia.id); suite(); }, reduit() ? 300 : 700);
+        if (c.camp === lui) {
+          if (options.adversaire) {
+            occupe = true; rendre();
+            options.adversaire(e, () => arene.isConnected).then(action => { occupe = false; if (action && !e.fini) appliquer(action); suite(); })
+              .catch(() => { occupe = false; journal.textContent = 'Connexion perdue : rouvre le duel plus tard.'; });
+          } else setTimeout(() => { const ia = B.choixIaComplet(e); B.attaquer(e, ia.k, ia.id); suite(); }, reduit() ? 300 : 700);
+        }
       }
       function viser(k) {
         const c = e.fini ? null : B.actif(e);
-        if (!c || c.camp !== 0 || e.equipes[1][k].pv <= 0) return;
+        if (!c || c.camp !== moi || occupe || objetChoisi || e.equipes[lui][k].pv <= 0) return;
         const cc = B.attaques(c).find(y => y.id === choisi);
         if (cc && cc.cible !== 'adversaire') return;
         vibrer(8);
-        const cible = cartes[1][k].d; cible.classList.add('touche'); setTimeout(() => cible.classList.remove('touche'), 160);
         const id = choisi; choisi = 'frappe';
-        B.attaquer(e, k, id); suite();
+        jouer({ type: 'attaque', k, id });
       }
       function soigner(k) {
         const c = e.fini ? null : B.actif(e);
-        if (!c || c.camp !== 0 || choisi !== 'soin' || e.equipes[0][k].pv <= 0) return;
+        if (!c || c.camp !== moi || occupe || e.equipes[moi][k].pv <= 0) return;
+        if (objetChoisi) { vibrer(8); const id = objetChoisi; objetChoisi = null; jouer({ type: 'objet', id, k }); return; }
+        if (choisi !== 'soin') return;
         vibrer(8); choisi = 'frappe';
-        B.attaquer(e, k, 'soin'); suite();
+        jouer({ type: 'attaque', k, id: 'soin' });
       }
       function terminer() {
-        const victoire = e.gagnant === 0;
-        const r = P.resultatCombat(profil, victoire, jourIci(), Date.now(), !options.titre, ids);
-        enregistrerPartie(r.profil);
+        const victoire = e.gagnant === moi;
+        if (Object.keys(utilises).length) enregistrerPartie(P.consommerObjets(profil, utilises));
         journal.textContent = victoire ? 'Victoire !' : 'Défaite…';
         journal.style.color = victoire ? 'var(--adn)' : 'var(--rose)';
         if (victoire) { vibrer(20); feter('victoire'); } else son('rate');
-        if (r.recompense === 'appat') fin.append(el('p', 'revelation', 'Récompense : un appât'));
-        fin.append(el('p', 'info', 'Expérience : +' + (victoire ? 8 : 3) + ' pour chaque créature de ton équipe.'));
-        r.montees.forEach(m => {
-          const c = r.profil.creatures.find(x => x.id === m.id);
-          const l = el('div', 'montee'); l.append(dessinDe(c, 'mo' + m.id.replace(/\W/g, '')), el('p', 'revelation', nomDe(c.code, c.surnom) + ' devient ' + m.nom + ' !'));
-          fin.append(l);
-        });
-        if (r.montees.length) setTimeout(() => feter('decouverte'), 400);
+        if (options.surFin) options.surFin(e, fin, victoire);
+        else {
+          const r = P.resultatCombat(profil, victoire, jourIci(), Date.now(), !options.titre, ids);
+          enregistrerPartie(r.profil);
+          if (r.recompense === 'appat') fin.append(el('p', 'revelation', 'Récompense : un appât'));
+          fin.append(el('p', 'info', 'Expérience : +' + (victoire ? 8 : 3) + ' pour chaque créature de ton équipe.'));
+          r.montees.forEach(m => {
+            const c = r.profil.creatures.find(x => x.id === m.id);
+            const l = el('div', 'montee'); l.append(dessinDe(c, 'mo' + m.id.replace(/\W/g, '')), el('p', 'revelation', nomDe(c.code, c.surnom) + ' devient ' + m.nom + ' !'));
+            fin.append(l);
+          });
+          if (r.montees.length) setTimeout(() => feter('decouverte'), 400);
+        }
         const b = el('button', 'bouton', 'Fermer'); b.addEventListener('click', () => { fermerModale(); afficherCombats(); afficherCarnet(); }); fin.append(b);
       }
       suite();

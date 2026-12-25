@@ -58,6 +58,11 @@
       return j.ok && j[champ] !== undefined ? j[champ] : null;
     } catch (e) { return null; }
   }
+  // Réponse complète (duels : la liste et le classement)
+  async function lireTout(param) {
+    const c = lireConf(); if (!c) return null;
+    try { const r = await fetch(adresse(c) + '&' + param + '=1', { cache: 'no-store' }); const j = await r.json(); return j.ok ? j : null; } catch (e) { return null; }
+  }
   async function poster(corps) {
     const c = lireConf(); if (!c) return null;
     try {
@@ -70,6 +75,7 @@
   racine.Sync = {
     conf: lireConf, configurer: ecrireConf, telecharger, envoyer, tester, relie,
     autres: () => lire('autres', 'autres'), echanges: () => lire('echanges', 'echanges'), noms: () => lire('noms', 'noms'), especes: () => lire('especes', 'especes'), raid: semaine => lire('raid=' + encodeURIComponent(semaine) + '&x', 'raid'), poster,
+    duels: () => lireTout('duels'), duel: id => lire('duel=' + encodeURIComponent(id) + '&x', 'duel'),
     etat: () => etat, surChangement: f => { surEtat = f; }
   };
 })(typeof self !== 'undefined' ? self : this);

@@ -45,7 +45,7 @@ const bete = (id, code) => ({ id, code: code || '4247030000815215556430685477', 
 test('version et joueurs sans clé', () => {
   const m = monde();
   const r = m.get({ version: '1' });
-  assert.strictEqual(r.version, 5);
+  assert.strictEqual(r.version, 6);
   assert.deepStrictEqual(r.joueurs, ['mathieu', 'priam', 'marion']);
 });
 
@@ -157,5 +157,22 @@ test('notifications : un message ntfy par œuf prêt, une seule fois', () => {
   assert.ok(/hybridex-priam-test/.test(m.ctx.envois[0].url));
   m.ctx.verifierOeufs();
   assert.strictEqual(m.ctx.envois.length, 1, 'pas deux fois');
+});
+test('duel : proposer, accepter, coups dans l\'ordre, fin et classement', () => {
+  const m = monde(), eq = [{ code: '4247230000815215556430685477', rang: 1, nom: 'A' }];
+  const d = m.post({ joueur: 'mathieu', cle: 'km', duel: { action: 'proposer', a: 'marion', equipe: eq } }).duel;
+  assert.strictEqual(d.etat, 'propose');
+  assert.strictEqual(m.post({ joueur: 'mathieu', cle: 'km', duel: { action: 'proposer', a: 'marion', equipe: eq } }).erreur, 'deja');
+  assert.strictEqual(m.post({ joueur: 'priam', cle: 'kp', duel: { action: 'accepter', id: d.id, equipe: eq } }).erreur, 'duel', 'un autre joueur ne peut pas accepter');
+  assert.strictEqual(m.post({ joueur: 'marion', cle: 'kn', duel: { action: 'accepter', id: d.id, equipe: eq } }).duel.etat, 'encours');
+  assert.strictEqual(m.post({ joueur: 'marion', cle: 'kn', duel: { action: 'jouer', id: d.id, n: 0, camp: 0, coup: { type: 'attaque', k: 0, id: 'frappe' } } }).erreur, 'camp', 'pas le camp de l\'autre');
+  m.post({ joueur: 'mathieu', cle: 'km', duel: { action: 'jouer', id: d.id, n: 0, camp: 0, coup: { type: 'attaque', k: 0, id: 'frappe' } } });
+  const r = m.post({ joueur: 'mathieu', cle: 'km', duel: { action: 'jouer', id: d.id, n: 0, camp: 0, coup: { type: 'attaque', k: 0, id: 'frappe' } } });
+  assert.ok(r.ignore, 'coup envoyé deux fois : compté une fois'); assert.strictEqual(r.duel.coups.length, 1);
+  m.post({ joueur: 'marion', cle: 'kn', duel: { action: 'finir', id: d.id, gagnant: 1 } });
+  const g = m.get({ joueur: 'mathieu', cle: 'km', duels: 1 });
+  assert.strictEqual(g.duels[0].etat, 'fini');
+  assert.strictEqual(g.classement.marion.victoires, 1); assert.strictEqual(g.classement.mathieu.defaites, 1);
+  assert.strictEqual(m.get({ joueur: 'priam', cle: 'kp', duel: d.id }).duel, null, 'un duel n\'est visible que par ses deux joueurs');
 });
 console.log(n + ' tests réussis');

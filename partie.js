@@ -131,6 +131,12 @@
     return { niveau: k + 1, titre: N[k].titre, total: t, prochain: suivant ? suivant.adn : null, part: suivant ? (t - N[k].adn) / (suivant.adn - N[k].adn) : 1 };
   }
   function prixDe(p, article) { return article.id === 'incubateur' ? [300, 800][(p.outils && p.outils.incubateur) || 0] : article.prix; }
+  // Objets de combat utilisés pendant un combat : retirés de l'inventaire
+  function consommerObjets(profil, utilises) {
+    const p = completer(profil);
+    Object.keys(utilises || {}).forEach(id => { p.outils[id] = Math.max(0, (p.outils[id] || 0) - utilises[id]); });
+    return p;
+  }
   function acheter(profil, id) {
     const p = completer(profil), art = C().BOUTIQUE.find(x => x.id === id);
     if (!art) return { erreur: 'Article inconnu.' };
@@ -712,7 +718,54 @@
     return out.filter((e, i) => !out.slice(0, i).some(o => o.ids.slice().sort().join() === e.ids.slice().sort().join()));
   }
 
-  const api = { equipesProposees, mythiqueDe, progresMythiques, collections, MEDAILLES, DEBLOCAGES, debloque, nouveautes, prochainDeblocage, CHAMPS_JOURNAL, noterJournal, RANGS, rang, progression, genesCaches, niveauJoueur, legendaire, noterAssaut, assautDuJourFait, recompenseLegendaire, projetFamille, reclamerFamille, commandes, livrer, remplit, acheter, prixDe, accelerer, sequencer, relacher, valeurRelache, GAINS, completer, lancer, eclore, noter, indices, renommer, duree, nbIncubateurs, dejaVue, capturer, rater, rencontresDuJour, rencontre, consommer,
+  // ---------- Arène à paliers ----------
+  function semaineDe(maintenant) { return O().semaine(O().jourParis(new Date(maintenant))); }
+  function etatArene(profil, maintenant) {
+    const p = completer(profil), sem = semaineDe(maintenant), jour = O().jourParis(new Date(maintenant));
+    const a = p.arene && p.arene.semaine === sem ? p.arene : { semaine: sem, etage: 1, meilleur: 0 };
+    const defaites = a.defaites && a.defaites.jour === jour ? a.defaites.n : 0;
+    return { semaine: sem, etage: a.etage, meilleur: a.meilleur || 0, defaites, reste: Math.max(0, C().ARENE.defaitesParJour - defaites), fini: a.etage > C().ARENE.etages };
+  }
+  // Adversaires d'un étage : les mêmes pour tout le monde la même semaine
+  function adversairesArene(etage, maintenant) {
+    const A = C().ARENE, rand = X().graine('arene:' + semaineDe(maintenant) + ':' + etage);
+    const boss = A.boss[etage];
+    if (boss) {
+      const code = boss === 'legendaire' ? legendaire(maintenant).code : C().MYTHIQUES.find(m => m.id === boss).code;
+      const nom = boss === 'legendaire' ? legendaire(maintenant).nom : C().MYTHIQUES.find(m => m.id === boss).nom;
+      const f = 2.2 + etage * 0.12;
+      return { codes: [code], noms: [nom], rangs: [Math.min(4, Math.floor(etage / 5))], boss: { pv: f, attaque: 1 + etage * 0.035 }, estBoss: true };
+    }
+    const fond = C().FONDATRICES.filter(x => etage >= 8 || x.rarete < 3);
+    const codes = [0, 1, 2].map(() => X().individu(fond[Math.floor(rand() * fond.length)], rand));
+    const rang = Math.min(3, Math.floor((etage - 1) / 5));
+    return { codes, noms: codes.map(c => G().lire(c).espece.nom), rangs: [rang, rang, rang], renfort: { pv: 1 + etage * 0.022, attaque: 1 + etage * 0.014 }, estBoss: false };
+  }
+  // Résultat d'un combat d'arène : étage suivant et récompense, ou une défaite comptée
+  function resultatArene(profil, victoire, etage, maintenant) {
+    const p = completer(profil), et = etatArene(p, maintenant), A = C().ARENE;
+    if (etage !== et.etage) return { erreur: 'Cet étage n\'est pas le bon.' };
+    const jour = O().jourParis(new Date(maintenant));
+    const a = Object.assign({ semaine: et.semaine, etage: 1, meilleur: 0 }, p.arene && p.arene.semaine === et.semaine ? p.arene : {});
+    const gains = { adn: 0 };
+    if (victoire) {
+      gains.adn = 8 + 2 * etage;
+      const r = A.recompenses[etage] || {};
+      Object.keys(r).forEach(k => { gains[k] = (gains[k] || 0) + r[k]; });
+      gagner(p, gains.adn);
+      ['baie', 'elixir', 'serum'].forEach(k => { if (gains[k]) p.outils[k] = (p.outils[k] || 0) + gains[k]; });
+      if (gains.appat) p.appats += gains.appat;
+      a.etage = etage + 1; a.meilleur = Math.max(a.meilleur || 0, etage);
+      p.totaux.areneMeilleur = Math.max(p.totaux.areneMeilleur || 0, etage);
+      if (etage === A.etages) p.totaux.areneFinie = (p.totaux.areneFinie || 0) + 1;
+    } else {
+      a.defaites = { jour, n: (a.defaites && a.defaites.jour === jour ? a.defaites.n : 0) + 1 };
+    }
+    p.arene = a;
+    return { profil: p, gains };
+  }
+
+  const api = { etatArene, adversairesArene, resultatArene, consommerObjets, equipesProposees, mythiqueDe, progresMythiques, collections, MEDAILLES, DEBLOCAGES, debloque, nouveautes, prochainDeblocage, CHAMPS_JOURNAL, noterJournal, RANGS, rang, progression, genesCaches, niveauJoueur, legendaire, noterAssaut, assautDuJourFait, recompenseLegendaire, projetFamille, reclamerFamille, commandes, livrer, remplit, acheter, prixDe, accelerer, sequencer, relacher, valeurRelache, GAINS, completer, lancer, eclore, noter, indices, renommer, duree, nbIncubateurs, dejaVue, capturer, rater, rencontresDuJour, rencontre, consommer,
     choisirEquipe, resultatCombat, appliquerEchange, recevoirPret, objectifsDeLaSemaine, reclamer, nommerEspece, doitChoisirOeuf, choisirOeuf, ecart, estFondatrice, disponibles, compatibilite, NB_INCUBATEURS, MINUTE };
   if (enNode) module.exports = api;
   else racine.Partie = api;

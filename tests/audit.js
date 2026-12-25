@@ -38,7 +38,7 @@ test('croisement avec sérum (plantait avant la 3.2.3)', () => {
   const r = P.lancer(p, a, b, T0, undefined, { heure: 12, biome: null, serum: true });
   assert.ok(!r.erreur, r.erreur);
   assert.ok(r.profil.incubateurs[r.incubateur].mutation, 'mutation assurée');
-  assert.strictEqual(r.profil.outils.serum, 2);
+  assert.ok([2, 3].indexOf(r.profil.outils.serum) >= 0, 'sérum dépensé, sauf si une mutation naturelle a eu lieu');
 });
 test('croisement avec fixateur, et avec sérum + fixateur', () => {
   const p = partieRiche(), [a, b] = p.creatures.filter(c => !c.utilisee).slice(0, 2).map(c => c.id);

@@ -241,7 +241,7 @@ L’arbre se lit de gauche à droite, des fondatrices capturées vers les hybrid
 - Boutique du labo : accélérateur, appât, séquenceur, cendre fertile, potion d'harmonie, incubateur permanent (300 puis 800), sérum de mutation, fixateur ; débloqués selon le niveau.
 - Commandes d'élevage : 3 par semaine (élément, ailes, queue, aptitude), jamais remplies par une fondatrice ; récompenses 60, 100 et 150 ADN ; plus simples pour Priam.
 - Météo réelle (Open-Meteo) : pluie et neige favorisent l'Eau, la chaleur le Feu, le soleil la Plante, la brume les Neutres.
-- Légendaire de la semaine (4 à tour de rôle, 3 000 PV communs) : un assaut automatique par jour avec son équipe ; dégâts additionnés par le script (version 5) ; seul, un tiers des PV. Récompense : 200 ADN et un bébé du légendaire.
+- Légendaire de la semaine (4 à tour de rôle, 4 000 PV communs) : un assaut automatique par jour avec son équipe ; dégâts additionnés par le script (version 5) ; seul, un tiers des PV. Récompense : 200 ADN et un bébé du légendaire.
 - Projet familial de la semaine : un total commun (captures, éclosions, victoires ou espèces).
 - Notification ntfy quand un œuf est prêt (script version 5, vérification toutes les 15 minutes).
 - Rendu : contours teintés, texture de peau selon l'élément (braises, écailles, nervures, poils), liseré de lumière.
@@ -292,6 +292,16 @@ L’arbre se lit de gauche à droite, des fondatrices capturées vers les hybrid
 ## Correction de la version 3.3.1
 
 - Prêts dans le labo : ils s'appelaient tous « Prêt de Marion » ; ils portent maintenant le nom de leur espèce, avec une mention « 🤝 Prêt de … ». Un prêt choisi seul peut être rendu (bouton « Rendre ce prêt »), sans servir.
+
+## Ajouts de la version 3.4 (combat)
+
+- Statuts : Flammèche peut brûler (3 tours, 5 % des PV par tour, attaque réduite), Trombe peut geler (un tour perdu), Fouet-liane peut empoisonner, Charge peut étourdir. Après un gel ou un étourdissement, 2 tours d'immunité ; un légendaire ne gèle pas. Icônes de statut sous chaque créature.
+- Attaque ultime apprise au rang Experte : Fournaise (Feu, toute l'équipe adverse), Raz-de-marée (Eau, toute l'équipe et ralentit), Floraison (Plante, soigne et guérit l'équipe), Frénésie (Neutre, coup dévastateur). Recharge de 4 tours.
+- Objets de combat : Baie de soin (40 % des PV) et Élixir (guérit les statuts, 15 % des PV), achetés au labo ou gagnés dans l'arène ; 2 au plus par combat, utiliser un objet prend le tour.
+- Combats animés : chiffres de dégâts et de soins, secousse de la cible, élan de l'attaquant.
+- Arène à paliers (Combats) : 20 étages, les mêmes adversaires pour tout le monde la même semaine, de plus en plus forts ; boss aux étages 5, 10 et 15 (les mythiques) et 20 (le légendaire de la semaine). Récompenses en ADN à chaque étage, objets aux étages des boss. 3 défaites par jour au plus ; remise à zéro chaque lundi. Succès « Gladiateur » et « Maître de l'arène ».
+- Duels en famille (script version 6) : défier un autre joueur avec son équipe ; chacun joue ses tours sur son téléphone. Le script garde les deux équipes, une graine de hasard commune et la liste des coups ; chaque téléphone rejoue le combat et obtient le même résultat. Notification ntfy « À toi de jouer ». Classement des victoires et défaites. 20 ADN pour une victoire, 5 pour une défaite.
+- Légendaire de la semaine : 4 000 PV (les statuts augmentent les dégâts des assauts).
 
 ## Critères de validation
 

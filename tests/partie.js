@@ -414,9 +414,9 @@ test('légendaire de la semaine : un assaut par jour, récompense une fois vainc
   p = P.noterAssaut(p, '2026-12-20', 400, T0).profil;
   assert.ok(P.noterAssaut(p, '2026-12-20', 400, T0).erreur);
   assert.ok(P.recompenseLegendaire(p, 400, false, T0).erreur, 'pas encore vaincu');
-  const r = P.recompenseLegendaire(p, 1100, true, T0); // seul : un tiers des points de vie
+  const r = P.recompenseLegendaire(p, 1400, true, T0); // seul : un tiers des points de vie
   assert.ok(!r.erreur); assert.strictEqual(r.creature.origine, 'legendaire');
-  assert.ok(P.recompenseLegendaire(r.profil, 1100, true, T0).erreur, 'une seule fois');
+  assert.ok(P.recompenseLegendaire(r.profil, 1400, true, T0).erreur, 'une seule fois');
 });
 test('projet familial : récompense quand le total est atteint', () => {
   let p = P.completer(H.nouveauProfil('mathieu', T0));
@@ -483,5 +483,20 @@ test('équipes proposées : les plus fortes, équilibrée, à faire progresser',
   const eq = props.find(e => e.id === 'equilibree');
   if (eq) assert.ok(new Set(eq.ids.map(id => B.stats(p.creatures.find(c => c.id === id).code).element)).size >= Math.min(3, new Set(p.creatures.map(c => B.stats(c.code).element)).size));
   props.forEach(e => assert.strictEqual(new Set(e.ids).size, e.ids.length));
+});
+test('arène : étages, récompenses, défaites limitées, remise à zéro le lundi', () => {
+  const lundi = Date.UTC(2026, 11, 21, 10), jeudi = Date.UTC(2026, 11, 24, 10);
+  let p = P.completer(H.nouveauProfil('mathieu', lundi, X.graine('a')));
+  assert.strictEqual(P.etatArene(p, jeudi).etage, 1);
+  assert.deepStrictEqual(P.adversairesArene(3, jeudi).codes, P.adversairesArene(3, jeudi).codes, 'mêmes adversaires pour tous la même semaine');
+  assert.ok(P.adversairesArene(5, jeudi).estBoss && P.adversairesArene(20, jeudi).estBoss && !P.adversairesArene(4, jeudi).estBoss);
+  for (let et = 1; et <= 5; et++) { const r = P.resultatArene(p, true, et, jeudi); assert.ok(!r.erreur, r.erreur); p = r.profil; }
+  assert.strictEqual(P.etatArene(p, jeudi).etage, 6);
+  assert.strictEqual(p.outils.baie, 2, 'récompense de l\'étage 5');
+  assert.ok(P.resultatArene(p, true, 3, jeudi).erreur, 'pas d\'étage déjà passé');
+  for (let i = 0; i < 3; i++) p = P.resultatArene(p, false, 6, jeudi).profil;
+  assert.strictEqual(P.etatArene(p, jeudi).reste, 0);
+  assert.strictEqual(P.etatArene(p, jeudi + 864e5).reste, 3, 'nouvelles tentatives le lendemain');
+  assert.strictEqual(P.etatArene(p, Date.UTC(2026, 11, 28, 10)).etage, 1, 'remise à zéro le lundi suivant');
 });
 console.log(n + ' tests réussis');

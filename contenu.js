@@ -202,10 +202,10 @@
   };
   // Légendaires : un par semaine (à tour de rôle), à affronter à toute la famille. pv : points de vie communs.
   const LEGENDAIRES = [
-    { nom: 'Pyrodrakon', code: '2043322228835520509095929770', pv: 3000, texte: 'Un dragon de braise aux ailes de cuir. Ses écailles fument encore.' },
-    { nom: 'Abyssaure', code: '3513624100674550857092889575', pv: 3000, texte: 'Le serpent des profondeurs. On dit qu\'il avale les tempêtes.' },
-    { nom: 'Sylvaréa', code: '9385127155179280703090949665', pv: 3000, texte: 'La reine de la forêt, couronnée de fleurs qui changent avec les saisons.' },
-    { nom: 'Nimbalor', code: '7692950046938000501096909460', pv: 3000, texte: 'Un œil immense qui flotte dans la brume et voit tout.' }
+    { nom: 'Pyrodrakon', code: '2043322228835520509095929770', pv: 4000, texte: 'Un dragon de braise aux ailes de cuir. Ses écailles fument encore.' },
+    { nom: 'Abyssaure', code: '3513624100674550857092889575', pv: 4000, texte: 'Le serpent des profondeurs. On dit qu\'il avale les tempêtes.' },
+    { nom: 'Sylvaréa', code: '9385127155179280703090949665', pv: 4000, texte: 'La reine de la forêt, couronnée de fleurs qui changent avec les saisons.' },
+    { nom: 'Nimbalor', code: '7692950046938000501096909460', pv: 4000, texte: 'Un œil immense qui flotte dans la brume et voit tout.' }
   ];
   // Projet familial de la semaine : un total à atteindre ensemble (tous les joueurs additionnés)
   const PROJETS_FAMILLE = [
@@ -225,6 +225,8 @@
   // Boutique du labo (payée en ADN). niveau : niveau de généticien nécessaire. max : nombre d'achats possibles (0 = sans limite)
   const BOUTIQUE = [
     { id: 'accelerateur', nom: 'Accélérateur', symbole: '⏩', prix: 30, niveau: 1, max: 0, texte: 'Fait éclore un œuf tout de suite.' },
+    { id: 'baie', nom: 'Baie de soin', symbole: '🍓', prix: 20, niveau: 1, max: 0, texte: 'En combat : rend 40 % des PV à une alliée.' },
+    { id: 'elixir', nom: 'Élixir', symbole: '🧪', prix: 35, niveau: 2, max: 0, texte: 'En combat : guérit les statuts d\'une alliée et rend 15 % des PV.' },
     { id: 'appat', nom: 'Appât', symbole: '🍖', prix: 25, niveau: 1, max: 0, texte: 'Le prochain passage en mode canapé amène une créature peu commune ou rare.' },
     { id: 'sequenceur', nom: 'Séquenceur', symbole: '🔬', prix: 40, niveau: 2, max: 0, texte: 'Révèle les gènes cachés d\'une créature.' },
     { id: 'cendre', nom: 'Cendre fertile', symbole: '🔥', prix: 50, niveau: 3, max: 0, texte: 'Permet de croiser une créature de Feu avec une créature Plante.' },
@@ -257,7 +259,14 @@
       indice: 'Fais naître une créature dont la lignée mêle Feu, Eau et Plante, à la 6e génération ou plus.', texte: 'Elle porte en elle un peu de chaque élément.' }
   ];
 
-  const api = { MYTHIQUES, LEGENDAIRES, PROJETS_FAMILLE, METEO, BOUTIQUE, NIVEAUX, BIOMES, POIDS_RARETE, FONDATRICES, SYNERGIES, DOMINANTS, DEPART, INCOMPATIBILITES, OBJETS, MOMENTS, MALADIES };
+  // Arène à paliers (version 3.4) : 20 étages, un boss tous les 5 étages, remise à zéro chaque lundi
+  const ARENE = {
+    etages: 20, defaitesParJour: 3,
+    boss: { 5: 'phenixia', 10: 'leviathe', 15: 'floramea', 20: 'legendaire' },
+    recompenses: { 5: { baie: 2 }, 10: { elixir: 1, appat: 1 }, 15: { serum: 1, baie: 2 }, 20: { adn: 150, elixir: 2 } }
+  };
+
+  const api = { ARENE, MYTHIQUES, LEGENDAIRES, PROJETS_FAMILLE, METEO, BOUTIQUE, NIVEAUX, BIOMES, POIDS_RARETE, FONDATRICES, SYNERGIES, DOMINANTS, DEPART, INCOMPATIBILITES, OBJETS, MOMENTS, MALADIES };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   else racine.Contenu = api;
 })(typeof self !== 'undefined' ? self : this);

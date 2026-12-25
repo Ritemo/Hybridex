@@ -289,6 +289,10 @@ L’arbre se lit de gauche à droite, des fondatrices capturées vers les hybrid
 - Option « Automatique : toujours mes 3 plus fortes » : l'équipe de combat se met à jour à chaque sauvegarde.
 - Puissance affichée (⚡) sur les créatures de l'équipe et dans le choix d'une créature : PV, attaque, vitesse et rang.
 
+## Correction de la version 3.3.1
+
+- Prêts dans le labo : ils s'appelaient tous « Prêt de Marion » ; ils portent maintenant le nom de leur espèce, avec une mention « 🤝 Prêt de … ». Un prêt choisi seul peut être rendu (bouton « Rendre ce prêt »), sans servir.
+
 ## Critères de validation
 
 - **Génome déterministe** : un même code de 28 chiffres donne le même dessin, le même nom et les mêmes stats sur deux téléphones.

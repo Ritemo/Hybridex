@@ -3,7 +3,7 @@
   'use strict';
   const H = window.Hybridex, S = window.Sync, G = window.Genetique, C = window.Contenu;
   const X = window.Croisement, D = window.Dessin, P = window.Partie, K = window.Carte, B = window.Combat, O = window.Objectifs;
-  const VERSION_APPLI = '3.3.0';
+  const VERSION_APPLI = '3.3.1';
   const COULEURS = { mathieu: '#b6f23c', priam: '#39d0ff', marion: '#ff5fa2' };
   const $ = id => document.getElementById(id);
 
@@ -468,6 +468,11 @@
 
   // ---------- Labo ----------
   let selection = [];
+  $('rendre-pret').addEventListener('click', () => {
+    const id = selection[0]; if (!id || id.indexOf('pret:') !== 0) return;
+    const q = P.completer(profil); q.prets = q.prets.filter(x => 'pret:' + x.id !== id);
+    selection = []; vibrer(8); enregistrerPartie(q); afficherLabo(); toast('Prêt rendu.');
+  });
   function afficherLabo() {
     // Une sélection devenue invalide (partie récupérée depuis la sauvegarde, créature déjà croisée ou relâchée) est retirée
     selection = selection.filter(id => { const c = parentDe(id); return c && !c.utilisee; });
@@ -479,7 +484,8 @@
       if (c.chroma) b.append(el('span', 'chroma-tag', '✨'));
       const k = selection.indexOf(c.id);
       if (k === 0) b.classList.add('a'); if (k === 1) b.classList.add('b');
-      b.append(el('span', 'lettre', k === 0 ? 'A' : 'B'), dessinDe(c, c.id.replace(/\W/g, '')), el('div', 'n', c.pretDe ? 'Prêt de ' + nomJoueur(c.pretDe) : nomDe(c.code, c.surnom)));
+      b.append(el('span', 'lettre', k === 0 ? 'A' : 'B'), dessinDe(c, c.id.replace(/\W/g, '')), el('div', 'n', nomDe(c.code, c.surnom)));
+      if (c.pretDe) b.append(el('span', 'pret-tag', '🤝 Prêt de ' + nomJoueur(c.pretDe)));
       if (c.niveau) b.append(el('span', 'niveau', 'Niv. ' + c.niveau));
       b.addEventListener('click', () => {
         const i = selection.indexOf(c.id);
@@ -493,6 +499,10 @@
     $('deja-croisees').textContent = usees ? H.compter(usees, 'créature déjà croisée', 'créatures déjà croisées') + ' : elles restent dans ton bestiaire et tes combats, mais ne se croisent plus.' : '';
     if (!r.children.length) r.append(el('p', 'info', 'Plus de créature à croiser : capture-en de nouvelles sur la carte ou en mode canapé.'));
     $('aide-labo').textContent = selection.length === 0 ? 'Touche deux créatures pour les croiser.' : selection.length === 1 ? 'Choisis le deuxième parent.' : 'Voici ce que tes deux créatures peuvent transmettre. Touche un parent pour voir sa fiche.';
+    // Un prêt choisi seul peut être rendu (il quitte le labo sans servir)
+    const seulPret = selection.length === 1 && selection[0].indexOf('pret:') === 0 ? parentDe(selection[0]) : null;
+    $('rendre-pret').hidden = !seulPret;
+    if (seulPret) $('rendre-pret').textContent = '↩️ Rendre ce prêt à ' + nomJoueur(seulPret.pretDe);
     afficherCroisement();
     afficherIncubateurs();
     afficherNiveau();

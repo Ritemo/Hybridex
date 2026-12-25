@@ -3,7 +3,7 @@
   'use strict';
   const H = window.Hybridex, S = window.Sync, G = window.Genetique, C = window.Contenu;
   const X = window.Croisement, D = window.Dessin, P = window.Partie, K = window.Carte, B = window.Combat, O = window.Objectifs;
-  const VERSION_APPLI = '3.4.0';
+  const VERSION_APPLI = '3.4.1';
   const COULEURS = { mathieu: '#b6f23c', priam: '#39d0ff', marion: '#ff5fa2' };
   const $ = id => document.getElementById(id);
 
@@ -391,15 +391,53 @@
   // ---------- Fenêtre (fiche d'une créature, éclosion, apparition sur la carte) ----------
   function ouvrirModale(remplir) {
     const f = $('feuille'); f.innerHTML = ''; f.append(el('div', 'poignee')); remplir(f);
-    f.scrollTop = 0;
-    const m = $('modale'); m.classList.add('visible');
+    f.scrollTop = 0; f.style.transform = '';
+    const m = $('modale'); m.classList.add('visible'); generationModale++;
+    // Bouton retour du téléphone : il ferme la fenêtre au lieu de quitter l'appli
+    if (!(history.state && history.state.modale) && !retoursAttendus) { try { history.pushState({ modale: 1 }, ''); } catch (e) { /* rien */ } }
     requestAnimationFrame(() => requestAnimationFrame(() => m.classList.add('ouvert')));
   }
-  function fermerModale() {
+  let generationModale = 0;
+  let retoursAttendus = 0; // retours d'historique lancés par l'appli elle-même (fermeture par un bouton)
+  function fermerModale(depuisRetour) {
+    const m = $('modale');
+    if (!m.classList.contains('visible')) return;
+    if (depuisRetour !== true && history.state && history.state.modale) { retoursAttendus++; try { history.back(); } catch (e) { retoursAttendus--; } }
     ambiance(AMBIANCE[document.body.dataset.ecran] || 'carte');
-    const m = $('modale'); m.classList.remove('ouvert');
-    setTimeout(() => m.classList.remove('visible'), 220);
+    m.classList.remove('ouvert');
+    const g = generationModale;
+    setTimeout(() => { if (g === generationModale) m.classList.remove('visible'); }, 220); // pas si une autre fenêtre s'est ouverte
   }
+  window.addEventListener('popstate', () => {
+    if (retoursAttendus > 0) {
+      retoursAttendus--;
+      // Une autre fenêtre s'est ouverte entre-temps : elle garde son entrée d'historique
+      if ($('modale').classList.contains('visible') && !(history.state && history.state.modale)) { try { history.pushState({ modale: 1 }, ''); } catch (e) { /* rien */ } }
+      return;
+    }
+    fermerModale(true); // vrai bouton retour du téléphone
+  });
+  // Glisser la poignée vers le bas ferme la fenêtre (au-delà de 110 px, ou d'un geste rapide)
+  (() => {
+    const f = $('feuille'); let y0 = null, t0 = 0, dy = 0;
+    f.addEventListener('touchstart', e => {
+      if (e.touches.length !== 1 || f.scrollTop > 0 || e.touches[0].clientY - f.getBoundingClientRect().top > 48) { y0 = null; return; }
+      y0 = e.touches[0].clientY; t0 = Date.now(); dy = 0; f.style.transition = 'none';
+    }, { passive: true });
+    f.addEventListener('touchmove', e => {
+      if (y0 === null || e.touches.length !== 1) return;
+      const d = e.touches[0].clientY - y0;
+      dy = d > 0 ? d : d / 4; // vers le haut : on freine au lieu de bloquer
+      f.style.transform = 'translateY(' + dy + 'px)';
+    }, { passive: true });
+    const fin = () => {
+      if (y0 === null) return;
+      const vitesse = dy / Math.max(1, Date.now() - t0);
+      f.style.transition = ''; y0 = null;
+      if (dy > 110 || vitesse > 0.6) { f.style.transform = ''; fermerModale(); } else f.style.transform = '';
+    };
+    f.addEventListener('touchend', fin); f.addEventListener('touchcancel', fin);
+  })();
   $('modale').addEventListener('click', e => { if (e.target.id === 'modale') fermerModale(); });
 
   function montrerCreature(c, entete) {
@@ -2061,7 +2099,7 @@
     position = [pos.coords.latitude, pos.coords.longitude]; heurePosition = Date.now();
     vitesseGps = typeof pos.coords.speed === 'number' ? pos.coords.speed : null;
     historique.push({ t: Date.now(), p: position }); historique = historique.filter(h => Date.now() - h.t < 20000);
-    if (!moi) moi = leaflet.marker(position, { icon: leaflet.divIcon({ className: '', html: '<div class="moi"></div>', iconSize: [18, 18] }), interactive: false, zIndexOffset: 1000 }).addTo(carte);
+    if (!moi) moi = leaflet.marker(position, { icon: leaflet.divIcon({ className: '', html: '<div class="moi"></div>', iconSize: [18, 18] }), interactive: false, keyboard: false, zIndexOffset: 1000 }).addTo(carte);
     else moi.setLatLng(position);
     // Zone de capture autour du joueur
     if (!zoneCapture) zoneCapture = leaflet.circle(position, { radius: RAYON_CAPTURE, color: '#39d0ff', weight: 1.5, opacity: 0.6, fillColor: '#39d0ff', fillOpacity: 0.07, interactive: false }).addTo(carte);
@@ -2278,13 +2316,13 @@
         const jauge = el('div', 'jauge'), zone = el('div', 'zone-verte'), aiguille = el('div', 'aiguille');
         jauge.append(zone, aiguille); scene.append(jauge);
         const largeur = [0.24, 0.17, 0.12][rarete - 1];
-        const placer = () => { etat.centre = largeur / 2 + 0.05 + Math.random() * (0.9 - largeur); zone.style.left = ((etat.centre - largeur / 2) * 100) + '%'; zone.style.width = (largeur * 100) + '%'; };
+        const placer = () => { etat.centre = largeur / 2 + 0.05 + Math.random() * (0.9 - largeur); zone.style.width = (largeur * 100) + '%'; zone.style.transform = 'translateX(' + ((etat.centre - largeur / 2) / largeur * 100) + '%)'; };
         etat = { x: 0, sens: 1, v: 0.00055 * vitesse };
         placer();
         etat.maj = dt => {
           etat.x += etat.sens * etat.v * dt;
           if (etat.x > 1 || etat.x < 0) { etat.sens *= -1; etat.x = Math.max(0, Math.min(1, etat.x)); etat.v = 0.00055 * vitesse * (0.8 + Math.random() * 0.6); }
-          aiguille.style.left = (etat.x * 100) + '%';
+          aiguille.style.transform = 'translateX(' + (etat.x * jauge.clientWidth) + 'px)';
         };
         etat.toucher = () => { const e = Math.abs(etat.x - etat.centre); const r = e < largeur / 2 ? 'ok' : e < largeur ? 'presque' : 'non'; placer(); return r; };
       } else {

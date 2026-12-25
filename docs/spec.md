@@ -303,6 +303,15 @@ L’arbre se lit de gauche à droite, des fondatrices capturées vers les hybrid
 - Duels en famille (script version 6) : défier un autre joueur avec son équipe ; chacun joue ses tours sur son téléphone. Le script garde les deux équipes, une graine de hasard commune et la liste des coups ; chaque téléphone rejoue le combat et obtient le même résultat. Notification ntfy « À toi de jouer ». Classement des victoires et défaites. 20 ADN pour une victoire, 5 pour une défaite.
 - Légendaire de la semaine : 4 000 PV (les statuts augmentent les dégâts des assauts).
 
+## Audit de la version 3.4.1 (interface)
+
+- Bouton retour du téléphone : il ferme la fenêtre ouverte au lieu de quitter l'appli.
+- Fenêtres : on peut les fermer en glissant la poignée vers le bas ; une fenêtre ouverte juste après en avoir fermé une ne disparaît plus.
+- Cibles tactiles d'au moins 44 px partout (pastille ADN, prix de la boutique, filtres du bestiaire, liens).
+- Textes minuscules agrandis (badges d'élément et d'efficacité, détails des attaques, arbre).
+- Animations : seulement transform et opacity (jauge du mini-jeu, points du tutoriel, pastille ADN), plus d'accélération « ease-in ».
+- Icônes PNG 192 et 512 px pour l'installation sur Android.
+
 ## Critères de validation
 
 - **Génome déterministe** : un même code de 28 chiffres donne le même dessin, le même nom et les mêmes stats sur deux téléphones.

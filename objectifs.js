@@ -40,15 +40,15 @@
   function objectif(type, rand) {
     const entre = (a, b) => a + Math.floor(rand() * (b - a + 1));
     switch (type) {
-      case 'captures': { const n = entre(3, 8); return { type, n, texte: 'Capturer ' + n + ' créatures' }; }
+      case 'captures': { const n = entre(3, 8); return { type, n, texte: 'Capturer ' + n + ' génimaux' }; }
       case 'biomes': { const n = entre(2, 4); return { type, n, texte: 'Capturer dans ' + n + ' biomes différents' }; }
       case 'eclosions': { const n = entre(3, 6); return { type, n, texte: 'Faire éclore ' + n + ' œufs' }; }
       case 'victoires': { const n = entre(3, 6); return { type, n, texte: 'Gagner ' + n + ' combats' }; }
-      case 'record': { const g = Object.keys(GENES)[entre(0, 2)], s = [75, 80, 85][entre(0, 2)]; return { type, gene: g, n: s, texte: 'Obtenir une créature avec ' + GENES[g] + ' ≥ ' + s }; }
+      case 'record': { const g = Object.keys(GENES)[entre(0, 2)], s = [75, 80, 85][entre(0, 2)]; return { type, gene: g, n: s, texte: 'Obtenir un génimal avec ' + GENES[g] + ' ≥ ' + s }; }
       case 'especes': { const n = entre(1, 3); return { type, n, texte: 'Découvrir ' + n + ' espèce' + (n > 1 ? 's' : '') + ' nouvelle' + (n > 1 ? 's' : '') }; }
       // Contrats : plus difficiles
       case 'synergie': return { type, n: 1, texte: 'Découvrir une synergie' };
-      case 'volant': { const e = ELEMENTS[entre(0, 2)]; return { type, element: e, n: 1, texte: 'Obtenir une créature volante de type ' + e }; }
+      case 'volant': { const e = ELEMENTS[entre(0, 2)]; return { type, element: e, n: 1, texte: 'Obtenir un génimal volant de type ' + e }; }
       case 'grandesVictoires': return { type: 'victoires', n: 10, texte: 'Gagner 10 combats' };
       case 'grandesEspeces': return { type: 'especes', n: 4, texte: 'Découvrir 4 espèces nouvelles' };
       default: return null;
@@ -76,7 +76,7 @@
     const contrat = Object.assign(objectif(contrats[Math.floor(rand() * contrats.length)], rand), { id: 'contrat', recompense: 'incubateur', contrat: true });
     if (facile) objectifs.concat([contrat]).forEach(o => {
       if (o.type === 'record') { o.n -= 15; o.texte = o.texte.replace(/≥ \d+/, '≥ ' + o.n); return; }
-      if (o.n > 1) { const avant = o.n; o.n = Math.max(1, Math.ceil(o.n / 2)); o.texte = o.texte.replace(String(avant), String(o.n)); if (o.n === 1) o.texte = o.texte.replace('créatures', 'créature').replace('espèces nouvelles', 'espèce nouvelle').replace('biomes différents', 'biome').replace('œufs', 'œuf').replace('combats', 'combat'); }
+      if (o.n > 1) { const avant = o.n; o.n = Math.max(1, Math.ceil(o.n / 2)); o.texte = o.texte.replace(String(avant), String(o.n)); if (o.n === 1) o.texte = o.texte.replace('génimaux', 'génimal').replace('espèces nouvelles', 'espèce nouvelle').replace('biomes différents', 'biome').replace('œufs', 'œuf').replace('combats', 'combat'); }
     });
     return { semaine: cleSemaine, objectifs, contrat, tous: objectifs.concat([contrat]) };
   }

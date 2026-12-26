@@ -343,7 +343,7 @@ test('rangs : l\'expérience des combats fait monter les créatures de l\'équip
   let montees = [];
   for (let k = 0; k < 2; k++) { const r = P.resultatCombat(p, true, '2026-12-2' + k, T0, false, ['c2']); p = r.profil; montees = montees.concat(r.montees); }
   assert.strictEqual(p.creatures.find(c => c.id === 'c2').xp, 16);
-  assert.strictEqual(P.progression(p.creatures.find(c => c.id === 'c2')).nom, 'Aguerrie');
+  assert.strictEqual(P.progression(p.creatures.find(c => c.id === 'c2')).nom, 'Aguerri');
   assert.strictEqual(montees.length, 1);
   assert.ok(!p.creatures.find(c => c.id === 'c3').xp, 'hors de l\'équipe : rien');
   assert.strictEqual(P.rang(1000), 4); assert.strictEqual(P.progression({ xp: 1000 }).prochain, null);

@@ -161,7 +161,7 @@
   }
   function sequencer(profil, id) {
     const p = completer(profil), c = creature(p, id);
-    if (!c) return { erreur: 'Créature introuvable.' };
+    if (!c) return { erreur: 'Génimal introuvable.' };
     if (!(p.outils.sequenceur > 0)) return { erreur: 'Il te faut un séquenceur (boutique du labo).' };
     p.outils.sequenceur--; c.revele = { q: true, a: true, t: true };
     return { profil: p, genes: genesCaches(c) };
@@ -205,7 +205,7 @@
     const p = completer(profil), cmd = commandes(p, maintenant).find(c => c.id === idCommande);
     if (!cmd) return { erreur: 'Commande introuvable.' };
     if (cmd.reclamee) return { erreur: 'Déjà livrée.' };
-    if (!cmd.candidates.length) return { erreur: 'Aucune créature ne correspond encore.' };
+    if (!cmd.candidates.length) return { erreur: 'Aucun génimal ne correspond encore.' };
     p.commandesReclamees = (p.commandesReclamees || []).concat([cmd.id]);
     p.totaux.commandes = (p.totaux.commandes || 0) + 1;
     return { profil: p, gain: gagner(p, cmd.recompense) };
@@ -260,9 +260,9 @@
   const P_RANG = c => rang(c.xp);
   function relacher(profil, id) {
     const p = completer(profil), c = creature(p, id);
-    if (!c) return { erreur: 'Créature introuvable.' };
-    if (p.creatures.length <= 3) return { erreur: 'Garde au moins 3 créatures.' };
-    if ((p.equipe || []).indexOf(id) >= 0 || (p.defense || []).indexOf(id) >= 0) return { erreur: 'Elle fait partie de ton équipe de combat.' };
+    if (!c) return { erreur: 'Génimal introuvable.' };
+    if (p.creatures.length <= 3) return { erreur: 'Garde au moins 3 génimaux.' };
+    if ((p.equipe || []).indexOf(id) >= 0 || (p.defense || []).indexOf(id) >= 0) return { erreur: 'Il fait partie de ton équipe de combat.' };
     if (p.incubateurs.some(o => o && (o.parents || []).indexOf(id) >= 0)) return { erreur: 'Son œuf est en train d\'incuber.' };
     const gain = gagner(p, valeurRelache(c));
     p.creatures = p.creatures.filter(x => x.id !== id);
@@ -340,14 +340,14 @@
   function lancer(profil, idA, idB, maintenant, rand, contexte) {
     rand = rand || Math.random; // l'appli n'en fournit pas : sans ça, le sérum plantait le lancement
     const p = completer(profil);
-    if (idA === idB) return { erreur: 'Il faut deux créatures différentes.' };
+    if (idA === idB) return { erreur: 'Il faut deux génimaux différents.' };
     const parent = id => {
       if (String(id).indexOf('pret:') === 0) { const x = p.prets.find(y => 'pret:' + y.id === id); return x ? { code: x.code, pretDe: x.de } : null; }
       return creature(p, id);
     };
     const a = parent(idA), b = parent(idB);
-    if (!a || !b) return { erreur: 'Créature introuvable.' };
-    if (a.utilisee || b.utilisee) return { erreur: 'Une créature ne se croise qu\'une fois.', dejaCroisees: [a.utilisee ? idA : null, b.utilisee ? idB : null].filter(Boolean) };
+    if (!a || !b) return { erreur: 'Génimal introuvable.' };
+    if (a.utilisee || b.utilisee) return { erreur: 'Un génimal ne se croise qu\'une fois.', dejaCroisees: [a.utilisee ? idA : null, b.utilisee ? idB : null].filter(Boolean) };
     const compat = compatibilite(p, a.code, b.code, contexte || { heure: 12, biome: null });
     if (!compat.ok) return { erreur: compat.regle.nom + ' : ' + compat.manque, compat };
     if (compat.par === 'objet') p.objets[compat.objet]--; // l'objet est utilisé
@@ -507,7 +507,7 @@
   // Capture réussie : la créature rejoint la collection et peut aller au labo
   function capturer(profil, a, jour, maintenant) {
     const p = completer(profil);
-    if (dejaVue(p, a.id, jour)) return { erreur: 'Cette créature n\'est plus là.' };
+    if (dejaVue(p, a.id, jour)) return { erreur: 'Ce génimal n\'est plus là.' };
     marquer(p, a.id, jour);
     const avant = p.especes.length;
     const c = { id: nouvelId(p), code: a.code, origine: 'capture', biome: a.biome, parents: null, ne: maintenant, surnom: '', niveau: a.niveau || 1, chroma: !!a.chroma,
@@ -557,7 +557,7 @@
   }
   // Résultat d'un combat. La première victoire du jour contre l'ordi rapporte un appât.
   // Rangs gagnés en combat : chaque combat rapporte de l'expérience aux créatures de l'équipe (8 si victoire, 3 sinon)
-  const RANGS = [{ nom: 'Novice', xp: 0 }, { nom: 'Aguerrie', xp: 15 }, { nom: 'Experte', xp: 40 }, { nom: 'Championne', xp: 80 }, { nom: 'Légende', xp: 150 }];
+  const RANGS = [{ nom: 'Novice', xp: 0 }, { nom: 'Aguerri', xp: 15 }, { nom: 'Expert', xp: 40 }, { nom: 'Champion', xp: 80 }, { nom: 'Légende', xp: 150 }];
   function rang(xp) { let r = 0; RANGS.forEach((x, i) => { if ((xp || 0) >= x.xp) r = i; }); return r; }
   // Où en est une créature : rang, nom du rang, expérience dans le palier
   function progression(c) {
@@ -705,7 +705,7 @@
     const total = l => l.reduce((s, x) => s + x.f, 0);
     const out = [];
     const fortes = toutes.slice(0, 3);
-    out.push({ id: 'fortes', nom: 'Les plus fortes', texte: 'Tes 3 créatures les plus puissantes.', ids: fortes.map(x => x.id), puissance: total(fortes) });
+    out.push({ id: 'fortes', nom: 'Les plus forts', texte: 'Tes 3 génimaux les plus puissants.', ids: fortes.map(x => x.id), puissance: total(fortes) });
     // Équilibrée : la meilleure de chaque élément, pour toujours avoir une attaque « super efficace »
     const parElement = [];
     toutes.forEach(x => { if (parElement.length < 3 && !parElement.some(y => y.el === x.el)) parElement.push(x); });
@@ -713,7 +713,7 @@
     out.push({ id: 'equilibree', nom: 'Équilibrée', texte: 'Des éléments différents : une réponse à chaque adversaire.', ids: parElement.map(x => x.id), puissance: total(parElement) });
     // À faire progresser : les plus fortes qui ne sont pas encore Championnes (elles gagnent de l'expérience en combat)
     const jeunes = toutes.filter(x => x.rang < 3).slice(0, 3);
-    if (jeunes.length) out.push({ id: 'progresser', nom: 'À faire progresser', texte: 'De bonnes créatures qui ne sont pas encore Championnes : elles gagnent des rangs.', ids: jeunes.map(x => x.id), puissance: total(jeunes) });
+    if (jeunes.length) out.push({ id: 'progresser', nom: 'À faire progresser', texte: 'De bons génimaux qui ne sont pas encore Champions : ils gagnent des rangs.', ids: jeunes.map(x => x.id), puissance: total(jeunes) });
     // Pas deux propositions identiques
     return out.filter((e, i) => !out.slice(0, i).some(o => o.ids.slice().sort().join() === e.ids.slice().sort().join()));
   }
@@ -856,10 +856,10 @@
     const f = G().lire(c.code); if (!f) return null;
     // Seules la queue, les ailes et la teinte ont un exemplaire caché : une mythique qui demande des ailes est concernée
     const m = C().MYTHIQUES.find(x => (p.mythiques || []).indexOf(x.id) < 0 && x.cond.ailes && (!x.cond.element || x.cond.element === f.element));
-    if (m) return { raison: 'mythique', texte: m.nom + ' demande une créature de ' + m.cond.element + ' avec des ailes : savoir si celle-ci porte des ailes cachées t\'évite des croisements pour rien.' };
+    if (m) return { raison: 'mythique', texte: m.nom + ' demande un génimal de ' + m.cond.element + ' avec des ailes : savoir si celui-ci porte des ailes cachées t\'évite des croisements pour rien.' };
     if (debloque(p, 'commandes')) {
       const cmd = commandes(p, maintenant || Date.now()).find(x => !x.reclamee && ELEMENTS_TXT[x.element] === f.element);
-      if (cmd) return { raison: 'commande', texte: 'Elle a le bon élément pour ta commande « ' + cmd.texte + ' » : ses gènes cachés peuvent donner la queue ou les ailes demandées.' };
+      if (cmd) return { raison: 'commande', texte: 'Il a le bon élément pour ta commande « ' + cmd.texte + ' » : ses gènes cachés peuvent donner la queue ou les ailes demandées.' };
     }
     if ((c.niveau || 1) >= 3) return { raison: 'lignee', texte: 'C\'est une lignée avancée (génération ' + c.niveau + ') : connaître ses gènes cachés rend tes prévisions exactes.' };
     return null;

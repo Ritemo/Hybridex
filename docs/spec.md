@@ -323,6 +323,10 @@ L’arbre se lit de gauche à droite, des fondatrices capturées vers les hybrid
 - « 🧹 Relâcher des doublons » (labo) : pour chaque espèce sauvage possédée en plus de 2 exemplaires, l'appli propose de relâcher les exemplaires en trop contre de l'ADN, en gardant les 2 plus puissants. Jamais proposées : chromatiques, équipe, défense, parents d'un œuf, créatures séquencées ou de rang Experte. Espèces communes cochées d'office ; confirmation en deux appuis.
 - Astuce séquenceur : sur la fiche d'une créature et dans le labo, une carte « 💡 Astuce » propose de séquencer une créature utile dont les gènes cachés ne sont pas connus (recette de Phénixia, commande de la semaine, lignée de génération 3 ou plus), avec le bouton Séquencer ou l'endroit où en acheter.
 
+## Version 3.6.1 : les Génimaux
+
+- Les bestioles du jeu s'appellent désormais les **génimaux** (un génimal, des génimaux). Tous les textes de l'appli sont accordés au masculin, rangs compris : Novice, Aguerri, Expert, Champion, Légende.
+
 ## Critères de validation
 
 - **Génome déterministe** : un même code de 28 chiffres donne le même dessin, le même nom et les mêmes stats sur deux téléphones.

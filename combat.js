@@ -66,14 +66,14 @@
   const RANG_ULTIME = 2;
   // Objets utilisables en combat (2 au plus par combat) ; utiliser un objet prend le tour de la créature
   const OBJETS_COMBAT = {
-    baie: { id: 'baie', nom: 'Baie de soin', emoji: '🍓', texte: 'Rend 40 % des PV à une alliée' },
-    elixir: { id: 'elixir', nom: 'Élixir', emoji: '🧪', texte: 'Guérit les statuts d\'une alliée et rend 15 % des PV' }
+    baie: { id: 'baie', nom: 'Baie de soin', emoji: '🍓', texte: 'Rend 40 % des PV à un allié' },
+    elixir: { id: 'elixir', nom: 'Élixir', emoji: '🧪', texte: 'Guérit les statuts d\'un allié et rend 15 % des PV' }
   };
   const MAX_OBJETS = 2;
   const FRAPPE = { id: 'frappe', nom: 'Frappe', puissance: 1, recharge: 0, texte: 'Attaque simple, toujours prête' };
   const SPECIALES = {
     pique: { id: 'pique', nom: 'Piqué', puissance: 1.2, recharge: 1, sansEsquive: true, texte: 'Ne peut pas être esquivé' },
-    soin: { id: 'soin', nom: 'Soin', recharge: 3, cible: 'allie', texte: 'Rend 25 % des PV à une alliée' },
+    soin: { id: 'soin', nom: 'Soin', recharge: 3, cible: 'allie', texte: 'Rend 25 % des PV à un allié' },
     garde: { id: 'garde', nom: 'Garde', recharge: 2, cible: 'soi', texte: 'Divise par deux les dégâts reçus jusqu\'à son prochain tour' },
     rugissement: { id: 'rugissement', nom: 'Rugissement', recharge: 3, texte: 'Baisse l\'attaque de la cible' }
   };
@@ -219,10 +219,10 @@
     const l = [];
     if (c.brulure > 0) l.push({ id: 'brulure', emoji: '🔥', nom: 'Brûlure' });
     if (c.poison > 0) l.push({ id: 'poison', emoji: '☠️', nom: 'Poison' });
-    if (c.gele) l.push({ id: 'gel', emoji: '❄️', nom: 'Gelée' });
-    if (c.etourdi) l.push({ id: 'etourdi', emoji: '💫', nom: 'Étourdie' });
+    if (c.gele) l.push({ id: 'gel', emoji: '❄️', nom: 'Gelé' });
+    if (c.etourdi) l.push({ id: 'etourdi', emoji: '💫', nom: 'Étourdi' });
     if (c.garde) l.push({ id: 'garde', emoji: '🛡️', nom: 'En garde' });
-    if (c.ralenti > 0) l.push({ id: 'ralenti', emoji: '🐌', nom: 'Ralentie' });
+    if (c.ralenti > 0) l.push({ id: 'ralenti', emoji: '🐌', nom: 'Ralenti' });
     return l;
   }
   // Utiliser un objet pendant son tour (camp de la créature qui joue) sur l'alliée k

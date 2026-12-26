@@ -79,7 +79,7 @@
   // dessin : ce qui change sur le dessin ; ailes : forme d'ailes qui pousse si elles étaient absentes
   const SYNERGIES = [
     { id: 'ailes', nom: 'Ailes', latin: 'alatus', si: [{ gene: 'queue', formes: [2] }, { gene: 'tete', formes: [4] }], ailes: 2, dessin: 'ailes',
-      effet: 'Des ailes poussent : la créature peut voler et esquive les attaques au sol.', indice: 'Ce qui fend l\'eau pourrait aussi fendre l\'air, si l\'on garde la tête haute.' },
+      effet: 'Des ailes poussent : le génimal peut voler et esquive les attaques au sol.', indice: 'Ce qui fend l\'eau pourrait aussi fendre l\'air, si l\'on garde la tête haute.' },
     { id: 'branchies', nom: 'Branchies', latin: 'branchiatus', si: [{ gene: 'pattes', formes: [4] }, { gene: 'element', element: 'eau' }, { gene: 'locomotion', formes: [6] }], dessin: 'branchies',
       effet: 'Respire sous l\'eau : apparaît aussi en eau profonde.', indice: 'Les plongeurs de l\'eau qui ont des nageoires cachent un secret sous les joues.' },
     { id: 'heliophile', nom: 'Héliophile', latin: 'heliophilus', si: [{ gene: 'regime', formes: [9] }, { gene: 'rythme', max: 39 }], dessin: 'halo',
@@ -113,7 +113,7 @@
     { id: 'symbiose', nom: 'Symbiose', latin: 'symbioticus', si: [{ gene: 'regime', formes: [9] }, { gene: 'pattes', formes: [9] }], dessin: 'feuilles',
       effet: 'Soigne un allié à chaque tour.', indice: 'Se nourrir de soleil et s\'accrocher aux autres.' },
     { id: 'antennes', nom: 'Sixième sens', latin: 'sentiens', si: [{ gene: 'tete', formes: [2] }, { gene: 'ailes', formes: [3] }], dessin: 'ondes',
-      effet: 'Repère les créatures rares sur la carte.', indice: 'Des antennes et des élytres captent ce que les autres ne voient pas.' },
+      effet: 'Repère les génimaux rares sur la carte.', indice: 'Des antennes et des élytres captent ce que les autres ne voient pas.' },
     { id: 'bond', nom: 'Bond', latin: 'saltator', si: [{ gene: 'locomotion', formes: [2] }, { gene: 'taille', max: 29 }], dessin: 'vitesse',
       effet: 'Esquive souvent.', indice: 'Petit et sauteur : bien malin qui l\'attrape.' },
     { id: 'givre', nom: 'Givre', latin: 'glacialis', si: [{ gene: 'corps', formes: [9] }, { gene: 'element', element: 'eau' }], dessin: 'givre',
@@ -144,7 +144,7 @@
     { id: 'constricteur', nom: 'Constricteur', latin: 'constrictor', si: [{ gene: 'corps', formes: [3] }, { gene: 'tete', formes: [7] }, { gene: 'queue', formes: [5] }], dessin: 'aura', bonus: { attaque: 1.1 },
       effet: 'Attaque augmentée (+10 %).', indice: 'Un long corps de serpent, des mâchoires et une queue enroulée.' },
     { id: 'echo', nom: 'Écholocation', latin: 'echolocans', si: [{ gene: 'ailes', formes: [2] }, { gene: 'rythme', min: 60 }, { gene: 'locomotion', formes: [8] }, { gene: 'taille', min: 40 }], dessin: 'ondes', comme: 'antennes',
-      effet: 'Repère les créatures rares sur la carte.', indice: 'Les grands volants de nuit aux ailes de peau entendent tout.' },
+      effet: 'Repère les génimaux rares sur la carte.', indice: 'Les grands volants de nuit aux ailes de peau entendent tout.' },
     { id: 'calin', nom: 'Câlin', latin: 'blandus', si: [{ gene: 'queue', formes: [1] }, { gene: 'temperament', max: 25 }, { gene: 'taille', max: 30 }], dessin: 'coeurs', comme: 'symbiose',
       effet: 'Soigne un allié à chaque tour.', indice: 'Petite, très douce, avec une queue touffue.' },
     { id: 'crete', nom: 'Crête ardente', latin: 'cristatus', si: [{ gene: 'tete', formes: [1] }, { gene: 'element', element: 'feu' }, { gene: 'temperament', min: 70 }], dessin: 'flamme', bonus: { attaque: 1.12 },
@@ -179,8 +179,8 @@
   // Trisomie : deux gènes voisins identiques (et présents) dans un même chromosome, comme un chromosome en trois exemplaires.
   const MALADIES = [
     { id: 'trisomie-m', nom: 'Trisomie du chromosome Morphologie', texte: 'Une partie du corps est en double.', effet: 'Attaque un peu plus forte (+5 %).' },
-    { id: 'trisomie-e', nom: 'Trisomie du chromosome Écologie', texte: 'Créature survoltée, entourée d\'une aura double.', effet: 'Plus rapide (+10), mais frappe un peu moins fort (-5 %).' },
-    { id: 'trisomie-a', nom: 'Trisomie du chromosome Aptitudes', texte: 'Gigantisme : elle est beaucoup plus grande que ses semblables.', effet: 'Plus de points de vie (+15 %), mais plus lente (-10).' },
+    { id: 'trisomie-e', nom: 'Trisomie du chromosome Écologie', texte: 'Génimal survolté, entouré d\'une aura double.', effet: 'Plus rapide (+10), mais frappe un peu moins fort (-5 %).' },
+    { id: 'trisomie-a', nom: 'Trisomie du chromosome Aptitudes', texte: 'Gigantisme : il est beaucoup plus grand que ses semblables.', effet: 'Plus de points de vie (+15 %), mais plus lente (-10).' },
     { id: 'albinisme', nom: 'Albinisme', texte: 'Corps tout blanc et yeux roses.', effet: 'Fragile au soleil (-10 % de points de vie le jour), plus discrète la nuit (+10 % d\'esquive).' },
     { id: 'melanisme', nom: 'Mélanisme', texte: 'Corps tout noir.', effet: 'Esquive mieux la nuit (+15 %).' },
     { id: 'vairons', nom: 'Yeux vairons', texte: 'Un œil de chaque couleur.', effet: 'Aucun effet en combat.' }
@@ -197,8 +197,8 @@
     { id: 'terre-eau', nom: 'Les fouisseurs et les nageurs vivent trop loin les uns des autres', a: { locomotion: ['fouissage'] }, b: { locomotion: ['nage', 'plongée'] }, sauf: { lieu: 'eau' } }
   ];
   const OBJETS = {
-    cendre: { nom: 'Cendre fertile', texte: 'Permet de croiser une créature de Feu avec une créature Plante.' },
-    potion: { nom: 'Potion d\'harmonie', texte: 'Permet de croiser une créature minuscule avec une colossale.' }
+    cendre: { nom: 'Cendre fertile', texte: 'Permet de croiser un génimal de Feu avec un génimal Plante.' },
+    potion: { nom: 'Potion d\'harmonie', texte: 'Permet de croiser un génimal minuscule avec un colossal.' }
   };
   // Légendaires : un par semaine (à tour de rôle), à affronter à toute la famille. pv : points de vie communs.
   const LEGENDAIRES = [
@@ -209,28 +209,28 @@
   ];
   // Projet familial de la semaine : un total à atteindre ensemble (tous les joueurs additionnés)
   const PROJETS_FAMILLE = [
-    { type: 'captures', cible: 30, texte: 'Capturer 30 créatures à trois' },
+    { type: 'captures', cible: 30, texte: 'Capturer 30 génimaux à trois' },
     { type: 'eclosions', cible: 15, texte: 'Faire éclore 15 œufs à trois' },
     { type: 'victoires', cible: 12, texte: 'Gagner 12 combats à trois' },
     { type: 'especes', cible: 8, texte: 'Découvrir 8 espèces à trois' }
   ];
   // Météo réelle : quel élément profite du temps qu'il fait (codes WMO d'Open-Meteo)
   const METEO = {
-    pluie: { symbole: '🌧️', nom: 'Pluie', element: 'eau', bonus: 3, texte: 'plus de créatures Eau' },
-    neige: { symbole: '❄️', nom: 'Neige', element: 'eau', bonus: 2, texte: 'plus de créatures Eau' },
-    chaleur: { symbole: '🔥', nom: 'Chaleur', element: 'feu', bonus: 3, texte: 'plus de créatures Feu' },
-    soleil: { symbole: '☀️', nom: 'Soleil', element: 'plante', bonus: 2.5, texte: 'plus de créatures Plante' },
-    brume: { symbole: '🌫️', nom: 'Brume', element: 'neutre', bonus: 2.5, texte: 'plus de créatures Neutres' }
+    pluie: { symbole: '🌧️', nom: 'Pluie', element: 'eau', bonus: 3, texte: 'plus de génimaux Eau' },
+    neige: { symbole: '❄️', nom: 'Neige', element: 'eau', bonus: 2, texte: 'plus de génimaux Eau' },
+    chaleur: { symbole: '🔥', nom: 'Chaleur', element: 'feu', bonus: 3, texte: 'plus de génimaux Feu' },
+    soleil: { symbole: '☀️', nom: 'Soleil', element: 'plante', bonus: 2.5, texte: 'plus de génimaux Plante' },
+    brume: { symbole: '🌫️', nom: 'Brume', element: 'neutre', bonus: 2.5, texte: 'plus de génimaux Neutres' }
   };
   // Boutique du labo (payée en ADN). niveau : niveau de généticien nécessaire. max : nombre d'achats possibles (0 = sans limite)
   const BOUTIQUE = [
     { id: 'accelerateur', nom: 'Accélérateur', symbole: '⏩', prix: 30, niveau: 1, max: 0, texte: 'Fait éclore un œuf tout de suite.' },
-    { id: 'baie', nom: 'Baie de soin', symbole: '🍓', prix: 20, niveau: 1, max: 0, texte: 'En combat : rend 40 % des PV à une alliée.' },
-    { id: 'elixir', nom: 'Élixir', symbole: '🧪', prix: 35, niveau: 2, max: 0, texte: 'En combat : guérit les statuts d\'une alliée et rend 15 % des PV.' },
-    { id: 'appat', nom: 'Appât', symbole: '🍖', prix: 25, niveau: 1, max: 0, texte: 'Le prochain passage en mode canapé amène une créature peu commune ou rare.' },
-    { id: 'sequenceur', nom: 'Séquenceur', symbole: '🔬', prix: 40, niveau: 2, max: 0, texte: 'Révèle les gènes cachés d\'une créature.' },
-    { id: 'cendre', nom: 'Cendre fertile', symbole: '🔥', prix: 50, niveau: 3, max: 0, texte: 'Permet de croiser une créature de Feu avec une créature Plante.' },
-    { id: 'potion', nom: 'Potion d\'harmonie', symbole: '🧴', prix: 50, niveau: 3, max: 0, texte: 'Permet de croiser une créature minuscule avec une colossale.' },
+    { id: 'baie', nom: 'Baie de soin', symbole: '🍓', prix: 20, niveau: 1, max: 0, texte: 'En combat : rend 40 % des PV à un allié.' },
+    { id: 'elixir', nom: 'Élixir', symbole: '🧪', prix: 35, niveau: 2, max: 0, texte: 'En combat : guérit les statuts d\'un allié et rend 15 % des PV.' },
+    { id: 'appat', nom: 'Appât', symbole: '🍖', prix: 25, niveau: 1, max: 0, texte: 'Le prochain passage en mode canapé amène un génimal peu commun ou rare.' },
+    { id: 'sequenceur', nom: 'Séquenceur', symbole: '🔬', prix: 40, niveau: 2, max: 0, texte: 'Révèle les gènes cachés d\'un génimal.' },
+    { id: 'cendre', nom: 'Cendre fertile', symbole: '🔥', prix: 50, niveau: 3, max: 0, texte: 'Permet de croiser un génimal de Feu avec un génimal Plante.' },
+    { id: 'potion', nom: 'Potion d\'harmonie', symbole: '🧴', prix: 50, niveau: 3, max: 0, texte: 'Permet de croiser un génimal minuscule avec un colossal.' },
     { id: 'incubateur', nom: 'Incubateur permanent', symbole: '🥚', prix: 300, niveau: 3, max: 2, texte: 'Un incubateur de plus, pour toujours (le second coûte 800).' },
     { id: 'serum', nom: 'Sérum de mutation', symbole: '💉', prix: 60, niveau: 4, max: 0, texte: 'Le prochain croisement mute à coup sûr.' },
     { id: 'fixateur', nom: 'Fixateur', symbole: '🧲', prix: 80, niveau: 5, max: 0, texte: 'Au prochain croisement, tu choisis de quel parent vient un caractère.' }
@@ -250,13 +250,13 @@
   // une créature qui remplit sa recette (élément, morphologie, génération). L'œuf devient alors la mythique.
   const MYTHIQUES = [
     { id: 'phenixia', nom: 'Phénixia', code: '5133928112835520504070888490', cond: { element: 'Feu', ailes: true, niveau: 4 },
-      indice: 'Fais naître une créature de Feu avec des ailes, à la 4e génération ou plus.', texte: 'Un oiseau de braise qui renaît de ses cendres.' },
+      indice: 'Fais naître un génimal de Feu avec des ailes, à la 4e génération ou plus.', texte: 'Un oiseau de braise qui renaît de ses cendres.' },
     { id: 'leviathe', nom: 'Léviathe', code: '3163220000674550856092908872', cond: { element: 'Eau', pattes: false, niveau: 5 },
-      indice: 'Fais naître une créature d\'Eau sans pattes, à la 5e génération ou plus.', texte: 'Un serpent des grands fonds, aussi vieux que les marées.' },
+      indice: 'Fais naître un génimal d\'Eau sans pattes, à la 5e génération ou plus.', texte: 'Un serpent des grands fonds, aussi vieux que les marées.' },
     { id: 'floramea', nom: 'Floraméa', code: '7315615444179280701260709566', cond: { element: 'Plante', vitalite: 85, niveau: 5 },
-      indice: 'Fais naître une créature Plante avec une vitalité d\'au moins 85, à la 5e génération ou plus.', texte: 'Partout où elle passe, la mousse repousse.' },
+      indice: 'Fais naître un génimal Plante avec une vitalité d\'au moins 85, à la 5e génération ou plus.', texte: 'Partout où elle passe, la mousse repousse.' },
     { id: 'chimerix', nom: 'Chimérix', code: '2181396122833000508585928680', cond: { troisElements: true, niveau: 6 },
-      indice: 'Fais naître une créature dont la lignée mêle Feu, Eau et Plante, à la 6e génération ou plus.', texte: 'Elle porte en elle un peu de chaque élément.' }
+      indice: 'Fais naître un génimal dont la lignée mêle Feu, Eau et Plante, à la 6e génération ou plus.', texte: 'Elle porte en elle un peu de chaque élément.' }
   ];
 
   // Arène à paliers (version 3.4) : 20 étages, un boss tous les 5 étages, remise à zéro chaque lundi

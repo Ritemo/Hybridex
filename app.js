@@ -3,7 +3,7 @@
   'use strict';
   const H = window.Hybridex, S = window.Sync, G = window.Genetique, C = window.Contenu;
   const X = window.Croisement, D = window.Dessin, P = window.Partie, K = window.Carte, B = window.Combat, O = window.Objectifs;
-  const VERSION_APPLI = '3.6.0';
+  const VERSION_APPLI = '3.6.1';
   const COULEURS = { mathieu: '#b6f23c', priam: '#39d0ff', marion: '#ff5fa2' };
   const $ = id => document.getElementById(id);
 
@@ -270,8 +270,8 @@
     return z;
   }
   const PAGES_TUTO = [
-    ['Attrape des bestioles', 'Sur la carte, des créatures apparaissent autour de toi. Approche-toi, arrête-toi et touche-la. Pas envie de sortir ? Il y a le mode canapé.'],
-    ['Croise-les au labo', 'Choisis deux créatures : leur bébé mélange leurs gènes. Le labo te montre ce qui peut naître avant de lancer l\'œuf.'],
+    ['Attrape des bestioles', 'Sur la carte, des génimaux apparaissent autour de toi. Approche-toi, arrête-toi et touche-le. Pas envie de sortir ? Il y a le mode canapé.'],
+    ['Croise-les au labo', 'Choisis deux génimaux : leur bébé mélange leurs gènes. Le labo te montre ce qui peut naître avant de lancer l\'œuf.'],
     ['Fais pousser ton arbre', 'Chaque nouvelle espèce rejoint ton bestiaire et ton arbre de lignée. Il y en a 1 600 à découvrir !'],
     ['Relève les défis', 'Un combat par jour, des objectifs chaque lundi, et le classement de la famille dans le Carnet.']
   ];
@@ -453,13 +453,13 @@
         z.append(el('span', 'insigne r' + pr.rang, '★'.repeat(pr.rang) || '·'), el('span', 't', pr.nom), el('span', 's', pr.prochain === null ? pr.xp + ' XP · rang maximal' : pr.xp + ' / ' + pr.prochain + ' XP'));
         f.append(z, piste);
       }
-      if (c.niveau || c.utilisee) f.append(el('p', 'mutation', (c.niveau ? 'Niveau ' + c.niveau : '') + (c.utilisee ? ' · déjà croisée' : '')));
+      if (c.niveau || c.utilisee) f.append(el('p', 'mutation', (c.niveau ? 'Niveau ' + c.niveau : '') + (c.utilisee ? ' · déjà croisé' : '')));
       if (c.mutation) f.append(el('p', 'mutation grav-' + (c.mutation.type || 'legere'), c.mutation.texte || ('Mutation : ' + c.mutation.gene + ' (' + c.mutation.avant + ' → ' + c.mutation.apres + ')')));
       if (c.id) {
         const carte = el('div', 'carte'); carte.append(el('p', 'etiquette', 'Origine'));
-        if (c.parents) carte.append(el('p', 'info', 'Née au labo de ' + c.parents.map(nomParent).join(' × ') + (c.pretDe ? ', avec un génome prêté par ' + nomJoueur(c.pretDe) : '') + '.'));
-        if (c.origine === 'capture') carte.append(el('p', 'info', 'Capturée ' + (c.biome ? 'en ' + C.BIOMES[c.biome].nom.toLowerCase() + ' ' : '') + 'le ' + date(c.ne) + '.'));
-        if (c.origine === 'echange') carte.append(el('p', 'info', 'Reçue en échange de ' + nomJoueur(c.de) + '.'));
+        if (c.parents) carte.append(el('p', 'info', 'Né au labo de ' + c.parents.map(nomParent).join(' × ') + (c.pretDe ? ', avec un génome prêté par ' + nomJoueur(c.pretDe) : '') + '.'));
+        if (c.origine === 'capture') carte.append(el('p', 'info', 'Capturé ' + (c.biome ? 'en ' + C.BIOMES[c.biome].nom.toLowerCase() + ' ' : '') + 'le ' + date(c.ne) + '.'));
+        if (c.origine === 'echange') carte.append(el('p', 'info', 'Reçu en échange de ' + nomJoueur(c.de) + '.'));
         if (carte.childElementCount > 1) f.append(carte);
       }
       f.append(fiche(G.lire(c.code)));
@@ -522,12 +522,12 @@
     const dbl = P.doublons(profil), coches = new Set(dbl.filter(d => d.coche).map(d => d.id));
     ouvrirModale(f => {
       f.append(el('h2', 'sous-titre', '🧹 Relâcher des doublons'));
-      f.append(el('p', 'info', 'Pour chaque espèce sauvage dont tu as plus de 2 exemplaires, tu gardes les 2 plus puissants. Les chromatiques, ton équipe, les parents d\'un œuf, les créatures séquencées ou Expertes ne sont jamais proposés. Les espèces communes sont cochées d\'office.'));
+      f.append(el('p', 'info', 'Pour chaque espèce sauvage dont tu as plus de 2 exemplaires, tu gardes les 2 plus puissants. Les chromatiques, ton équipe, les parents d\'un œuf, les génimaux séquencés ou Experts ne sont jamais proposés. Les espèces communes sont cochées d\'office.'));
       const total = el('button', 'bouton');
       const maj = () => {
         const l = dbl.filter(d => coches.has(d.id)), adn = l.reduce((s, d) => s + d.valeur, 0);
         total.disabled = !l.length; delete total.dataset.sur;
-        total.textContent = l.length ? 'Relâcher ' + H.compter(l.length, 'créature', 'créatures') + ' (+' + adn + ' ADN)' : 'Rien de coché';
+        total.textContent = l.length ? 'Relâcher ' + H.compter(l.length, 'génimal', 'génimaux') + ' (+' + adn + ' ADN)' : 'Rien de coché';
       };
       const especes = [...new Set(dbl.map(d => d.cle))];
       especes.forEach(cle => {
@@ -538,7 +538,7 @@
           const c = profil.creatures.find(x => x.id === d.id), ligne = el('label', 'doublon'), cb = el('input'), txt = el('div', 't');
           cb.type = 'checkbox'; cb.checked = coches.has(d.id);
           cb.addEventListener('change', () => { if (cb.checked) coches.add(d.id); else coches.delete(d.id); maj(); });
-          txt.append(document.createTextNode(nomDe(c.code, c.surnom) + (c.utilisee ? ' (déjà croisée)' : '')), el('span', 's', '⚡ ' + d.puissance + ' · génération ' + (c.niveau || 1) + ' · +' + d.valeur + ' ADN'));
+          txt.append(document.createTextNode(nomDe(c.code, c.surnom) + (c.utilisee ? ' (déjà croisé)' : '')), el('span', 's', '⚡ ' + d.puissance + ' · génération ' + (c.niveau || 1) + ' · +' + d.valeur + ' ADN'));
           ligne.append(svgEl(c.code, 'db' + d.id.replace(/\W/g, '')), txt, cb);
           f.append(ligne);
         });
@@ -547,7 +547,7 @@
         if (!total.dataset.sur) { total.dataset.sur = '1'; total.textContent = 'Sûr ? Touche encore pour relâcher'; return; }
         const r = P.relacherPlusieurs(profil, [...coches]);
         vibrer(8); enregistrerPartie(r.profil); fermerModale(); afficherLabo();
-        toast(H.compter(r.n, 'créature relâchée', 'créatures relâchées') + ' : +' + r.gain + ' ADN');
+        toast(H.compter(r.n, 'génimal relâché', 'génimaux relâchés') + ' : +' + r.gain + ' ADN');
       });
       const fe = el('button', 'bouton second', 'Fermer'); fe.addEventListener('click', fermerModale);
       maj(); f.append(total, fe);
@@ -562,11 +562,11 @@
     const ctx = Object.assign(contexte(), { commandes: P.debloque(profil, 'commandes') ? P.commandes(profil, Date.now()) : [] });
     ouvrirModale(f => {
       f.append(el('h2', 'sous-titre', '💡 Suggestions de croisements'));
-      const etat = el('p', 'info', 'J\'analyse tes créatures…'), barre = el('div', 'barre-analyse'), rempli = el('div'), zone = el('div');
+      const etat = el('p', 'info', 'J\'analyse tes génimaux…'), barre = el('div', 'barre-analyse'), rempli = el('div'), zone = el('div');
       barre.append(rempli); f.append(etat, barre, zone);
       const fe = el('button', 'bouton second', 'Fermer'); fe.addEventListener('click', fermerModale); f.append(fe);
       const paires = P.pairesPossibles(profil, ctx);
-      if (!paires.length) { barre.remove(); etat.textContent = 'Aucun croisement possible pour l\'instant : capture de nouvelles créatures.'; return; }
+      if (!paires.length) { barre.remove(); etat.textContent = 'Aucun croisement possible pour l\'instant : capture de nouveaux génimaux.'; return; }
       const evals = []; let i = 0;
       const morceau = () => {
         if (jeton !== analyseEnCours || !barre.isConnected) return; // fenêtre fermée
@@ -593,7 +593,7 @@
       const montrer = sugg => {
         barre.remove();
         etat.textContent = H.compter(paires.length, 'croisement possible', 'croisements possibles') + ' analysés. Voici les plus intéressants :';
-        const groupes = [['mythique', '🌟 Éveiller une créature mythique'], ['commande', '📦 Pour tes commandes'], ['nouvelle', '✨ Nouvelles espèces'], ['forte', '⚡ Les bébés les plus forts']];
+        const groupes = [['mythique', '🌟 Éveiller un génimal mythique'], ['commande', '📦 Pour tes commandes'], ['nouvelle', '✨ Nouvelles espèces'], ['forte', '⚡ Les bébés les plus forts']];
         groupes.forEach(([type, titre]) => {
           const l = sugg.filter(s => s.type === type); if (!l.length) return;
           zone.append(el('div', 'sugg-groupe', titre));
@@ -693,9 +693,9 @@
     bt.hidden = !dbl.length;
     if (dbl.length) bt.textContent = '🧹 Relâcher des doublons (' + dbl.length + ')';
     const usees = profil.creatures.filter(c => c.utilisee).length;
-    $('deja-croisees').textContent = usees ? H.compter(usees, 'créature déjà croisée', 'créatures déjà croisées') + ' : elles restent dans ton bestiaire et tes combats, mais ne se croisent plus.' : '';
-    if (!r.children.length) r.append(el('p', 'info', 'Plus de créature à croiser : capture-en de nouvelles sur la carte ou en mode canapé.'));
-    $('aide-labo').textContent = selection.length === 0 ? 'Touche deux créatures pour les croiser, ou demande des suggestions.' : selection.length === 1 ? 'Choisis le deuxième parent : les meilleurs partenaires sont en premier.' : 'Voici ce que tes deux créatures peuvent transmettre. Touche un parent pour voir sa fiche.';
+    $('deja-croisees').textContent = usees ? H.compter(usees, 'génimal déjà croisé', 'génimaux déjà croisés') + ' : ils restent dans ton bestiaire et tes combats, mais ne se croisent plus.' : '';
+    if (!r.children.length) r.append(el('p', 'info', 'Plus de génimal à croiser : capture-en de nouveaux sur la carte ou en mode canapé.'));
+    $('aide-labo').textContent = selection.length === 0 ? 'Touche deux génimaux pour les croiser, ou demande des suggestions.' : selection.length === 1 ? 'Choisis le deuxième parent : les meilleurs partenaires sont en premier.' : 'Voici ce que tes deux génimaux peuvent transmettre. Touche un parent pour voir sa fiche.';
     // Un prêt choisi seul peut être rendu (il quitte le labo sans servir)
     const seulPret = selection.length === 1 && selection[0].indexOf('pret:') === 0 ? parentDe(selection[0]) : null;
     $('rendre-pret').hidden = !seulPret;
@@ -707,7 +707,7 @@
     $('zone-boutique').hidden = !P.debloque(profil, 'boutique');
     if (P.debloque(profil, 'commandes')) afficherCommandes();
     if (P.debloque(profil, 'boutique')) afficherBoutique();
-    if (facile()) $('aide-commandes').textContent = 'Fais naître la créature demandée, puis livre-la. Tu la gardes !';
+    if (facile()) $('aide-commandes').textContent = 'Fais naître le génimal demandé, puis livre-le. Tu le gardes !';
   }
   const facile = () => !!(H.JOUEURS.find(x => x.id === joueur) || {}).facile;
 
@@ -751,7 +751,7 @@
     const z = $('commandes'); z.innerHTML = '';
     P.commandes(profil, Date.now()).forEach(cmd => {
       const c = el('div', 'carte commande' + (cmd.reclamee ? ' faite' : '')), txt = el('div', 'txt');
-      txt.append(el('div', 't', cmd.texte), el('div', 's', cmd.reclamee ? 'Livrée ✓' : cmd.candidates.length ? H.compter(cmd.candidates.length, 'créature correspond', 'créatures correspondent') : 'Récompense : ' + cmd.recompense + ' ADN'));
+      txt.append(el('div', 't', cmd.texte), el('div', 's', cmd.reclamee ? 'Livrée ✓' : cmd.candidates.length ? H.compter(cmd.candidates.length, 'génimal correspond', 'génimaux correspondent') : 'Récompense : ' + cmd.recompense + ' ADN'));
       c.append(txt);
       if (!cmd.reclamee && cmd.candidates.length) {
         const b = el('button', 'prix', 'Livrer +' + cmd.recompense);
@@ -877,7 +877,7 @@
       const noms = r.dejaCroisees.map(nomParent).join(' et ');
       selection = selection.filter(id => r.dejaCroisees.indexOf(id) < 0);
       afficherLabo();
-      toast(noms + (r.dejaCroisees.length > 1 ? ' ont' : ' a') + ' déjà été croisée' + (r.dejaCroisees.length > 1 ? 's' : '') + ' : une créature ne se croise qu\'une fois. Choisis un autre parent.');
+      toast(noms + (r.dejaCroisees.length > 1 ? ' ont' : ' a') + ' déjà été croisé' + (r.dejaCroisees.length > 1 ? 's' : '') + ' : un génimal ne se croise qu\'une fois. Choisis un autre parent.');
       return;
     }
     if (r.erreur) { $('msg-lancer').textContent = r.erreur; return; }
@@ -968,7 +968,7 @@
     await animerEclosion(r.creature, { nouvelle: !!r.nouvelleEspece });
     if (r.nouvelleEspece || r.nouvelles.length || r.creature.chroma || r.mythique) feter('decouverte');
     const entete = el('div');
-    if (r.mythique) entete.append(el('p', 'revelation mythique-titre', '🌟 Créature mythique éveillée : ' + r.mythique.nom + ' !'), el('p', 'info centre-txt', r.mythique.texte));
+    if (r.mythique) entete.append(el('p', 'revelation mythique-titre', '🌟 Génimal mythique éveillé : ' + r.mythique.nom + ' !'), el('p', 'info centre-txt', r.mythique.texte));
     entete.append(el('p', 'revelation', 'Éclosion !'), heritage(r.creature));
     (P.debloque(profil, 'genesCaches') ? r.revelations || [] : []).forEach(x => entete.append(el('p', 'revelation-gene', '🧬 Gène caché révélé chez ' + nomParent(x.id) + ' : ' + x.gene)));
     r.nouvelles.forEach(id => { const s = C.SYNERGIES.find(x => x.id === id); entete.append(el('p', 'revelation', 'Nouvelle synergie : ' + s.nom)); });
@@ -984,7 +984,7 @@
     if (!codes || codes.length !== 2) return z;
     const f = G.lire(c.code), fa = G.lire(codes[0]), fb = G.lire(codes[1]), noms = (c.parents || []).map(nomParent);
     const cle = f.espece.cle;
-    z.append(el('p', 'verdict-espece', cle === fa.espece.cle ? 'Même espèce que ' + noms[0] + ', mais un génome à elle' : cle === fb.espece.cle ? 'Même espèce que ' + noms[1] + ', mais un génome à elle' : 'Une espèce différente de ses deux parents'));
+    z.append(el('p', 'verdict-espece', cle === fa.espece.cle ? 'Même espèce que ' + noms[0] + ', mais un génome à lui' : cle === fb.espece.cle ? 'Même espèce que ' + noms[1] + ', mais un génome à lui' : 'Une espèce différente de ses deux parents'));
     const genes = code => { const t = []; for (let i = 0; i < 28; i += 2) t.push(+code.slice(i, i + 2)); return t; };
     const ge = genes(c.code), ga = genes(codes[0]), gb = genes(codes[1]), d = v => Math.floor(v / 10);
     const pareil = (x, y, i) => i < 2 ? d(x) === d(y) : (x === 0) === (y === 0) && (x === 0 || d(x) === d(y));
@@ -1109,7 +1109,7 @@
     const h = $('grille-hybrides'); h.innerHTML = '';
     $('aide-hybrides').textContent = Object.keys(bases).length
       ? 'Une lignée = un corps, une tête et un élément. Chacune a 4 variantes : avec ou sans queue, avec ou sans ailes.'
-      : 'Capture ou croise des créatures pour remplir tes lignées.';
+      : 'Capture ou croise des génimaux pour remplir tes lignées.';
     if (!liste.length && Object.keys(bases).length) h.append(el('p', 'info', 'Aucune lignée de cet élément pour l\'instant.'));
     liste.forEach((b, i) => {
       const cles = bases[b], code = codes[cles[cles.length - 1]];
@@ -1135,7 +1135,7 @@
         t.append(el('div', 't', nomEspece(cle) || G.nomCommun(cle)), el('div', 's', connue ? G.lire(code).espece.nom : 'Pas encore obtenue'));
         l.append(svgEl(code, 'va' + i), t);
         l.addEventListener('click', () => {
-          if (!connue) { toast('Croise une créature de cette lignée avec une autre ' + (a === 'a' ? 'qui a des ailes' : 'sans ailes') + (q === 'q' ? ' et une queue.' : ' et sans queue.')); return; }
+          if (!connue) { toast('Croise un génimal de cette lignée avec un autre ' + (a === 'a' ? 'qui a des ailes' : 'sans ailes') + (q === 'q' ? ' et une queue.' : ' et sans queue.')); return; }
           const c = profil.creatures.slice().reverse().find(x => G.lire(x.code).espece.cle === cle);
           montrerCreature(c || { code });
         });
@@ -1168,7 +1168,7 @@
       const ensemble = el('button', 'mini-bouton', 'Vue d\'ensemble');
       ensemble.addEventListener('click', montrerArbreComplet);
       tete.append(ensemble);
-      const champ = el('input'); champ.type = 'search'; champ.placeholder = 'Chercher une créature'; champ.setAttribute('aria-label', 'Chercher une créature');
+      const champ = el('input'); champ.type = 'search'; champ.placeholder = 'Chercher un génimal'; champ.setAttribute('aria-label', 'Chercher un génimal');
       const bande = el('div', 'famille-bande'), scene = el('div', 'pedigree'), bas = el('div', 'famille-bas');
       f.append(tete, champ, bande, scene, bas);
       const fermer = el('button', 'bouton second', 'Fermer'); fermer.addEventListener('click', fermerModale); f.append(fermer);
@@ -1179,7 +1179,7 @@
         bande.innerHTML = '';
         const tri = liste.map((c, i) => ({ c, i })).sort((a, b) => (b.c.niveau || 1) - (a.c.niveau || 1) || b.i - a.i).map(x => x.c)
           .filter(c => !recherche || nomDe(c.code, c.surnom).toLowerCase().indexOf(recherche) >= 0 || G.lire(c.code).espece.nom.toLowerCase().indexOf(recherche) >= 0);
-        if (!tri.length) bande.append(el('p', 'info', 'Aucune créature ne correspond.'));
+        if (!tri.length) bande.append(el('p', 'info', 'Aucun génimal ne correspond.'));
         tri.slice(0, 60).forEach(c => {
           const b = el('button', 'puce-creature' + (c === courant ? ' actif' : ''));
           b.append(dessinDe(c, 'fb' + c.id.replace(/\W/g, '')), el('span', 'n', nomDe(c.code, c.surnom)), el('span', 'niv', 'Niv. ' + (c.niveau || 1)));
@@ -1216,7 +1216,7 @@
           gp.forEach((paire, i) => {
             if (!paire.length) { // parent sans parents connus : une seule case, plus parlante que deux « ? »
               const p = parents[i] && parents[i].c, cs = el('div', 'noeud-p vide double');
-              cs.append(el('span', 'etq', p && p.origine === 'capture' ? 'capturée dans la nature' : 'créature de départ'));
+              cs.append(el('span', 'etq', p && p.origine === 'capture' ? 'capturé dans la nature' : 'génimal de départ'));
               r.append(cs); return;
             }
             [0, 1].forEach(k => { const cs = caseFamille(paire[k] || null, 'petit', k ? 'b' : 'a'); cs.dataset.vers = 'p' + i; r.append(cs); });
@@ -1228,7 +1228,7 @@
           const r = el('div', 'fam deux');
           parents.forEach((p, i) => { const cs = caseFamille(p, 'moyen', i ? 'b' : 'a'); cs.dataset.id = 'p' + i; cs.dataset.vers = 'centre'; r.append(cs); });
           scene.append(r);
-        } else scene.append(el('p', 'gen', courant.origine === 'capture' ? 'Capturée dans la nature : pas de parents connus' : 'Créature de départ : pas de parents connus'));
+        } else scene.append(el('p', 'gen', courant.origine === 'capture' ? 'Capturé dans la nature : pas de parents connus' : 'Génimal de départ : pas de parents connus'));
         // Au centre
         const centre = el('div', 'centre-famille'); centre.dataset.id = 'centre';
         const fc = G.lire(courant.code), nd = nbDescendants(courant.id);
@@ -1246,7 +1246,7 @@
           const r = el('div', 'fam enfants');
           enfants.forEach(c => { const cs = caseFamille({ c }, 'moyen', c.parents[0] === courant.id ? 'a' : 'b'); cs.dataset.depuis = 'centre'; r.append(cs); });
           scene.append(r);
-        } else if (!courant.utilisee) scene.append(el('p', 'info centre-txt', 'Croise-la au labo pour lui donner des enfants.'));
+        } else if (!courant.utilisee) scene.append(el('p', 'info centre-txt', 'Croise-le au labo pour lui donner des enfants.'));
         // Retour
         bas.innerHTML = '';
         if (pile.length) {
@@ -1317,15 +1317,15 @@
 
     ouvrirModale(f => {
       f.append(el('h2', 'sous-titre', 'Vue d\'ensemble'));
-      if (masquees) f.append(el('p', 'info', H.compter(masquees, 'créature jamais croisée masquée', 'créatures jamais croisées masquées') + '.'));
+      if (masquees) f.append(el('p', 'info', H.compter(masquees, 'génimal jamais croisé masqué', 'génimaux jamais croisés masqués') + '.'));
       const outils = el('div', 'arbre-outils');
       const moins = el('button', '', '−'), plus = el('button', '', '+'), ajuster = el('button', '', '⤢');
       moins.setAttribute('aria-label', 'Dézoomer'); plus.setAttribute('aria-label', 'Zoomer'); ajuster.setAttribute('aria-label', 'Tout voir');
-      outils.append(moins, plus, ajuster, el('p', 'info', cols.length > 1 ? 'Vert : parent A · rose : parent B' : 'Croise tes créatures pour faire pousser l\'arbre'));
+      outils.append(moins, plus, ajuster, el('p', 'info', cols.length > 1 ? 'Vert : parent A · rose : parent B' : 'Croise tes génimaux pour faire pousser l\'arbre'));
       const vue = el('div', 'arbre-vue');
       vue.innerHTML = '<svg xmlns="http://www.w3.org/2000/svg" width="' + largeur + '" height="' + hauteur + '"><g class="monde">' + svg + '</g></svg>';
       const monde = vue.querySelector('.monde'), info = el('div', 'arbre-carte');
-      info.append(el('p', 'info', 'Touche une créature pour voir ses parents et ses enfants.'));
+      info.append(el('p', 'info', 'Touche un génimal pour voir ses parents et ses enfants.'));
       f.append(outils, vue, info);
       const b = el('button', 'bouton second', 'Fermer'); b.addEventListener('click', fermerModale); f.append(b);
 
@@ -1375,7 +1375,7 @@
       function choisirNoeud(id) {
         vue.querySelectorAll('.lie').forEach(x => x.classList.remove('lie'));
         vue.querySelectorAll('.cadre').forEach(x => x.setAttribute('stroke', 'transparent'));
-        if (!id || !parId[id]) { vue.classList.remove('focus'); info.innerHTML = ''; info.append(el('p', 'info', 'Touche une créature pour voir ses parents et ses enfants.')); return; }
+        if (!id || !parId[id]) { vue.classList.remove('focus'); info.innerHTML = ''; info.append(el('p', 'info', 'Touche un génimal pour voir ses parents et ses enfants.')); return; }
         const famille = new Set([id]);
         const monter = x => (parId[x] && parId[x].parents || []).forEach(p => { if (!famille.has(p)) { famille.add(p); monter(p); } });
         const descendre = x => liste.forEach(c => { if ((c.parents || []).indexOf(x) >= 0 && !famille.has(c.id)) { famille.add(c.id); descendre(c.id); } });
@@ -1387,7 +1387,7 @@
         const c = parId[id], enfants = liste.filter(x => (x.parents || []).indexOf(id) >= 0).length;
         info.innerHTML = '';
         const corps = el('div', 'corps-a'), voir = el('button', 'mini-bouton', 'Fiche');
-        corps.append(el('div', 't', nomDe(c.code, c.surnom)), el('div', 's', 'Niveau ' + (c.niveau || 1) + ' · ' + (c.parents ? 'née de ' + c.parents.map(nomParent).join(' × ') : 'sauvage ou de départ') + (enfants ? ' · ' + H.compter(enfants, 'enfant') : '')));
+        corps.append(el('div', 't', nomDe(c.code, c.surnom)), el('div', 's', 'Niveau ' + (c.niveau || 1) + ' · ' + (c.parents ? 'né de ' + c.parents.map(nomParent).join(' × ') : 'sauvage ou de départ') + (enfants ? ' · ' + H.compter(enfants, 'enfant') : '')));
         voir.textContent = 'Famille';
         voir.addEventListener('click', () => montrerArbre(c.id));
         info.append(svgEl(c.code, 'ai'), corps, voir);
@@ -1413,7 +1413,7 @@
   }
   function choisirPour(champ, k) {
     ouvrirModale(f => {
-      f.append(el('h2', 'sous-titre', champ === 'defense' ? 'Créature de défense ' + (k + 1) : 'Créature ' + (k + 1) + ' de ton équipe'));
+      f.append(el('h2', 'sous-titre', champ === 'defense' ? 'Génimal de défense ' + (k + 1) : 'Génimal ' + (k + 1) + ' de ton équipe'));
       const g = el('div', 'choix-grille');
       profil.creatures.slice().reverse().forEach(c => {
         const b = el('button', (profil[champ] || []).indexOf(c.id) >= 0 ? 'choisi' : '');
@@ -1440,7 +1440,7 @@
     ouvrirModale(f => {
       f.append(el('h2', 'sous-titre', champ === 'defense' ? '✨ Meilleure défense' : '✨ Meilleure équipe'));
       f.append(el('p', 'info', 'Ton équipe actuelle : ⚡ ' + puissanceEquipe(profil[champ] || []) + '. La puissance tient compte des PV, de l\'attaque, de la vitesse et du rang.'));
-      if (!props.length) f.append(el('p', 'info', 'Il te faut d\'abord des créatures !'));
+      if (!props.length) f.append(el('p', 'info', 'Il te faut d\'abord des génimaux !'));
       props.forEach((pr, i) => {
         const z = el('div', 'proposition' + (pr.ids.slice().sort().join() === actuels ? ' actuelle' : '')), tete = el('div', 'tete'), mini = el('div', 'mini3');
         tete.append(el('span', 't', pr.nom), el('span', 'f', '⚡ ' + pr.puissance));
@@ -1453,11 +1453,11 @@
       if (champ === 'equipe') {
         const l = el('label', 'interrupteur'), cb = el('input');
         cb.type = 'checkbox'; cb.checked = !!(profil.reglages && profil.reglages.equipeAuto);
-        l.append(el('span', '', 'Automatique : toujours mes 3 plus fortes'), cb);
+        l.append(el('span', '', 'Automatique : toujours mes 3 plus forts'), cb);
         cb.addEventListener('change', () => {
           let q = Object.assign({}, profil, { reglages: Object.assign({}, profil.reglages, { equipeAuto: cb.checked }) });
           enregistrerPartie(q); fermerModale(); afficherCombats();
-          toast(cb.checked ? 'Ton équipe suivra tes 3 créatures les plus fortes.' : 'Équipe automatique arrêtée.');
+          toast(cb.checked ? 'Ton équipe suivra tes 3 génimaux les plus forts.' : 'Équipe automatique arrêtée.');
         });
         f.append(l);
       }
@@ -1633,7 +1633,7 @@
     if (!profil) return;
     afficherArene();
     afficherDuels();
-    $('aide-equipe').textContent = profil.reglages && profil.reglages.equipeAuto ? 'Automatique : tes 3 créatures les plus fortes (✨ pour changer).' : 'Touche une case pour choisir une créature.';
+    $('aide-equipe').textContent = profil.reglages && profil.reglages.equipeAuto ? 'Automatique : tes 3 génimaux les plus forts (✨ pour changer).' : 'Touche une case pour choisir un génimal.';
     if (!profil.equipe.length) profil = P.choisirEquipe(profil, 'equipe', profil.creatures.slice(-3).map(c => c.id)); // équipe proposée au départ
     trio('trio-equipe', 'equipe'); trio('trio-defense', 'defense');
     const jour = jourIci(), adv = B.adversairesDuJour(jour, joueur, equipeCodes('equipe'));
@@ -1688,7 +1688,7 @@
     ambiance('combat');
     ouvrirModale(f => {
       f.append(el('h2', 'sous-titre', options.titre || 'Combat du jour'));
-      const arene = el('div', 'arene'), campHaut = el('div', 'camp'), campBas = el('div', 'camp'), journal = el('div', 'journal-combat'), vs = el('div', 'vs', e.nuit ? 'Il fait nuit : les nocturnes sont avantagées' : 'Il fait jour');
+      const arene = el('div', 'arene'), campHaut = el('div', 'camp'), campBas = el('div', 'camp'), journal = el('div', 'journal-combat'), vs = el('div', 'vs', e.nuit ? 'Il fait nuit : les nocturnes sont avantagés' : 'Il fait jour');
       const cartes = [[], []];
       [[campBas, moi], [campHaut, lui]].forEach(([z, camp]) => e.equipes[camp].forEach((c, k) => {
         const d = el('button', 'combattant'), pv = el('div', 'pv'), barre = el('div'), st = el('div', 'statuts');
@@ -1713,13 +1713,13 @@
           case 'poison': return j.qui.nom + ' souffre du poison (' + j.degats + ')';
           case 'brulure': return j.qui.nom + ' brûle (' + j.degats + ')';
           case 'brule': return j.cible.nom + ' prend feu !';
-          case 'empoisonne': return j.cible.nom + ' est empoisonnée !';
-          case 'gele': return j.cible.nom + ' est gelée !';
-          case 'gel': return j.qui.nom + ' est gelée et ne bouge pas';
+          case 'empoisonne': return j.cible.nom + ' est empoisonné !';
+          case 'gele': return j.cible.nom + ' est gelé !';
+          case 'gel': return j.qui.nom + ' est gelé et ne bouge pas';
           case 'soin': return (j.par && j.par !== j.qui ? j.par.nom + ' soigne ' + j.qui.nom + ' : +' : j.qui.nom + ' récupère ') + j.soin + ' PV';
           case 'objet': return j.qui.nom + ' utilise ' + j.objet + (j.soin ? ' sur ' + j.cible.nom + ' : +' + j.soin + ' PV' : ' sur ' + j.cible.nom);
           case 'epines': return 'Les épines de ' + j.qui.nom + ' blessent ' + j.cible.nom;
-          case 'immobilise': return j.cible.nom + ' est étourdie !';
+          case 'immobilise': return j.cible.nom + ' est étourdi !';
           case 'etourdi': return j.qui.nom + ' ne peut pas bouger';
           case 'cri': return 'Le cri de ' + j.qui.nom + ' affaiblit ' + j.cible.nom;
           default: return '';
@@ -1767,7 +1767,7 @@
         let texte = nouveaux.slice(-2).join(' · ');
         if (actifC && actifC.camp === moi && !occupe) {
           const cc = B.attaques(actifC).find(y => y.id === choisi);
-          texte = (texte ? texte + '. ' : '') + 'À ' + actifC.nom + ' : ' + (objetChoisi ? 'touche l\'alliée qui reçoit l\'objet.' : cc.cible === 'allie' ? 'touche une alliée à soigner.' : cc.cible === 'soi' || cc.cible === 'equipe' ? 'appuie sur ' + cc.nom + '.' : 'touche un adversaire.');
+          texte = (texte ? texte + '. ' : '') + 'À ' + actifC.nom + ' : ' + (objetChoisi ? 'touche l\'allié qui reçoit l\'objet.' : cc.cible === 'allie' ? 'touche un allié à soigner.' : cc.cible === 'soi' || cc.cible === 'equipe' ? 'appuie sur ' + cc.nom + '.' : 'touche un adversaire.');
         } else if (actifC && actifC.camp === lui && options.adversaire) texte = (texte ? texte + '. ' : '') + 'Au tour de ' + (options.nomAdversaire || 'l\'adversaire') + '…';
         if (texte) journal.textContent = texte;
         return actifC;
@@ -1808,7 +1808,7 @@
         if (dispo.length === 1) { objetChoisi = dispo[0]; rendre(); return; }
         objetChoisi = objetChoisi === dispo[0] ? dispo[1] : dispo[0]; // un appui passe d'un objet à l'autre
         rendre();
-        journal.textContent = B.OBJETS_COMBAT[objetChoisi].emoji + ' ' + B.OBJETS_COMBAT[objetChoisi].nom + ' : ' + B.OBJETS_COMBAT[objetChoisi].texte + '. Touche une alliée (ou encore le sac pour l\'autre objet).';
+        journal.textContent = B.OBJETS_COMBAT[objetChoisi].emoji + ' ' + B.OBJETS_COMBAT[objetChoisi].nom + ' : ' + B.OBJETS_COMBAT[objetChoisi].texte + '. Touche un allié (ou encore le sac pour l\'autre objet).';
       }
       // Une action (la mienne ou celle de l'adversaire) appliquée au moteur
       function appliquer(action) {
@@ -1860,7 +1860,7 @@
           const r = P.resultatCombat(profil, victoire, jourIci(), Date.now(), !options.titre, ids);
           enregistrerPartie(r.profil);
           if (r.recompense === 'appat') fin.append(el('p', 'revelation', 'Récompense : un appât'));
-          fin.append(el('p', 'info', 'Expérience : +' + (victoire ? 8 : 3) + ' pour chaque créature de ton équipe.'));
+          fin.append(el('p', 'info', 'Expérience : +' + (victoire ? 8 : 3) + ' pour chaque génimal de ton équipe.'));
           r.montees.forEach(m => {
             const c = r.profil.creatures.find(x => x.id === m.id);
             const l = el('div', 'montee'); l.append(dessinDe(c, 'mo' + m.id.replace(/\W/g, '')), el('p', 'revelation', nomDe(c.code, c.surnom) + ' devient ' + m.nom + ' !'));
@@ -2045,7 +2045,7 @@
     prets.forEach(x => {
       const q = P.recevoirPret(p, x), neuf = q.nouveauPret; delete q.nouveauPret;
       if (q.pretsRecus.length !== (p.pretsRecus || []).length) { p = q; change = true; }
-      if (neuf) messages.push(nomJoueur(x.de) + ' te prête une créature pour un croisement');
+      if (neuf) messages.push(nomJoueur(x.de) + ' te prête un génimal pour un croisement');
     });
     if (change) { enregistrerPartie(p); toutAfficher(); messages.forEach((m, i) => setTimeout(() => toast(m), i * 2700)); }
     if (prets.length) S.poster({ pretRecu: prets.map(x => x.id) });
@@ -2057,7 +2057,7 @@
   async function afficherEchanges(dejaCharge) {
     const z = $('echanges');
     if (!profil) return;
-    if (!S.relie(joueur)) { z.innerHTML = ''; z.append(el('p', 'info', 'Relie la sauvegarde commune (onglet Réglages) pour échanger et prêter des créatures avec les autres joueurs.')); return; }
+    if (!S.relie(joueur)) { z.innerHTML = ''; z.append(el('p', 'info', 'Relie la sauvegarde commune (onglet Réglages) pour échanger et prêter des génimaux avec les autres joueurs.')); return; }
     if (!dejaCharge) { dernierPartage = await S.echanges() || dernierPartage; }
     z.innerHTML = '';
     if (!dernierPartage) { z.append(el('p', 'info', 'Échanges indisponibles : vérifie ta connexion, ou mets à jour le script de sauvegarde (version 2).')); return; }
@@ -2071,7 +2071,7 @@
       duo.append(el('span', 'info', recu ? nomDe(x.donne.code, x.donne.surnom) + ' contre ta ' + nomDe(x.demande.code, x.demande.surnom) : 'ta ' + nomDe(x.donne.code, x.donne.surnom) + ' contre ' + nomDe(x.demande.code, x.demande.surnom)));
       l.append(duo);
       const actions = el('div', 'actions');
-      const bouton = (t, cls, corps) => { const b = el('button', cls, t); b.addEventListener('click', async () => { b.disabled = true; const r = await S.poster({ echange: corps }); if (!r || !r.ok) toast(r && r.echange && r.echange.etat === 'impossible' ? 'Échange impossible : une des créatures n\'est plus là.' : 'Action impossible pour l\'instant.'); await traiterPartage(); afficherEchanges(); }); return b; };
+      const bouton = (t, cls, corps) => { const b = el('button', cls, t); b.addEventListener('click', async () => { b.disabled = true; const r = await S.poster({ echange: corps }); if (!r || !r.ok) toast(r && r.echange && r.echange.etat === 'impossible' ? 'Échange impossible : un des génimaux n\'est plus là.' : 'Action impossible pour l\'instant.'); await traiterPartage(); afficherEchanges(); }); return b; };
       if (recu) actions.append(bouton('Accepter', 'oui', { action: 'repondre', id: x.id, accepte: true }), bouton('Refuser', '', { action: 'repondre', id: x.id, accepte: false }));
       else actions.append(bouton('Annuler', '', { action: 'annuler', id: x.id }));
       l.append(actions); z.append(l);
@@ -2079,7 +2079,7 @@
     const recents = dernierPartage.filter(x => x.type === 'echange' && ['refuse', 'impossible', 'annule'].indexOf(x.etat) >= 0).slice(-3);
     recents.forEach(x => z.append(el('p', 'info', 'Échange ' + (x.de === joueur ? 'proposé à ' + nomJoueur(x.a) : 'de ' + nomJoueur(x.de)) + ' : ' + { refuse: 'refusé', impossible: 'impossible', annule: 'annulé' }[x.etat] + '.')));
     const d = el('div', 'duo');
-    const proposer = el('button', 'bouton', 'Proposer un échange'), preter = el('button', 'bouton second', 'Prêter une créature');
+    const proposer = el('button', 'bouton', 'Proposer un échange'), preter = el('button', 'bouton second', 'Prêter un génimal');
     proposer.addEventListener('click', () => assistant('echange'));
     preter.addEventListener('click', () => assistant('pret'));
     d.append(proposer, preter); z.append(d);
@@ -2094,17 +2094,17 @@
     const reserves = (dernierPartage || []).filter(x => x.type === 'echange' && x.etat === 'attente' && x.de === joueur).map(x => x.donne.id);
     function etape(n) {
       ouvrirModale(f => {
-        const titre = type === 'pret' ? 'Prêter une créature' : 'Proposer un échange';
+        const titre = type === 'pret' ? 'Prêter un génimal' : 'Proposer un échange';
         f.append(el('h2', 'sous-titre', titre));
         const g = el('div', 'choix-grille');
         if (n === 1) {
           f.append(el('p', 'info', 'Avec qui ?'));
           vitrines.forEach(v => { const b = el('button', ''); const a = el('span', 'avatar'); avatar(a, v.joueur); a.style.margin = '8px auto'; a.style.display = 'grid'; b.append(a, el('div', 'n', v.pseudo)); b.addEventListener('click', () => { choix.v = v; etape(type === 'pret' ? 3 : 2); }); g.append(b); });
         } else if (n === 2) {
-          f.append(el('p', 'info', 'Quelle créature de ' + choix.v.pseudo + ' veux-tu ?'));
+          f.append(el('p', 'info', 'Quel génimal de ' + choix.v.pseudo + ' veux-tu ?'));
           choix.v.creatures.slice().reverse().forEach(c => { const b = el('button'); b.append(svgEl(c.code, 'v' + c.id), el('div', 'n', nomDe(c.code, c.surnom))); b.addEventListener('click', () => { choix.demande = c; etape(3); }); g.append(b); });
         } else {
-          f.append(el('p', 'info', type === 'pret' ? 'Quelle créature prêtes-tu à ' + choix.v.pseudo + ' ? Elle reste à toi : son génome servira une fois de parent dans son labo.' : 'Que donnes-tu en échange ?'));
+          f.append(el('p', 'info', type === 'pret' ? 'Quel génimal prêtes-tu à ' + choix.v.pseudo + ' ? Il reste à toi : son génome servira une fois de parent dans son labo.' : 'Que donnes-tu en échange ?'));
           profil.creatures.slice().reverse().filter(c => reserves.indexOf(c.id) < 0).forEach(c => {
             const b = el('button'); b.append(svgEl(c.code, 'm' + c.id), el('div', 'n', nomDe(c.code, c.surnom)));
             b.addEventListener('click', async () => {
@@ -2156,7 +2156,7 @@
     const zs = $('synergies'); zs.innerHTML = '';
     zs.append(el('p', 'info', profil.carnet.synergies.length + ' sur ' + C.SYNERGIES.length + ' découvertes'));
     const piste = el('div', 'piste-progres'), r = el('div', 'rempli'); r.style.transform = 'scaleX(' + profil.carnet.synergies.length / C.SYNERGIES.length + ')'; piste.append(r); zs.append(piste);
-    if (!profil.carnet.synergies.length) zs.append(el('p', 'info', 'Aucune pour l\'instant. Croise tes créatures pour en découvrir.'));
+    if (!profil.carnet.synergies.length) zs.append(el('p', 'info', 'Aucune pour l\'instant. Croise tes génimaux pour en découvrir.'));
     profil.carnet.synergies.forEach(s => {
       const def = C.SYNERGIES.find(x => x.id === s.id); if (!def) return;
       const l = el('div', 'synergie'), t = el('div');
@@ -2212,7 +2212,7 @@
     if (suivi !== null) return;
     suivi = navigator.geolocation.watchPosition(surPosition, err => {
       // Refus : on arrête. Position perdue un moment (tunnel, intérieur) : on continue d'écouter.
-      if (err.code === 1) { avisCarte('Autorise la localisation pour voir les créatures autour de toi (réglages du navigateur). Ta position reste sur ton téléphone.', true); arreterSuivi(); }
+      if (err.code === 1) { avisCarte('Autorise la localisation pour voir les génimaux autour de toi (réglages du navigateur). Ta position reste sur ton téléphone.', true); arreterSuivi(); }
       else if (!position) avisCarte('Position introuvable pour l\'instant.', true);
     }, { enableHighAccuracy: true, maximumAge: 10000, timeout: 20000 });
   }
@@ -2247,7 +2247,7 @@
         const fe = el('button', 'bouton second', 'Fermer'); fe.addEventListener('click', fermerModale);
         z.append(off, fe); return;
       }
-      z.append(el('p', 'info', 'En voiture, en train ou en car : tu peux capturer même en roulant. Touche une créature à moins de 100 m, comme à pied. Une fois le mini-jeu lancé, il continue même si tu t\'éloignes.'));
+      z.append(el('p', 'info', 'En voiture, en train ou en car : tu peux capturer même en roulant. Touche un génimal à moins de 100 m, comme à pied. Une fois le mini-jeu lancé, il continue même si tu t\'éloignes.'));
       z.append(el('p', 'avertissement', 'Seulement si tu ne conduis pas !'));
       const ok = el('button', 'bouton', 'Je suis passager'); ok.addEventListener('click', () => { fermerModale(); basculerPassager(true); toast('Mode passager activé. Bon voyage !'); });
       const no = el('button', 'bouton second', 'Annuler'); no.addEventListener('click', fermerModale);
@@ -2400,7 +2400,7 @@
     const b = C.BIOMES[K.biomeDe(position, donnees)];
     $('biome-ici').textContent = donnees.voyage ? '🚗 En route' : 'Biome ici : ' + b.nom;
     const proches = apparitionsVues.filter(a => K.distance(position, [a.lat, a.lng]) < 500).length;
-    $('nb-ici').hidden = false; $('nb-ici').textContent = H.compter(proches, 'créature') + ' à moins de 500 m';
+    $('nb-ici').hidden = false; $('nb-ici').textContent = H.compter(proches, 'génimal', 'génimaux') + ' à moins de 500 m';
   }
   function montrerApparition(a) {
     const dist = position ? Math.round(K.distance(position, [a.lat, a.lng])) : null;
@@ -2463,7 +2463,7 @@
       ligne.append(el('p', 'nom-espece', nomDe(a.code)), etoiles(rarete));
       t.append(ligne);
       if (a.chroma) t.append(el('span', 'chroma-tag', '✨ Chromatique'));
-      t.append(el('p', 'info', JEUX[jeu].nom + ' : ' + JEUX[jeu].aide + (aTrouver > 1 ? ' Il faut réussir deux fois de suite !' : '') + (temperament >= 60 ? ' Elle est farouche.' : '')));
+      t.append(el('p', 'info', JEUX[jeu].nom + ' : ' + JEUX[jeu].aide + (aTrouver > 1 ? ' Il faut réussir deux fois de suite !' : '') + (temperament >= 60 ? ' Il est farouche.' : '')));
       const scene = el('div', 'scene-capture');
       scene.innerHTML = decorBiome(a.biome || 'parc', nuit);
       const bete = svgEl(a.code, 'jc', 0, a.chroma); bete.classList.add('creature');
@@ -2550,9 +2550,9 @@
         const r = P.capturer(p, a, jour, Date.now());
         if (r.erreur) { verdict.className = 'verdict ko'; verdict.textContent = r.erreur; return; }
         enregistrerPartie(r.profil);
-        if (!/Étoile/.test(verdict.textContent)) { verdict.className = 'verdict ok'; verdict.textContent = 'Capturée !'; }
+        if (!/Étoile/.test(verdict.textContent)) { verdict.className = 'verdict ok'; verdict.textContent = 'Capturé !'; }
         if (r.nouvelleEspece || r.nouvelles.length || a.chroma) feter('decouverte'); else son('capture');
-        if (a.chroma) bas.append(el('p', 'revelation', '✨ Une chromatique rejoint ta collection !'));
+        if (a.chroma) bas.append(el('p', 'revelation', '✨ Un chromatique rejoint ta collection !'));
         r.nouvelles.forEach(id => bas.append(el('p', 'revelation', 'Nouvelle synergie : ' + C.SYNERGIES.find(x => x.id === id).nom)));
         if (r.nouvelleEspece) bas.append(el('p', 'mutation', 'Nouvelle espèce dans ton bestiaire !'));
         if (r.objet) bas.append(el('p', 'revelation', 'Objet trouvé : ' + C.OBJETS[r.objet].nom));
@@ -2568,7 +2568,7 @@
         let p = profil;
         if (canape) p = P.consommer(p, jour, a.appat);
         enregistrerPartie(P.rater(p, a, jour));
-        verdict.className = 'verdict ko'; verdict.textContent = 'Elle s\'est enfuie…'; son('rate');
+        verdict.className = 'verdict ko'; verdict.textContent = 'Il s\'est enfui…'; son('rate');
         const fermer = el('button', 'bouton second', 'Fermer'); fermer.addEventListener('click', fermerModale); bas.append(fermer);
         apresCapture();
       }

@@ -1,6 +1,6 @@
 # Hybridex
 
-Trouve, capture et croise des créatures dont chaque caractère est écrit dans un génome de 28 chiffres. Un jeu familial pour Mathieu, Priam et Marion, en parties séparées et asynchrones.
+Trouve, capture et croise des génimaux (les bestioles du jeu) dont chaque caractère est écrit dans un génome de 28 chiffres. Un jeu familial pour Mathieu, Priam et Marion, en parties séparées et asynchrones.
 
 La spec complète, avec ses planches, est dans [docs/spec.md](docs/spec.md). Les étapes de construction sont les [issues #1 à #12](../../issues).
 
@@ -26,34 +26,34 @@ Téléphone ou ordinateur                Google Drive de Mathieu
 
 - **Au premier lancement** : chaque joueur tape 28 chiffres au hasard, qui deviennent le code génétique de sa première bestiole.
 
-- **Carte** : la carte OpenStreetMap, ta position et les créatures autour de toi. Elles dépendent du lieu (parc, forêt, eau, ville, champ), du jour et de l'heure : les nocturnes ne sortent que la nuit. Deux joueurs au même endroit le même jour voient les mêmes créatures, et aucune n'apparaît sur une route ou une voie ferrée. Pour capturer : être à moins de 100 m (cercle bleu autour de toi), à l'arrêt, puis toucher l'écran quand l'anneau rose recouvre le cercle vert (3 essais, 2 pour une rare ; la fenêtre est plus courte pour les peu communes et les rares, et l'anneau va plus vite avec une créature farouche). Raté, elle s'enfuit pour la journée.
+- **Carte** : la carte OpenStreetMap, ta position et les génimaux autour de toi. Ils dépendent du lieu (parc, forêt, eau, ville, champ), du jour et de l'heure : les nocturnes ne sortent que la nuit. Deux joueurs au même endroit le même jour voient les mêmes créatures, et aucune n'apparaît sur une route ou une voie ferrée. Pour capturer : être à moins de 100 m (cercle bleu autour de toi), à l'arrêt, puis toucher l'écran quand l'anneau rose recouvre le cercle vert (3 essais, 2 pour une rare ; la fenêtre est plus courte pour les peu communes et les rares, et l'anneau va plus vite avec une créature farouche). Raté, elle s'enfuit pour la journée.
 - **Mode canapé** (bouton jaune sur la carte) : 3 rencontres par jour au maximum dans le biome de ton choix, sans bouger. Un appât rend une rencontre peu commune ou rare, mais elle compte dans les 3.
-- **Labo** : touche deux créatures pour voir ce qu'elles peuvent transmettre, gène par gène, puis lance l'incubation (3 incubateurs). La durée dépend des parents : de tout de suite à 2 h, plus long quand ils sont très différents. On peut aussi croiser des créatures chromatiques (✨), très rares. L'œuf éclot même appli fermée. Le premier qui crée une espèce nouvelle lui donne son nom. En bas : l'analyseur de génome.
+- **Labo** : touche deux génimaux pour voir ce qu'ils peuvent transmettre, gène par gène, puis lance l'incubation (3 incubateurs). La durée dépend des parents : de tout de suite à 2 h, plus long quand ils sont très différents. On peut aussi croiser des créatures chromatiques (✨), très rares. L'œuf éclot même appli fermée. Le premier qui crée une espèce nouvelle lui donne son nom. En bas : l'analyseur de génome.
 - **Règles du labo** :
-  - Une créature ne se croise **qu'une fois** : ensuite elle reste dans la collection (bestiaire, combats, échanges) mais n'apparaît plus dans le labo. Il faut donc capturer pour continuer à croiser.
-  - **Niveaux** : la place dans l'arbre de lignée. Niveau 1 pour une créature sauvage ou de départ, niveau du parent le plus élevé + 1 pour un enfant. Tous les niveaux se croisent entre eux (un hybride avec un hybride, ou avec une créature de base). L'arbre range une colonne par niveau.
-  - **Maladies génétiques**, visibles sur la créature et dans sa fiche : trisomie du chromosome Morphologie (une partie du corps en double), Écologie (créature survoltée, aura double), Aptitudes (gigantisme), albinisme, mélanisme, yeux vairons. Elles se lisent dans le génome (deux gènes voisins identiques pour une trisomie), arrivent avec les croisements et les mutations, et ont des effets mêlés en combat.
+  - Un génimal ne se croise **qu'une fois** : ensuite il reste dans la collection (bestiaire, combats, échanges) mais n'apparaît plus dans le labo. Il faut donc capturer pour continuer à croiser.
+  - **Niveaux** : la place dans l'arbre de lignée. Niveau 1 pour un génimal sauvage ou de départ, niveau du parent le plus élevé + 1 pour un enfant. Tous les niveaux se croisent entre eux (un hybride avec un hybride, ou avec une créature de base). L'arbre range une colonne par niveau.
+  - **Maladies génétiques**, visibles sur le génimal et dans sa fiche : trisomie du chromosome Morphologie (une partie du corps en double), Écologie (génimal survolté, aura double), Aptitudes (gigantisme), albinisme, mélanisme, yeux vairons. Elles se lisent dans le génome (deux gènes voisins identiques pour une trisomie), arrivent avec les croisements et les mutations, et ont des effets mêlés en combat.
   - **Combinaisons impossibles**, sauf condition : Feu × Plante (objet Cendre fertile), volante × plongeuse (la nuit, de 22 h à 6 h), minuscule × colossale (objet Potion d'harmonie), fouisseuse × nageuse (au bord de l'eau, position vérifiée avec la carte). Les objets se trouvent en capturant (environ une fois sur cinq) et avec les objectifs de la semaine.
   - **Mutations** (5 % des croisements) : légères le plus souvent (une nuance change), parfois un effacement (un caractère disparaît), une inversion (deux aptitudes s'échangent) ou un doublon (une aptitude +25, une autre -15).
-  - **Espèces créées dans la nature** : une espèce nouvelle créée au labo entre au registre et peut ensuite apparaître dans la nature (environ une créature sur cinq, dans le biome qui lui correspond), pour tous les joueurs si la sauvegarde commune est reliée.
-- **Bestiaire** : les 40 fondatrices (en silhouette tant qu'on ne les a pas), tes lignées et leurs 4 variantes, et l'arbre de famille : une créature au centre, ses parents et grands-parents au-dessus, ses enfants dessous. On touche une créature pour la mettre au centre ; la recherche et la bande du haut permettent d'en choisir une autre. Une vue d'ensemble (zoomable) montre toutes les créatures croisées.
+  - **Espèces créées dans la nature** : une espèce nouvelle créée au labo entre au registre et peut ensuite apparaître dans la nature (environ un génimal sur cinq, dans le biome qui lui correspond), pour tous les joueurs si la sauvegarde commune est reliée.
+- **Bestiaire** : les 40 fondatrices (en silhouette tant qu'on ne les a pas), tes lignées et leurs 4 variantes, et l'arbre de famille : un génimal au centre, ses parents et grands-parents au-dessus, ses enfants dessous. On touche une créature pour la mettre au centre ; la recherche et la bande du haut permettent d'en choisir une autre. Une vue d'ensemble (zoomable) montre toutes les créatures croisées.
 - **Combats** : ton équipe de 3 contre 3, au tour par tour (Feu bat Plante, Plante bat Eau, Eau bat Feu ; le plus rapide joue en premier ; les volants esquivent). Un combat du jour contre l'ordi (la première victoire rapporte un appât) et les « ombres » des autres joueurs : leur équipe de défense, jouée par l'ordi. Chaque combat donne de l'expérience aux créatures de l'équipe : elles montent de rang (Novice, Aguerrie, Experte, Championne, Légende), gagnent 4 % de force par rang et leur dessin s'orne (socle doré, étoiles, halo).
 - **Carnet**, en trois onglets :
   - *Saison* : la saison (8 semaines, avec un thème), les 3 objectifs de la semaine et le contrat (plus faciles pour Priam), le classement de la famille, les échanges et les prêts ;
   - *Découvertes* : les 31 succès, le premier œuf, les 44 synergies et les indices ;
   - *Réglages* : nom, sons, sujet ntfy pour être prévenu quand un œuf est prêt, revoir le tutoriel, sauvegarde commune, changer de joueur.
 - **ADN et boutique** : la pastille 🧬 en haut montre ton ADN. On en gagne en jouant et on le dépense dans la boutique du labo (outils, incubateurs). Le niveau de généticien débloque la boutique petit à petit.
-- **Gènes cachés** : chaque créature peut porter une queue, des ailes ou une couleur cachées, qui peuvent ressortir chez ses bébés. La fiche montre ceux qu'on connaît ; le séquenceur les révèle tous.
+- **Gènes cachés** : chaque génimal peut porter une queue, des ailes ou une couleur cachées, qui peuvent ressortir chez ses bébés. La fiche montre ceux qu'on connaît ; le séquenceur les révèle tous.
 - **Commandes d'élevage** (labo), **légendaire de la semaine** et **projet familial** (Carnet > Saison).
 - **Suggestions de croisements** (labo) : le bouton 💡 propose les croisements les plus intéressants ; après le choix d'un parent, les meilleurs partenaires passent en premier.
 - **Meilleure équipe** (Combats) : le bouton ✨ propose plusieurs équipes, ou tient l'équipe à jour automatiquement avec les 3 plus fortes.
 - **Arène** (Combats) : 20 étages à gravir chaque semaine, avec des boss et des récompenses.
 - **Duels en famille** (Combats) : défie un autre joueur ; chacun joue ses tours sur son téléphone.
-- **Combat** : touche une des 3 attaques (4 au rang Experte) ou le sac d'objets de la créature qui joue, puis la cible. « Super efficace » s'affiche sur les adversaires que son élément bat.
-- **Créatures mythiques et collection de la saison** (Carnet > Saison) : les recettes des mythiques sont données comme des énigmes, avec la meilleure génération atteinte.
+- **Combat** : touche une des 3 attaques (4 au rang Expert) ou le sac d'objets du génimal qui joue, puis la cible. « Super efficace » s'affiche sur les adversaires que son élément bat.
+- **Génimaux mythiques et collection de la saison** (Carnet > Saison) : les recettes des mythiques sont données comme des énigmes, avec la meilleure génération atteinte.
 - **Journal d'équilibrage** (Carnet > Réglages) : ce que la partie rapporte et coûte chaque jour, pour régler les prix.
 - **Musique d'ambiance** : se coupe dans Carnet > Réglages.
-- **Mode passager** (bouton 🚗 sur la carte) : en voiture ou en train, si on ne conduit pas. On peut capturer même en roulant, comme à pied (créature à moins de 100 m).
+- **Mode passager** (bouton 🚗 sur la carte) : en voiture ou en train, si on ne conduit pas. On peut capturer même en roulant, comme à pied (génimal à moins de 100 m).
 
 Les échanges, les prêts, les ombres et les noms d'espèces passent par la sauvegarde commune : il faut l'avoir installée et reliée (voir plus bas).
 
@@ -94,8 +94,8 @@ Pour vérifier : changer son nom de généticien sur le téléphone, puis ouvrir
 | Prêter le téléphone à Priam | Je touche mon prénom en haut à droite, puis « Priam » (sa partie reste séparée) |
 | Retrouver une partie d'hier | Dans le Drive, dossier « Hybridex secours », je copie le fichier du jour voulu à la place de celui du dossier « Hybridex » |
 | Mettre à jour le script | Je recolle `sauvegarde/Code.gs`, puis *Déployer > Gérer les déploiements > Modifier > Nouvelle version* (l'adresse ne change pas). La version 6 est nécessaire pour les duels en famille ; la version 5 pour le légendaire en famille et les notifications d'éclosion (lancer une fois la fonction installerRappels dans l'éditeur Apps Script) ; la version 4 suffit pour le classement, les échanges, les prêts, les ombres et le registre des espèces créées |
-| Proposer un échange | Carnet > Saison > Échanges et prêts > Proposer un échange : je choisis le joueur, sa créature, puis la mienne. L'autre accepte ou refuse quand il ouvre l'appli |
-| Prêter une créature | Carnet > Prêter une créature : son génome sert une fois de parent dans le labo de l'autre, et la créature reste à moi |
+| Proposer un échange | Carnet > Saison > Échanges et prêts > Proposer un échange : je choisis le joueur, son génimal, puis le mien. L'autre accepte ou refuse quand il ouvre l'appli |
+| Prêter un génimal | Carnet > Prêter un génimal : son génome sert une fois de parent dans le labo de l'autre, et le génimal reste à moi |
 | Ajouter une espèce ou une synergie | Une ligne dans `contenu.js` (les tests vérifient qu'elle est valide) |
 
 ## En cas de problème
@@ -129,9 +129,9 @@ Chaque lundi vers 7 h 15, le robot GitHub annonce les objectifs de la semaine.
 | `core.js` | Noyau : profil, génome de départ, choix de la sauvegarde la plus récente |
 | `contenu.js` | **Le contenu de la saison** : 40 espèces fondatrices, 20 synergies, formes dominantes (à modifier pour ajouter des espèces) |
 | `genetique.js` | Lecture d'un génome de 28 chiffres : espèce, nom latin, caractères, synergies |
-| `croisement.js` | Croisements (dominance, moyenne, mutations) et créatures sauvages |
-| `dessin.js` | Dessin d'une créature à partir de son génome |
-| `partie.js` | Règles : créatures de départ, incubateurs, éclosion, carnet, indices |
+| `croisement.js` | Croisements (dominance, moyenne, mutations) et génimaux sauvages |
+| `dessin.js` | Dessin d'un génimal à partir de son génome |
+| `partie.js` | Règles : génimaux de départ, incubateurs, éclosion, carnet, indices |
 | `carte.js` | Cases de la carte, biomes OpenStreetMap, apparitions |
 | `combat.js` | Moteur de combat 3 contre 3 |
 | `objectifs.js` | Objectifs de la semaine et saisons |

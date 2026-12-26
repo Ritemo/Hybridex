@@ -823,7 +823,49 @@
     return res;
   }
 
-  const api = { cachesConnus, parentsDisponibles, pairesPossibles, evaluerPaire, classerSuggestions, etatArene, adversairesArene, resultatArene, consommerObjets, equipesProposees, mythiqueDe, progresMythiques, collections, MEDAILLES, DEBLOCAGES, debloque, nouveautes, prochainDeblocage, CHAMPS_JOURNAL, noterJournal, RANGS, rang, progression, genesCaches, niveauJoueur, legendaire, noterAssaut, assautDuJourFait, recompenseLegendaire, projetFamille, reclamerFamille, commandes, livrer, remplit, acheter, prixDe, accelerer, sequencer, relacher, valeurRelache, GAINS, completer, lancer, eclore, noter, indices, renommer, duree, nbIncubateurs, dejaVue, capturer, rater, rencontresDuJour, rencontre, consommer,
+  // ---------- Doublons (version 3.6) ----------
+  // Pour chaque espèce sauvage (fondatrice) possédée en plus de 2 exemplaires : on garde les 2 plus puissantes et toutes les
+  // créatures protégées (chromatiques, équipe, défense, parents d'un œuf, séquencées, rang Experte ou plus), on propose le reste.
+  // Cochées d'office : les espèces communes (1 étoile).
+  function doublons(profil) {
+    const p = completer(profil), groupes = {};
+    const rareteDe = {}; C().FONDATRICES.forEach(f => { rareteDe[G().lire(f.code).espece.cle] = f.rarete || 1; });
+    const protegee = c => c.chroma || c.mythique || c.origine === 'legendaire' || (p.equipe || []).indexOf(c.id) >= 0 || (p.defense || []).indexOf(c.id) >= 0
+      || p.incubateurs.some(o => o && (o.parents || []).indexOf(c.id) >= 0) || (c.revele && Object.keys(c.revele).some(k => c.revele[k])) || rang(c.xp) >= 2;
+    p.creatures.forEach(c => { const f = G().lire(c.code); if (!f || !estFondatrice(f.espece.cle)) return; (groupes[f.espece.cle] = groupes[f.espece.cle] || []).push(c); });
+    const out = [];
+    Object.keys(groupes).forEach(cle => {
+      const l = groupes[cle]; if (l.length <= 2) return;
+      const tries = l.slice().sort((a, b) => B().puissance(b.code, rang(b.xp)) - B().puissance(a.code, rang(a.xp)));
+      tries.slice(2).filter(c => !protegee(c)).forEach(c => out.push({ id: c.id, cle, rarete: rareteDe[cle], valeur: valeurRelache(c), puissance: B().puissance(c.code, rang(c.xp)), garde: l.length - 1, coche: rareteDe[cle] === 1 }));
+    });
+    return out;
+  }
+  // Relâche plusieurs créatures d'un coup (en gardant toujours au moins 3 créatures)
+  function relacherPlusieurs(profil, ids) {
+    let p = completer(profil), gain = 0, n = 0;
+    ids.forEach(id => { const r = relacher(p, id); if (!r.erreur) { p = r.profil; gain += r.gain; n++; } });
+    return { profil: p, gain, n };
+  }
+  // ---------- Astuce séquenceur ----------
+  // Une créature vaut la peine d'être séquencée si ses gènes cachés ne sont pas tous connus et qu'elle peut servir :
+  // recette d'une mythique, commande de la semaine, ou lignée avancée (génération 3 ou plus). Renvoie la raison, ou null.
+  function interetSequencage(profil, c, maintenant) {
+    const p = completer(profil);
+    if (!c || c.utilisee || (c.revele && c.revele.q && c.revele.a && c.revele.t)) return null;
+    const f = G().lire(c.code); if (!f) return null;
+    // Seules la queue, les ailes et la teinte ont un exemplaire caché : une mythique qui demande des ailes est concernée
+    const m = C().MYTHIQUES.find(x => (p.mythiques || []).indexOf(x.id) < 0 && x.cond.ailes && (!x.cond.element || x.cond.element === f.element));
+    if (m) return { raison: 'mythique', texte: m.nom + ' demande une créature de ' + m.cond.element + ' avec des ailes : savoir si celle-ci porte des ailes cachées t\'évite des croisements pour rien.' };
+    if (debloque(p, 'commandes')) {
+      const cmd = commandes(p, maintenant || Date.now()).find(x => !x.reclamee && ELEMENTS_TXT[x.element] === f.element);
+      if (cmd) return { raison: 'commande', texte: 'Elle a le bon élément pour ta commande « ' + cmd.texte + ' » : ses gènes cachés peuvent donner la queue ou les ailes demandées.' };
+    }
+    if ((c.niveau || 1) >= 3) return { raison: 'lignee', texte: 'C\'est une lignée avancée (génération ' + c.niveau + ') : connaître ses gènes cachés rend tes prévisions exactes.' };
+    return null;
+  }
+
+  const api = { doublons, relacherPlusieurs, interetSequencage, cachesConnus, parentsDisponibles, pairesPossibles, evaluerPaire, classerSuggestions, etatArene, adversairesArene, resultatArene, consommerObjets, equipesProposees, mythiqueDe, progresMythiques, collections, MEDAILLES, DEBLOCAGES, debloque, nouveautes, prochainDeblocage, CHAMPS_JOURNAL, noterJournal, RANGS, rang, progression, genesCaches, niveauJoueur, legendaire, noterAssaut, assautDuJourFait, recompenseLegendaire, projetFamille, reclamerFamille, commandes, livrer, remplit, acheter, prixDe, accelerer, sequencer, relacher, valeurRelache, GAINS, completer, lancer, eclore, noter, indices, renommer, duree, nbIncubateurs, dejaVue, capturer, rater, rencontresDuJour, rencontre, consommer,
     choisirEquipe, resultatCombat, appliquerEchange, recevoirPret, objectifsDeLaSemaine, reclamer, nommerEspece, doitChoisirOeuf, choisirOeuf, ecart, estFondatrice, disponibles, compatibilite, NB_INCUBATEURS, MINUTE };
   if (enNode) module.exports = api;
   else racine.Partie = api;

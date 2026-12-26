@@ -3,7 +3,7 @@
   'use strict';
   const H = window.Hybridex, S = window.Sync, G = window.Genetique, C = window.Contenu;
   const X = window.Croisement, D = window.Dessin, P = window.Partie, K = window.Carte, B = window.Combat, O = window.Objectifs;
-  const VERSION_APPLI = '3.5.0';
+  const VERSION_APPLI = '3.6.0';
   const COULEURS = { mathieu: '#b6f23c', priam: '#39d0ff', marion: '#ff5fa2' };
   const $ = id => document.getElementById(id);
 
@@ -463,6 +463,11 @@
         if (carte.childElementCount > 1) f.append(carte);
       }
       f.append(fiche(G.lire(c.code)));
+      // Astuce : cette créature vaut la peine d'être séquencée
+      if (c.id && profil.creatures.some(x => x.id === c.id) && P.debloque(profil, 'genesCaches')) {
+        const it = P.interetSequencage(profil, c, Date.now());
+        if (it) f.append(astuceSequenceur(c, it, () => montrerCreature(profil.creatures.find(x => x.id === c.id))));
+      }
       // Gènes cachés : connus (révélés par un bébé ou le séquenceur) ou inconnus
       if (c.id && profil.creatures.some(x => x.id === c.id) && P.debloque(profil, 'genesCaches')) {
         const gc = P.genesCaches(c), carte = el('div', 'carte'), grille = el('div', 'genes-caches');
@@ -512,6 +517,43 @@
     const q = P.completer(profil); q.prets = q.prets.filter(x => 'pret:' + x.id !== id);
     selection = []; vibrer(8); enregistrerPartie(q); afficherLabo(); toast('Prêt rendu.');
   });
+  // ---------- Doublons : relâcher en une fois les exemplaires en trop ----------
+  $('trier-doublons').addEventListener('click', () => {
+    const dbl = P.doublons(profil), coches = new Set(dbl.filter(d => d.coche).map(d => d.id));
+    ouvrirModale(f => {
+      f.append(el('h2', 'sous-titre', '🧹 Relâcher des doublons'));
+      f.append(el('p', 'info', 'Pour chaque espèce sauvage dont tu as plus de 2 exemplaires, tu gardes les 2 plus puissants. Les chromatiques, ton équipe, les parents d\'un œuf, les créatures séquencées ou Expertes ne sont jamais proposés. Les espèces communes sont cochées d\'office.'));
+      const total = el('button', 'bouton');
+      const maj = () => {
+        const l = dbl.filter(d => coches.has(d.id)), adn = l.reduce((s, d) => s + d.valeur, 0);
+        total.disabled = !l.length; delete total.dataset.sur;
+        total.textContent = l.length ? 'Relâcher ' + H.compter(l.length, 'créature', 'créatures') + ' (+' + adn + ' ADN)' : 'Rien de coché';
+      };
+      const especes = [...new Set(dbl.map(d => d.cle))];
+      especes.forEach(cle => {
+        const l = dbl.filter(d => d.cle === cle), c0 = profil.creatures.find(x => x.id === l[0].id);
+        const t = el('div', 'doublon-espece'); t.append(document.createTextNode(nomDe(c0.code) + ' ' + '★'.repeat(l[0].rarete || 1) + ' '), el('span', 's', '· tu en as ' + (l[0].garde + 1) + ', tu en gardes au moins 2'));
+        f.append(t);
+        l.forEach(d => {
+          const c = profil.creatures.find(x => x.id === d.id), ligne = el('label', 'doublon'), cb = el('input'), txt = el('div', 't');
+          cb.type = 'checkbox'; cb.checked = coches.has(d.id);
+          cb.addEventListener('change', () => { if (cb.checked) coches.add(d.id); else coches.delete(d.id); maj(); });
+          txt.append(document.createTextNode(nomDe(c.code, c.surnom) + (c.utilisee ? ' (déjà croisée)' : '')), el('span', 's', '⚡ ' + d.puissance + ' · génération ' + (c.niveau || 1) + ' · +' + d.valeur + ' ADN'));
+          ligne.append(svgEl(c.code, 'db' + d.id.replace(/\W/g, '')), txt, cb);
+          f.append(ligne);
+        });
+      });
+      total.addEventListener('click', () => {
+        if (!total.dataset.sur) { total.dataset.sur = '1'; total.textContent = 'Sûr ? Touche encore pour relâcher'; return; }
+        const r = P.relacherPlusieurs(profil, [...coches]);
+        vibrer(8); enregistrerPartie(r.profil); fermerModale(); afficherLabo();
+        toast(H.compter(r.n, 'créature relâchée', 'créatures relâchées') + ' : +' + r.gain + ' ADN');
+      });
+      const fe = el('button', 'bouton second', 'Fermer'); fe.addEventListener('click', fermerModale);
+      maj(); f.append(total, fe);
+    });
+  });
+
   // ---------- Suggestions de croisements ----------
   // Calcul par petits morceaux pour ne pas figer le téléphone : tri rapide de toutes les paires, puis calcul précis des meilleures
   let analyseEnCours = 0;
@@ -647,6 +689,9 @@
       r.append(b);
     });
     r.scrollLeft = premier && selection.length === 1 ? 0 : defile; // au premier choix, on revient au début (meilleurs partenaires)
+    const dbl = P.doublons(profil), bt = $('trier-doublons');
+    bt.hidden = !dbl.length;
+    if (dbl.length) bt.textContent = '🧹 Relâcher des doublons (' + dbl.length + ')';
     const usees = profil.creatures.filter(c => c.utilisee).length;
     $('deja-croisees').textContent = usees ? H.compter(usees, 'créature déjà croisée', 'créatures déjà croisées') + ' : elles restent dans ton bestiaire et tes combats, mais ne se croisent plus.' : '';
     if (!r.children.length) r.append(el('p', 'info', 'Plus de créature à croiser : capture-en de nouvelles sur la carte ou en mode canapé.'));
@@ -729,6 +774,17 @@
     }
   }
 
+  // Carte « Astuce » : séquencer une créature utile (bouton si on a un séquenceur, sinon où l'acheter)
+  function astuceSequenceur(c, it, apres) {
+    const z = el('div', 'astuce'), n = (profil.outils || {}).sequenceur || 0, niv = P.niveauJoueur(profil).niveau;
+    z.append(el('div', 't', '💡 Astuce : séquence ' + nomDe(c.code, c.surnom)), el('div', 's', it.texte + ' Le séquenceur révèle ses gènes cachés.'));
+    if (n) {
+      const b = el('button', 'bouton', '🔬 Séquencer (' + n + ')');
+      b.addEventListener('click', () => { const r = P.sequencer(profil, c.id); if (r.erreur) { toast(r.erreur); return; } vibrer(8); enregistrerPartie(r.profil); toast('Gènes cachés révélés !'); if (apres) apres(); });
+      z.append(b);
+    } else z.append(el('div', 's', niv >= 2 ? 'Achète un séquenceur à la boutique du labo (40 ADN).' : 'Le séquenceur se débloque au niveau 2 de généticien.'));
+    return z;
+  }
   function afficherCroisement() {
     const z = $('panneau-croisement');
     if (selection.length < 2) { z.hidden = true; return; }
@@ -738,6 +794,12 @@
     const duel = $('duel'); duel.innerHTML = '';
     const cote = (c, lettre) => { const d = el('button'); d.append(svgEl(c.code, 'd' + lettre), el('div', 'n', lettre + ' · ' + nomParent(c.id))); d.addEventListener('click', () => montrerCreature(c.pretDe ? { code: c.code } : c)); return d; };
     duel.append(cote(a, 'A'), el('span', 'x', '×'), cote(b, 'B'));
+    // Astuce séquenceur pour un des deux parents (le premier qui en vaut la peine)
+    const zA = $('astuce-croisement'); zA.innerHTML = '';
+    if (P.debloque(profil, 'genesCaches')) {
+      const cand = [a, b].filter(x => x.id && String(x.id).indexOf('pret:') !== 0).map(x => ({ x, it: P.interetSequencage(profil, x, Date.now()) })).find(y => y.it);
+      if (cand) zA.append(astuceSequenceur(cand.x, cand.it, () => afficherLabo()));
+    }
     afficherIssues(a, b);
     const t = $('chances'); t.innerHTML = '';
     X.chances(a.code, b.code).forEach((g, i) => {

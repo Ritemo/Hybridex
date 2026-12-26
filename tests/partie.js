@@ -517,4 +517,27 @@ test('suggestions de croisements : paires possibles, évaluation, un parent par 
   const [a, b] = paires.find(pa => pa[0].id === e.a && pa[1].id === e.b);
   assert.ok(P.evaluerPaire(q, a, b, 30, ctx).nouvelle <= e.nouvelle);
 });
+test('doublons : on garde les 2 plus puissants et les créatures protégées', () => {
+  let p = P.completer(H.nouveauProfil('mathieu', T0, X.graine('a')));
+  const f = C.FONDATRICES.find(x => (x.rarete || 1) === 1);
+  for (let i = 0; i < 6; i++) p.creatures.push({ id: 'd' + i, code: X.individu(f, X.graine('d' + i)), origine: 'capture', parents: null, ne: T0, niveau: 1, chroma: i === 5, xp: i === 4 ? 60 : 0 });
+  p = P.completer(p); p.equipe = ['d3'];
+  const d = P.doublons(p), ids = d.map(x => x.id);
+  ['d3', 'd4', 'd5'].forEach(id => assert.ok(ids.indexOf(id) < 0, id + ' est protégée'));
+  assert.ok(d.every(x => x.coche), 'espèce commune cochée');
+  const r = P.relacherPlusieurs(p, ids);
+  assert.strictEqual(r.n, ids.length);
+  assert.ok(r.profil.creatures.filter(c => G.lire(c.code).espece.cle === G.lire(f.code).espece.cle).length >= 2);
+  assert.strictEqual(P.doublons(r.profil).length, 0);
+});
+test('astuce séquenceur : seulement pour une créature utile pas encore séquencée', () => {
+  let p = P.completer(H.nouveauProfil('mathieu', T0, X.graine('a')));
+  const feu = C.FONDATRICES.find(x => G.lire(x.code).element === 'Feu');
+  p.creatures.push({ id: 'f1', code: X.individu(feu, X.graine('q')), parents: null, ne: T0, niveau: 1 });
+  p = P.completer(p);
+  const c = p.creatures.find(x => x.id === 'f1');
+  assert.strictEqual(P.interetSequencage(p, c, T0).raison, 'mythique');
+  assert.strictEqual(P.interetSequencage(p, Object.assign({}, c, { revele: { q: true, a: true, t: true } }), T0), null);
+  assert.strictEqual(P.interetSequencage(p, Object.assign({}, c, { utilisee: true }), T0), null);
+});
 console.log(n + ' tests réussis');

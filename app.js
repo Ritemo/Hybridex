@@ -3,7 +3,7 @@
   'use strict';
   const H = window.Hybridex, S = window.Sync, G = window.Genetique, C = window.Contenu;
   const X = window.Croisement, D = window.Dessin, P = window.Partie, K = window.Carte, B = window.Combat, O = window.Objectifs;
-  const VERSION_APPLI = '3.4.1';
+  const VERSION_APPLI = '3.4.2';
   const COULEURS = { mathieu: '#b6f23c', priam: '#39d0ff', marion: '#ff5fa2' };
   const $ = id => document.getElementById(id);
 
@@ -133,7 +133,8 @@
   }
   function nomParent(id) {
     const x = parentDe(id);
-    if (x) return nomDe(x.code, x.surnom) + (x.pretDe ? ' (prêt)' : '');
+    // Seul un vrai prêt ('pret:<id>') est marqué : un bébé né d'un prêt garde pretDe comme simple mention d'origine
+    if (x) return nomDe(x.code, x.surnom) + (String(id).indexOf('pret:') === 0 ? ' (prêt)' : '');
     return String(id).indexOf('pret:') === 0 ? 'génome prêté' : '?';
   }
 
@@ -517,13 +518,14 @@
     const r = $('mes-creatures'), defile = r.scrollLeft; r.innerHTML = '';
     const prets = (profil.prets || []).map(x => ({ id: 'pret:' + x.id, code: x.code, surnom: x.surnom, pretDe: x.de }));
     prets.concat(profil.creatures.slice().reverse().filter(c => !c.utilisee)).forEach(c => {
-      const b = el('button', 'bestiole' + (c.pretDe ? ' pret' : '') + (c.chroma ? ' chroma' : ''));
+      const estPret = String(c.id).indexOf('pret:') === 0;
+      const b = el('button', 'bestiole' + (estPret ? ' pret' : '') + (c.chroma ? ' chroma' : ''));
       b.dataset.id = c.id;
       if (c.chroma) b.append(el('span', 'chroma-tag', '✨'));
       const k = selection.indexOf(c.id);
       if (k === 0) b.classList.add('a'); if (k === 1) b.classList.add('b');
       b.append(el('span', 'lettre', k === 0 ? 'A' : 'B'), dessinDe(c, c.id.replace(/\W/g, '')), el('div', 'n', nomDe(c.code, c.surnom)));
-      if (c.pretDe) b.append(el('span', 'pret-tag', '🤝 Prêt de ' + nomJoueur(c.pretDe)));
+      if (estPret) b.append(el('span', 'pret-tag', '🤝 Prêt de ' + nomJoueur(c.pretDe)));
       if (c.niveau) b.append(el('span', 'niveau', 'Niv. ' + c.niveau));
       b.addEventListener('click', () => {
         const i = selection.indexOf(c.id);

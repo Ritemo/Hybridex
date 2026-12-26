@@ -312,6 +312,12 @@ L’arbre se lit de gauche à droite, des fondatrices capturées vers les hybrid
 - Animations : seulement transform et opacity (jauge du mini-jeu, points du tutoriel, pastille ADN), plus d'accélération « ease-in ».
 - Icônes PNG 192 et 512 px pour l'installation sur Android.
 
+## Ajouts de la version 3.5 (labo)
+
+- Bouton « 💡 Suggestions de croisements » : l'appli analyse tous les croisements possibles (par petits morceaux, avec une barre de progression) et propose les meilleurs pour éveiller une mythique, remplir une commande, obtenir des espèces nouvelles, ou avoir les bébés les plus forts. Un parent ne sert qu'à une suggestion. « Choisir ce croisement » remplit le labo.
+- Filtres au-dessus des créatures du labo : élément, ailées, prêts.
+- Avec un parent choisi, les autres créatures sont triées des meilleurs partenaires aux impossibles, avec un indice sous chacune (✨ % d'espèce nouvelle, 📦 commande, 🌟 mythique, « Impossible »).
+
 ## Critères de validation
 
 - **Génome déterministe** : un même code de 28 chiffres donne le même dessin, le même nom et les mêmes stats sur deux téléphones.

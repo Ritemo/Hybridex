@@ -765,7 +765,65 @@
     return { profil: p, gains };
   }
 
-  const api = { etatArene, adversairesArene, resultatArene, consommerObjets, equipesProposees, mythiqueDe, progresMythiques, collections, MEDAILLES, DEBLOCAGES, debloque, nouveautes, prochainDeblocage, CHAMPS_JOURNAL, noterJournal, RANGS, rang, progression, genesCaches, niveauJoueur, legendaire, noterAssaut, assautDuJourFait, recompenseLegendaire, projetFamille, reclamerFamille, commandes, livrer, remplit, acheter, prixDe, accelerer, sequencer, relacher, valeurRelache, GAINS, completer, lancer, eclore, noter, indices, renommer, duree, nbIncubateurs, dejaVue, capturer, rater, rencontresDuJour, rencontre, consommer,
+  // ---------- Suggestions de croisements (version 3.5) ----------
+  // Gènes cachés connus du joueur (révélés) : les seuls pris en compte dans les prévisions
+  const cachesConnus = c => { if (!c || !c.caches || !c.revele) return null; const r = {}; Object.keys(c.revele).forEach(k => { if (c.revele[k]) r[k] = c.caches[k]; }); return r; };
+  // Parents possibles : créatures pas encore croisées et prêts reçus
+  function parentsDisponibles(profil) {
+    const p = completer(profil);
+    return p.creatures.filter(c => !c.utilisee).map(c => ({ id: c.id, code: c.code, niveau: c.niveau || 1, caches: cachesConnus(c) }))
+      .concat((p.prets || []).map(x => ({ id: 'pret:' + x.id, code: x.code, niveau: 1, caches: null, pret: true })));
+  }
+  // Paires croisables (compatibilité, contexte : heure, biome, objets)
+  function pairesPossibles(profil, contexte) {
+    const p = completer(profil), l = parentsDisponibles(p), out = [];
+    for (let i = 0; i < l.length; i++) for (let j = i + 1; j < l.length; j++) {
+      if (l[i].pret && l[j].pret) continue;
+      const c = compatibilite(p, l[i].code, l[j].code, contexte || {});
+      if (c.ok) out.push([l[i], l[j]]);
+    }
+    return out;
+  }
+  // Évalue une paire par n tirages : chance d'une espèce nouvelle, de remplir chaque commande, d'éveiller une mythique,
+  // et puissance moyenne du bébé
+  function evaluerPaire(profil, a, b, n, contexte) {
+    const p = profil, rand = X().graine('suggestion:' + a.code + b.code + n), niveau = 1 + Math.max(a.niveau || 1, b.niveau || 1);
+    const cmds = (contexte && contexte.commandes) || [], myth = C().MYTHIQUES.filter(m => (p.mythiques || []).indexOf(m.id) < 0 && niveau >= m.cond.niveau);
+    const r = { a: a.id, b: b.id, n, nouvelle: 0, nouvelles: {}, commandes: cmds.map(() => 0), mythiques: {}, puissance: 0 };
+    for (let i = 0; i < n; i++) {
+      const code = X().croiser(a.code, b.code, rand, a.caches, b.caches).code, f = G().lire(code);
+      if (!f) continue;
+      if ((p.especes || []).indexOf(f.espece.cle) < 0) { r.nouvelle++; r.nouvelles[f.espece.cle] = r.nouvelles[f.espece.cle] || code; }
+      cmds.forEach((cmd, k) => { if (remplit(code, cmd)) r.commandes[k]++; });
+      const bebe = { id: '?', code, niveau, parents: [a.id, b.id], codesParents: [a.code, b.code] };
+      myth.forEach(m => { if (recette(p, bebe, m)) r.mythiques[m.id] = (r.mythiques[m.id] || 0) + 1; });
+      r.puissance += B().puissance(code, 0);
+    }
+    r.nouvelle /= n; r.commandes = r.commandes.map(x => x / n); r.puissance = Math.round(r.puissance / n);
+    Object.keys(r.mythiques).forEach(k => { r.mythiques[k] /= n; });
+    r.nbNouvelles = Object.keys(r.nouvelles).length;
+    return r;
+  }
+  // Classe des évaluations en suggestions : les meilleures paires par objectif, sans réutiliser deux fois le même parent
+  function classerSuggestions(evals, contexte) {
+    const pris = new Set(), cmds = (contexte && contexte.commandes) || [];
+    const meilleures = (score, nb, min) => {
+      const out = [];
+      evals.slice().sort((x, y) => score(y) - score(x)).forEach(e => {
+        if (out.length >= nb || score(e) < (min || 0.0001) || pris.has(e.a) || pris.has(e.b)) return;
+        out.push(e); pris.add(e.a); pris.add(e.b); // un parent ne sert qu'à une suggestion
+      });
+      return out;
+    };
+    const res = [];
+    C().MYTHIQUES.forEach(m => meilleures(e => e.mythiques[m.id] || 0, 1, 0.01).forEach(e => res.push({ type: 'mythique', id: m.id, nom: m.nom, p: e.mythiques[m.id], e })));
+    cmds.forEach((cmd, k) => { if (!cmd.reclamee) meilleures(e => e.commandes[k], 1, 0.01).forEach(e => res.push({ type: 'commande', id: cmd.id, nom: cmd.texte, p: e.commandes[k], e })); });
+    meilleures(e => e.nouvelle + e.nbNouvelles * 0.02, 3, 0.05).forEach(e => res.push({ type: 'nouvelle', p: e.nouvelle, e }));
+    meilleures(e => e.puissance, 2).forEach(e => res.push({ type: 'forte', p: e.puissance, e }));
+    return res;
+  }
+
+  const api = { cachesConnus, parentsDisponibles, pairesPossibles, evaluerPaire, classerSuggestions, etatArene, adversairesArene, resultatArene, consommerObjets, equipesProposees, mythiqueDe, progresMythiques, collections, MEDAILLES, DEBLOCAGES, debloque, nouveautes, prochainDeblocage, CHAMPS_JOURNAL, noterJournal, RANGS, rang, progression, genesCaches, niveauJoueur, legendaire, noterAssaut, assautDuJourFait, recompenseLegendaire, projetFamille, reclamerFamille, commandes, livrer, remplit, acheter, prixDe, accelerer, sequencer, relacher, valeurRelache, GAINS, completer, lancer, eclore, noter, indices, renommer, duree, nbIncubateurs, dejaVue, capturer, rater, rencontresDuJour, rencontre, consommer,
     choisirEquipe, resultatCombat, appliquerEchange, recevoirPret, objectifsDeLaSemaine, reclamer, nommerEspece, doitChoisirOeuf, choisirOeuf, ecart, estFondatrice, disponibles, compatibilite, NB_INCUBATEURS, MINUTE };
   if (enNode) module.exports = api;
   else racine.Partie = api;

@@ -499,4 +499,22 @@ test('arène : étages, récompenses, défaites limitées, remise à zéro le lu
   assert.strictEqual(P.etatArene(p, jeudi + 864e5).reste, 3, 'nouvelles tentatives le lendemain');
   assert.strictEqual(P.etatArene(p, Date.UTC(2026, 11, 28, 10)).etage, 1, 'remise à zéro le lundi suivant');
 });
+test('suggestions de croisements : paires possibles, évaluation, un parent par suggestion', () => {
+  let p = P.completer(H.nouveauProfil('mathieu', T0, X.graine('a')));
+  C.FONDATRICES.slice(0, 14).forEach((f, i) => p.creatures.push({ id: 'c' + (10 + i), code: X.individu(f, X.graine('x' + i)), origine: 'capture', parents: null, ne: T0, niveau: 1 + (i % 5) }));
+  p = P.completer(p);
+  const ctx = { heure: 12, commandes: P.commandes(p, T0) };
+  const paires = P.pairesPossibles(p, ctx);
+  assert.ok(paires.length > 20);
+  paires.forEach(([a, b]) => assert.ok(P.compatibilite(p, a.code, b.code, ctx).ok));
+  const evals = paires.map(([a, b]) => P.evaluerPaire(p, a, b, 30, ctx));
+  evals.forEach(e => { assert.ok(e.nouvelle >= 0 && e.nouvelle <= 1); assert.ok(e.puissance > 0); });
+  const s = P.classerSuggestions(evals, ctx), vus = [];
+  s.forEach(x => { assert.ok(vus.indexOf(x.e.a) < 0 && vus.indexOf(x.e.b) < 0, 'parent réutilisé'); vus.push(x.e.a, x.e.b); });
+  assert.ok(s.some(x => x.type === 'nouvelle'));
+  // Une espèce déjà connue ne compte pas comme nouvelle
+  const e = evals[0], q = Object.assign({}, p, { especes: p.especes.concat(Object.keys(e.nouvelles)) });
+  const [a, b] = paires.find(pa => pa[0].id === e.a && pa[1].id === e.b);
+  assert.ok(P.evaluerPaire(q, a, b, 30, ctx).nouvelle <= e.nouvelle);
+});
 console.log(n + ' tests réussis');

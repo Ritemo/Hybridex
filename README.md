@@ -45,6 +45,7 @@ Téléphone ou ordinateur                Google Drive de Mathieu
 - **ADN et boutique** : la pastille 🧬 en haut montre ton ADN. On en gagne en jouant et on le dépense dans la boutique du labo (outils, incubateurs). Le niveau de généticien débloque la boutique petit à petit.
 - **Gènes cachés** : chaque créature peut porter une queue, des ailes ou une couleur cachées, qui peuvent ressortir chez ses bébés. La fiche montre ceux qu'on connaît ; le séquenceur les révèle tous.
 - **Commandes d'élevage** (labo), **légendaire de la semaine** et **projet familial** (Carnet > Saison).
+- **Suggestions de croisements** (labo) : le bouton 💡 propose les croisements les plus intéressants ; après le choix d'un parent, les meilleurs partenaires passent en premier.
 - **Meilleure équipe** (Combats) : le bouton ✨ propose plusieurs équipes, ou tient l'équipe à jour automatiquement avec les 3 plus fortes.
 - **Arène** (Combats) : 20 étages à gravir chaque semaine, avec des boss et des récompenses.
 - **Duels en famille** (Combats) : défie un autre joueur ; chacun joue ses tours sur son téléphone.

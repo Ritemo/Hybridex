@@ -3,7 +3,7 @@
   'use strict';
   const H = window.Hybridex, S = window.Sync, G = window.Genetique, C = window.Contenu;
   const X = window.Croisement, D = window.Dessin, P = window.Partie, K = window.Carte, B = window.Combat, O = window.Objectifs;
-  const VERSION_APPLI = '3.4.2';
+  const VERSION_APPLI = '3.5.0';
   const COULEURS = { mathieu: '#b6f23c', priam: '#39d0ff', marion: '#ff5fa2' };
   const $ = id => document.getElementById(id);
 
@@ -512,12 +512,113 @@
     const q = P.completer(profil); q.prets = q.prets.filter(x => 'pret:' + x.id !== id);
     selection = []; vibrer(8); enregistrerPartie(q); afficherLabo(); toast('Prêt rendu.');
   });
+  // ---------- Suggestions de croisements ----------
+  // Calcul par petits morceaux pour ne pas figer le téléphone : tri rapide de toutes les paires, puis calcul précis des meilleures
+  let analyseEnCours = 0;
+  $('suggestions').addEventListener('click', () => {
+    const jeton = ++analyseEnCours;
+    const ctx = Object.assign(contexte(), { commandes: P.debloque(profil, 'commandes') ? P.commandes(profil, Date.now()) : [] });
+    ouvrirModale(f => {
+      f.append(el('h2', 'sous-titre', '💡 Suggestions de croisements'));
+      const etat = el('p', 'info', 'J\'analyse tes créatures…'), barre = el('div', 'barre-analyse'), rempli = el('div'), zone = el('div');
+      barre.append(rempli); f.append(etat, barre, zone);
+      const fe = el('button', 'bouton second', 'Fermer'); fe.addEventListener('click', fermerModale); f.append(fe);
+      const paires = P.pairesPossibles(profil, ctx);
+      if (!paires.length) { barre.remove(); etat.textContent = 'Aucun croisement possible pour l\'instant : capture de nouvelles créatures.'; return; }
+      const evals = []; let i = 0;
+      const morceau = () => {
+        if (jeton !== analyseEnCours || !barre.isConnected) return; // fenêtre fermée
+        const fin = Math.min(paires.length, i + 40);
+        for (; i < fin; i++) evals.push(P.evaluerPaire(profil, paires[i][0], paires[i][1], 16, ctx));
+        rempli.style.transform = 'scaleX(' + (i / paires.length * 0.7) + ')';
+        if (i < paires.length) return setTimeout(morceau, 0);
+        // Calcul précis des paires prometteuses
+        const cle = e => e.a + '|' + e.b, top = new Set();
+        const prend = (score, nb) => evals.slice().sort((x, y) => score(y) - score(x)).slice(0, nb).forEach(e => top.add(cle(e)));
+        prend(e => e.nouvelle + e.nbNouvelles * 0.02, 12); prend(e => Math.max(0, ...e.commandes), 8); prend(e => Object.keys(e.mythiques).length, 8); prend(e => e.puissance, 6);
+        const fines = paires.filter(pa => top.has(pa[0].id + '|' + pa[1].id)); let j = 0; const precises = [];
+        const affine = () => {
+          if (jeton !== analyseEnCours || !barre.isConnected) return;
+          const fin2 = Math.min(fines.length, j + 4);
+          for (; j < fin2; j++) precises.push(P.evaluerPaire(profil, fines[j][0], fines[j][1], 200, ctx));
+          rempli.style.transform = 'scaleX(' + (0.7 + 0.3 * j / Math.max(1, fines.length)) + ')';
+          if (j < fines.length) return setTimeout(affine, 0);
+          montrer(P.classerSuggestions(precises, ctx));
+        };
+        affine();
+      };
+      const nomP = id => nomParent(id);
+      const montrer = sugg => {
+        barre.remove();
+        etat.textContent = H.compter(paires.length, 'croisement possible', 'croisements possibles') + ' analysés. Voici les plus intéressants :';
+        const groupes = [['mythique', '🌟 Éveiller une créature mythique'], ['commande', '📦 Pour tes commandes'], ['nouvelle', '✨ Nouvelles espèces'], ['forte', '⚡ Les bébés les plus forts']];
+        groupes.forEach(([type, titre]) => {
+          const l = sugg.filter(s => s.type === type); if (!l.length) return;
+          zone.append(el('div', 'sugg-groupe', titre));
+          l.forEach((s, k) => {
+            const c = el('div', 'sugg'), paire = el('div', 'paire');
+            const cote = id => { const p = parentDe(id), d = el('div'); d.append(svgEl(p.code, 'sg' + type + k + id.replace(/\W/g, '')), el('div', '', nomP(id))); return d; };
+            paire.append(cote(s.e.a), el('span', 'x', '×'), cote(s.e.b));
+            const txt = el('div', 's');
+            if (type === 'mythique') txt.innerHTML = 'Chance d\'éveiller <b>' + s.nom + '</b> : <b>' + pct(s.p) + '</b>';
+            else if (type === 'commande') txt.innerHTML = 'Commande « ' + s.nom + ' » : <b>' + pct(s.p) + '</b> de chance';
+            else if (type === 'nouvelle') txt.innerHTML = '<b>' + pct(s.p) + '</b> de chance d\'une espèce que tu n\'as pas (' + H.compter(s.e.nbNouvelles, 'possible', 'possibles') + ')';
+            else txt.innerHTML = 'Puissance moyenne du bébé : <b>⚡ ' + s.p + '</b>';
+            const b = el('button', 'bouton', 'Choisir ce croisement');
+            b.addEventListener('click', () => { vibrer(8); selection = [s.e.a, s.e.b]; filtreLabo = 'tout'; fermerModale(); afficherLabo(); setTimeout(() => $('panneau-croisement').scrollIntoView({ behavior: reduit() ? 'auto' : 'smooth', block: 'start' }), 260); });
+            c.append(paire, txt, b); zone.append(c);
+          });
+        });
+        if (!sugg.length) zone.append(el('p', 'info', 'Rien de spécial à proposer : essaie de capturer d\'autres espèces.'));
+      };
+      setTimeout(morceau, 30);
+    });
+  });
+
+  // Filtres et tri de la rangée du labo ; avec un parent choisi, chaque autre créature montre ce que le croisement donnerait
+  let filtreLabo = 'tout', cacheConseils = {};
+  const FILTRES_LABO = [['tout', 'Toutes'], ['Feu', 'Feu'], ['Eau', 'Eau'], ['Plante', 'Plante'], ['Neutre', 'Neutre'], ['ailes', 'Ailées'], ['prets', 'Prêts']];
+  function passeFiltre(c) {
+    if (filtreLabo === 'tout') return true;
+    if (filtreLabo === 'prets') return String(c.id).indexOf('pret:') === 0;
+    const f = G.lire(c.code); if (!f) return false;
+    if (filtreLabo === 'ailes') return f.espece.cle.split('-')[4] === 'a';
+    return f.element === filtreLabo;
+  }
+  function afficherFiltresLabo() {
+    const z = $('filtres-labo'); z.innerHTML = '';
+    FILTRES_LABO.forEach(([id, nom]) => {
+      if (id === 'prets' && !(profil.prets || []).length) return;
+      const b = el('button', filtreLabo === id ? 'actif' : '', nom);
+      b.addEventListener('click', () => { filtreLabo = id; vibrer(8); afficherLabo(); $('mes-creatures').scrollLeft = 0; });
+      z.append(b);
+    });
+  }
+  // Conseil pour un partenaire du parent déjà choisi (24 tirages, gardés en mémoire)
+  function conseilPour(a, b) {
+    const k = a.id + '|' + b.id + '|' + (profil.especes || []).length;
+    if (cacheConseils[k]) return cacheConseils[k];
+    const ctx = Object.assign(contexte(), { commandes: P.debloque(profil, 'commandes') ? P.commandes(profil, Date.now()) : [] });
+    const compat = P.compatibilite(profil, a.code, b.code, ctx);
+    const r = compat.ok ? P.evaluerPaire(profil, P.parentsDisponibles(profil).find(x => x.id === a.id), P.parentsDisponibles(profil).find(x => x.id === b.id), 24, ctx) : null;
+    return (cacheConseils[k] = { ok: compat.ok, raison: compat.raison || '', e: r });
+  }
   function afficherLabo() {
     // Une sélection devenue invalide (partie récupérée depuis la sauvegarde, créature déjà croisée ou relâchée) est retirée
     selection = selection.filter(id => { const c = parentDe(id); return c && !c.utilisee; });
+    afficherFiltresLabo();
     const r = $('mes-creatures'), defile = r.scrollLeft; r.innerHTML = '';
     const prets = (profil.prets || []).map(x => ({ id: 'pret:' + x.id, code: x.code, surnom: x.surnom, pretDe: x.de }));
-    prets.concat(profil.creatures.slice().reverse().filter(c => !c.utilisee)).forEach(c => {
+    const premier = selection.length === 1 ? parentDe(selection[0]) : null;
+    let liste = prets.concat(profil.creatures.slice().reverse().filter(c => !c.utilisee)).filter(c => passeFiltre(c) || selection.indexOf(c.id) >= 0);
+    // Un parent choisi : les meilleurs partenaires d'abord (espèces nouvelles, commandes, mythiques), les impossibles à la fin
+    const conseils = {};
+    if (premier) {
+      liste.forEach(c => { if (c.id !== premier.id) conseils[c.id] = conseilPour(premier, c); });
+      const score = c => { const x = conseils[c.id]; if (c.id === premier.id) return 99; if (!x || !x.ok) return -1; const e = x.e; return e.nouvelle + Math.max(0, ...e.commandes) * 1.5 + Object.keys(e.mythiques).length * 2 + e.puissance / 1000; };
+      liste = liste.slice().sort((x, y) => score(y) - score(x));
+    }
+    liste.forEach(c => {
       const estPret = String(c.id).indexOf('pret:') === 0;
       const b = el('button', 'bestiole' + (estPret ? ' pret' : '') + (c.chroma ? ' chroma' : ''));
       b.dataset.id = c.id;
@@ -527,6 +628,17 @@
       b.append(el('span', 'lettre', k === 0 ? 'A' : 'B'), dessinDe(c, c.id.replace(/\W/g, '')), el('div', 'n', nomDe(c.code, c.surnom)));
       if (estPret) b.append(el('span', 'pret-tag', '🤝 Prêt de ' + nomJoueur(c.pretDe)));
       if (c.niveau) b.append(el('span', 'niveau', 'Niv. ' + c.niveau));
+      const cs = conseils[c.id];
+      if (cs) {
+        if (!cs.ok) { b.classList.add('impossible'); b.append(el('span', 'conseil faible', 'Impossible')); }
+        else {
+          const e = cs.e, bouts = [];
+          if (Object.keys(e.mythiques).length) bouts.push('🌟 mythique');
+          if (e.commandes.some(x => x > 0)) bouts.push('📦 commande');
+          if (e.nouvelle >= 0.05) bouts.push('✨ ' + Math.round(e.nouvelle * 100) + ' % nouv.');
+          b.append(el('span', 'conseil' + (bouts.length ? '' : ' faible'), bouts.length ? bouts.slice(0, 2).join(' ') : 'rien de neuf'));
+        }
+      }
       b.addEventListener('click', () => {
         const i = selection.indexOf(c.id);
         if (i >= 0) selection.splice(i, 1); else { if (selection.length === 2) selection.shift(); selection.push(c.id); }
@@ -534,11 +646,11 @@
       });
       r.append(b);
     });
-    r.scrollLeft = defile; // la rangée garde sa position quand on choisit une créature
+    r.scrollLeft = premier && selection.length === 1 ? 0 : defile; // au premier choix, on revient au début (meilleurs partenaires)
     const usees = profil.creatures.filter(c => c.utilisee).length;
     $('deja-croisees').textContent = usees ? H.compter(usees, 'créature déjà croisée', 'créatures déjà croisées') + ' : elles restent dans ton bestiaire et tes combats, mais ne se croisent plus.' : '';
     if (!r.children.length) r.append(el('p', 'info', 'Plus de créature à croiser : capture-en de nouvelles sur la carte ou en mode canapé.'));
-    $('aide-labo').textContent = selection.length === 0 ? 'Touche deux créatures pour les croiser.' : selection.length === 1 ? 'Choisis le deuxième parent.' : 'Voici ce que tes deux créatures peuvent transmettre. Touche un parent pour voir sa fiche.';
+    $('aide-labo').textContent = selection.length === 0 ? 'Touche deux créatures pour les croiser, ou demande des suggestions.' : selection.length === 1 ? 'Choisis le deuxième parent : les meilleurs partenaires sont en premier.' : 'Voici ce que tes deux créatures peuvent transmettre. Touche un parent pour voir sa fiche.';
     // Un prêt choisi seul peut être rendu (il quitte le labo sans servir)
     const seulPret = selection.length === 1 && selection[0].indexOf('pret:') === 0 ? parentDe(selection[0]) : null;
     $('rendre-pret').hidden = !seulPret;

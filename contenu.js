@@ -180,10 +180,15 @@
   const MALADIES = [
     { id: 'trisomie-m', nom: 'Trisomie du chromosome Morphologie', texte: 'Une partie du corps est en double.', effet: 'Attaque un peu plus forte (+5 %).' },
     { id: 'trisomie-e', nom: 'Trisomie du chromosome Écologie', texte: 'Génimal survolté, entouré d\'une aura double.', effet: 'Plus rapide (+10), mais frappe un peu moins fort (-5 %).' },
-    { id: 'trisomie-a', nom: 'Trisomie du chromosome Aptitudes', texte: 'Gigantisme : il est beaucoup plus grand que ses semblables.', effet: 'Plus de points de vie (+15 %), mais plus lente (-10).' },
-    { id: 'albinisme', nom: 'Albinisme', texte: 'Corps tout blanc et yeux roses.', effet: 'Fragile au soleil (-10 % de points de vie le jour), plus discrète la nuit (+10 % d\'esquive).' },
+    { id: 'trisomie-a', nom: 'Trisomie du chromosome Aptitudes', texte: 'Gigantisme : il est beaucoup plus grand que ses semblables.', effet: 'Plus de points de vie (+15 %), mais plus lent (-10).' },
+    { id: 'albinisme', nom: 'Albinisme', texte: 'Corps tout blanc et yeux roses.', effet: 'Fragile au soleil (-10 % de points de vie le jour), plus discret la nuit (+10 % d\'esquive).' },
     { id: 'melanisme', nom: 'Mélanisme', texte: 'Corps tout noir.', effet: 'Esquive mieux la nuit (+15 %).' },
-    { id: 'vairons', nom: 'Yeux vairons', texte: 'Un œil de chaque couleur.', effet: 'Aucun effet en combat.' }
+    { id: 'vairons', nom: 'Yeux vairons', texte: 'Un œil de chaque couleur.', effet: 'Aucun effet en combat.' },
+    // Version 3.6.3 : des maladies pour les chromosomes Écologie et Aptitudes
+    { id: 'insomnie', nom: 'Insomnie', texte: 'Son rythme est au maximum (99) : il ne dort jamais.', effet: 'Toujours en alerte (+10 de vitesse), mais il se fatigue : attaque -15 % à partir de son 4e tour.' },
+    { id: 'allergie', nom: 'Allergie', texte: 'Un génimal de Feu qui se nourrit de lumière comme une plante : il se couvre de boutons.', effet: 'Énervé (+8 % d\'attaque), mais il perd 3 % de ses points de vie à chacun de ses tours.' },
+    { id: 'nanisme', nom: 'Nanisme', texte: 'Taille minuscule : il est bien plus petit que ses semblables.', effet: 'Plus rapide (+10), mais moins de points de vie (-10 %).' },
+    { id: 'fragilite', nom: 'Os fragiles', texte: 'Une force énorme dans un corps sans résistance : il porte un pansement.', effet: 'Frappe plus fort (+10 %), mais moins de points de vie (-15 %).' }
   ];
 
   // ---------- Combinaisons impossibles, sauf avec un objet, à un moment ou dans un lieu précis ----------

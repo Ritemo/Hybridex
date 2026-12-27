@@ -25,6 +25,10 @@
     if (mal('trisomie-m')) attaque *= 1.05;
     if (mal('trisomie-e')) { vitesse += 10; attaque *= 0.95; }
     if (mal('trisomie-a')) { pv = Math.round(pv * 1.15); vitesse -= 10; }
+    if (mal('insomnie')) vitesse += 10;
+    if (mal('allergie')) attaque *= 1.08;
+    if (mal('nanisme')) { vitesse += 10; pv = Math.round(pv * 0.9); }
+    if (mal('fragilite')) { attaque *= 1.1; pv = Math.round(pv * 0.85); }
     // Synergies de la version 2.0 : bonus chiffrés, ou effet d'une autre synergie (« comme »)
     const defs = f.traits.map(id => (C().SYNERGIES || []).find(s => s.id === id)).filter(Boolean);
     defs.forEach(s => {
@@ -145,6 +149,9 @@
         c.garde = false;
         Object.keys(c.recharges).forEach(id => { if (c.recharges[id] > 0) c.recharges[id]--; });
         if (c.immunise > 0) c.immunise--;
+        c.toursJoues = (c.toursJoues || 0) + 1;
+        if (c.toursJoues === 4 && c.maladies.indexOf('insomnie') >= 0) { c.attaque *= 0.85; e.journal.push({ type: 'fatigue', qui: c }); }
+        if (c.maladies.indexOf('allergie') >= 0) { const d = Math.max(1, Math.round(c.max * 0.03)); c.pv = Math.max(0, c.pv - d); e.journal.push({ type: 'allergie', qui: c, degats: d }); if (finir(e)) return null; if (c.pv <= 0) { e.file.shift(); continue; } }
         if (c.poison > 0) { const d = Math.max(1, Math.round(c.max * 0.06)); c.pv = Math.max(0, c.pv - d); c.poison--; e.journal.push({ type: 'poison', qui: c, degats: d }); if (finir(e)) return null; if (c.pv <= 0) { e.file.shift(); continue; } }
         if (c.brulure > 0) { const d = Math.max(1, Math.round(c.max * 0.05)); c.pv = Math.max(0, c.pv - d); c.brulure--; e.journal.push({ type: 'brulure', qui: c, degats: d }); if (finir(e)) return null; if (c.pv <= 0) { e.file.shift(); continue; } }
         let soin = 0;

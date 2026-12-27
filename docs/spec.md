@@ -331,6 +331,19 @@ L’arbre se lit de gauche à droite, des fondatrices capturées vers les hybrid
 
 - Le génome de la fiche est affiché par chromosome. T = trisomie (lue dans les gènes, donc aussi sur un code tapé au labo), M = mutation survenue à la naissance (mémorisée sur le génimal, ne se transmet pas comme lettre : ce sont les gènes modifiés qui se transmettent).
 
+## Version 3.6.3 : maladies pour tous les chromosomes
+
+| Lettre | Maladie | Chromosome | Se lit dans le génome | Effet en combat |
+| --- | --- | --- | --- | --- |
+| T | Trisomie | les trois | deux gènes voisins identiques | selon le chromosome |
+| A, N, V | Albinisme, mélanisme, yeux vairons | Morphologie | teintes | inchangé |
+| I | Insomnie | Écologie | rythme 99 | +10 vitesse, attaque -15 % dès son 4e tour |
+| L | Allergie | Écologie | élément Feu et régime 97 ou plus | +8 % attaque, -3 % PV à chacun de ses tours |
+| P | Nanisme | Aptitudes | taille 00 (pas avec le gigantisme) | +10 vitesse, -10 % PV |
+| F | Os fragiles | Aptitudes | force 95+ et vitalité 09- | +10 % attaque, -15 % PV |
+
+Environ un génome tiré au hasard sur six porte au moins une maladie ; aucune fondatrice n'en a.
+
 ## Critères de validation
 
 - **Génome déterministe** : un même code de 28 chiffres donne le même dessin, le même nom et les mêmes stats sur deux téléphones.

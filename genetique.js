@@ -103,6 +103,12 @@
     if (u(g[0]) === 0 && u(g[1]) === 0) out.push({ id: 'albinisme' });
     else if (u(g[0]) === 9 && u(g[1]) === 9) out.push({ id: 'melanisme' });
     if (u(g[1]) === 7 && g[2] !== 0 && u(g[2]) === 7) out.push({ id: 'vairons' });
+    // Écologie : insomnie (rythme 99), allergie (Feu nourri de lumière : régime photosynthèse pure, 97 ou plus)
+    if (g[8] === 99) out.push({ id: 'insomnie' });
+    if (element(g[7]) === 'feu' && g[6] >= 97) out.push({ id: 'allergie' });
+    // Aptitudes : nanisme (taille 00, sauf gigantisme), os fragiles (force 95 ou plus, vitalité 09 ou moins)
+    if (g[10] === 0 && !out.some(x => x.id === 'trisomie-a')) out.push({ id: 'nanisme' });
+    if (g[11] >= 95 && g[12] <= 9) out.push({ id: 'fragilite' });
     return out;
   }
 
@@ -118,12 +124,19 @@
     const i = LIBELLES_GENES.indexOf(String(m.gene || '').split(' et ')[0]);
     return i >= 0 ? chromosomeDuGene(i) : -1;
   }
-  // Lettres posées sur chaque chromosome : T pour une trisomie, M pour une mutation
+  // Lettre de chaque maladie et chromosome qui la porte ; M est réservée aux mutations
+  const LETTRES = {
+    'trisomie-m': ['T', 0, 'trisomie'], 'trisomie-e': ['T', 1, 'trisomie'], 'trisomie-a': ['T', 2, 'trisomie'],
+    albinisme: ['A', 0, 'albinisme'], melanisme: ['N', 0, 'mélanisme'], vairons: ['V', 0, 'yeux vairons'],
+    insomnie: ['I', 1, 'insomnie'], allergie: ['L', 1, 'allergie'], nanisme: ['P', 2, 'nanisme'], fragilite: ['F', 2, 'os fragiles']
+  };
+  const SENS_LETTRES = { T: 'trisomie', M: 'mutation à la naissance', A: 'albinisme', N: 'mélanisme', V: 'yeux vairons', I: 'insomnie', L: 'allergie', P: 'nanisme', F: 'os fragiles' };
+  // Lettres posées sur chaque chromosome : une par maladie, M pour une mutation
   function marques(codeC, mutation) {
     const g = [], c = String(codeC || '');
     for (let i = 0; i < 14; i++) g.push(+c.substr(i * 2, 2) || 0);
     const out = [[], [], []];
-    maladies(g).forEach(x => { const k = { 'trisomie-m': 0, 'trisomie-e': 1, 'trisomie-a': 2 }[x.id]; if (k !== undefined) out[k].push('T'); });
+    maladies(g).forEach(x => { const l = LETTRES[x.id]; if (l) out[l[1]].push(l[0]); });
     const k = chromosomeMutation(mutation); if (k >= 0) out[k].push('M');
     return out;
   }
@@ -235,7 +248,7 @@
     }
   }
 
-  const api = { CHROMOSOMES, marques, chromosomeMutation, lire, element, decrire, maladies, nomCommun, nomBase, sousEspece, cleValide, synergiesActives, NOMS_GENES, TABLES: { CORPS, TEINTES, TETES, QUEUES, MOTIFS, PATTES, AILES, LOCOMOTIONS, REGIMES } };
+  const api = { CHROMOSOMES, SENS_LETTRES, marques, chromosomeMutation, lire, element, decrire, maladies, nomCommun, nomBase, sousEspece, cleValide, synergiesActives, NOMS_GENES, TABLES: { CORPS, TEINTES, TETES, QUEUES, MOTIFS, PATTES, AILES, LOCOMOTIONS, REGIMES } };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   else racine.Genetique = api;
 })(typeof self !== 'undefined' ? self : this);

@@ -136,4 +136,14 @@ test('l\'ordinateur sait se soigner et utiliser son attaque d\'élément', () =>
   assert.ok(['frappe', 'flamme', 'trombe', 'liane', 'charge', 'pique', 'rugissement', 'soin', 'garde'].indexOf(ia.id) >= 0);
   assert.notStrictEqual(ia.id, 'frappe', 'au premier tour, l\'attaque d\'élément est prête');
 });
+test('allergie : perd des PV à chacun de ses tours ; insomnie : fatigue au 4e tour', () => {
+  const base = '4247031200815215555430685477';
+  const allergique = base.slice(0, 12) + '9820' + base.slice(16);
+  const e = K.simuler([allergique, allergique, allergique], [base, base, base], { graine: 7 });
+  const insomniaque = base.slice(0, 16) + '99' + base.slice(18);
+  const f = K.simuler([insomniaque, insomniaque, insomniaque], [base, base, base], { graine: 7 });
+  assert.ok(f.journal.some(j => j.type === 'fatigue'));
+  assert.ok(e.journal.some(j => j.type === 'allergie'));
+});
+
 console.log(n + ' tests réussis');

@@ -3,7 +3,7 @@
   'use strict';
   const H = window.Hybridex, S = window.Sync, G = window.Genetique, C = window.Contenu;
   const X = window.Croisement, D = window.Dessin, P = window.Partie, K = window.Carte, B = window.Combat, O = window.Objectifs;
-  const VERSION_APPLI = '3.6.2';
+  const VERSION_APPLI = '3.6.3';
   const COULEURS = { mathieu: '#b6f23c', priam: '#39d0ff', marion: '#ff5fa2' };
   const $ = id => document.getElementById(id);
 
@@ -351,17 +351,17 @@
   }
 
   // ---------- Fiche créature ----------
-  // Génome découpé en chromosomes, avec une lettre sur celui qui porte une trisomie (T) ou une mutation (M)
+  // Génome découpé en chromosomes, avec une lettre par maladie génétique et M pour une mutation
   function codeChromosomes(code, mutation) {
     const bloc = el('div', 'genome'), m = G.marques(code, mutation);
     G.CHROMOSOMES.forEach((ch, k) => {
       const l = el('div', 'chromo');
       l.append(el('span', 'chromo-nom', ch.court), el('span', 'code', espace(code.slice(ch.debut * 2, ch.fin * 2))));
-      m[k].forEach(x => { const b = el('span', 'lettre-adn lettre-' + x, x); b.title = (x === 'T' ? 'Trisomie' : 'Mutation') + ' du chromosome ' + ch.nom; l.append(b); });
+      m[k].forEach(x => { const b = el('span', 'lettre-adn lettre-' + x, x); b.title = G.SENS_LETTRES[x] + ' (chromosome ' + ch.nom + ')'; l.append(b); });
       bloc.append(l);
     });
     const vus = [].concat(...m);
-    if (vus.length) bloc.append(el('p', 'legende-adn', [vus.indexOf('T') >= 0 ? 'T : trisomie' : '', vus.indexOf('M') >= 0 ? 'M : mutation à la naissance' : ''].filter(Boolean).join(' · ')));
+    if (vus.length) bloc.append(el('p', 'legende-adn', vus.filter((x, i) => vus.indexOf(x) === i).map(x => x + ' : ' + G.SENS_LETTRES[x]).join(' · ')));
     return bloc;
   }
 
@@ -1726,6 +1726,8 @@
           case 'ko': return j.qui.nom + ' est K.O.';
           case 'poison': return j.qui.nom + ' souffre du poison (' + j.degats + ')';
           case 'brulure': return j.qui.nom + ' brûle (' + j.degats + ')';
+          case 'allergie': return j.qui.nom + ' se gratte (' + j.degats + ')';
+          case 'fatigue': return j.qui.nom + ' bâille : l\'insomnie le fatigue';
           case 'brule': return j.cible.nom + ' prend feu !';
           case 'empoisonne': return j.cible.nom + ' est empoisonné !';
           case 'gele': return j.cible.nom + ' est gelé !';
@@ -1746,7 +1748,7 @@
           if (!cible || cible.camp === undefined) return;
           const x = cartes[cible.camp][cible.k]; if (!x) return;
           let t = '', cl = '';
-          if (j.type === 'coup' || j.type === 'poison' || j.type === 'brulure' || j.type === 'epines') { t = '−' + j.degats; cl = j.efficace ? 'fort' : ''; }
+          if (j.type === 'coup' || j.type === 'poison' || j.type === 'brulure' || j.type === 'allergie' || j.type === 'epines') { t = '−' + j.degats; cl = j.efficace ? 'fort' : ''; }
           if (j.type === 'soin' || (j.type === 'objet' && j.soin)) { t = '+' + j.soin; cl = 'soin'; }
           if (j.type === 'esquive') { t = 'Esquive'; cl = 'esq'; }
           if (j.type === 'gele') { t = '❄️'; } if (j.type === 'brule') { t = '🔥'; } if (j.type === 'empoisonne') { t = '☠️'; } if (j.type === 'immobilise') { t = '💫'; }

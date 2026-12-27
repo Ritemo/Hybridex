@@ -108,10 +108,10 @@ test('maladies génétiques : trisomies, albinisme, mélanisme, yeux vairons', (
   G.lire('4223230000815215555430685477').maladies.forEach(m => assert.ok(m.nom && m.texte && m.effet));
 });
 
-test('maladies rares : moins d\'une créature sur six au hasard, aucune fondatrice', () => {
+test('maladies rares : moins d\'un génimal sur cinq au hasard, aucune fondatrice', () => {
   let s = 3, n = 0; const rand = () => { s = (s * 1103515245 + 12345) % 2147483648; return s / 2147483648; };
   for (let i = 0; i < 20000; i++) { let c = ''; for (let k = 0; k < 28; k++) c += Math.floor(rand() * 10); if (G.lire(c).maladies.length) n++; }
-  assert.ok(n / 20000 < 0.17 && n / 20000 > 0.05, n / 200 + ' %');
+  assert.ok(n / 20000 < 0.2 && n / 20000 > 0.05, n / 200 + ' %');
   require('../contenu.js').FONDATRICES.forEach(f => assert.deepStrictEqual(G.lire(f.code).maladies, [], f.nom));
 });
 
@@ -135,6 +135,21 @@ test('espèce : élément, corps, tête, avec ou sans ailes, avec ou sans queue 
 test('un code mal formé ne donne pas de fiche', () => {
   assert.strictEqual(G.lire('42'), null);
   assert.strictEqual(G.lire(null), null);
+});
+
+test('maladies des chromosomes Écologie et Aptitudes, avec leur lettre', () => {
+  const ids = c => G.lire(c).maladies.map(m => m.id);
+  const base = '4247031200815215555430685477';
+  assert.deepStrictEqual(ids(base), []);
+  const avec = (i, v) => base.slice(0, i * 2) + String(v).padStart(2, '0') + base.slice(i * 2 + 2);
+  assert.deepStrictEqual(ids(avec(8, 99)), ['insomnie']);
+  assert.deepStrictEqual(ids(avec(6, 98).slice(0, 14) + '20' + avec(6, 98).slice(16)), ['allergie']); // Feu (20) et photosynthèse 98
+  assert.deepStrictEqual(ids(avec(10, 0)), ['nanisme']);
+  assert.deepStrictEqual(ids(avec(12, 5).slice(0, 22) + '97' + avec(12, 5).slice(24)), ['fragilite']);
+  assert.deepStrictEqual(G.marques(avec(8, 99))[1], ['I']);
+  assert.deepStrictEqual(G.marques(avec(10, 0))[2], ['P']);
+  assert.deepStrictEqual(G.marques('4070031200815215555430685477')[0], ['A']);
+  ['insomnie', 'allergie', 'nanisme', 'fragilite'].forEach(id => assert.ok(require('../contenu.js').MALADIES.find(m => m.id === id).effet));
 });
 
 test('lettres T et M posées sur le bon chromosome', () => {

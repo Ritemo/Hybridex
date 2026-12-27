@@ -307,7 +307,7 @@
     const sansPattes = g[3] === 0 || d(g[3]) === 4;
     // Sans pattes, le corps se pose au sol ; en vol, la créature flotte au-dessus de son ombre
     const decalage = volant ? -16 : sansPattes ? Math.round(SOL - 4 - b.bas) : 0;
-    const echelle = f1(Math.min(1.15, (0.74 + g[10] / 99 * 0.36) * (a('trisomie-a') ? 1.18 : 1))); // trisomie Aptitudes : gigantisme
+    const echelle = f1(Math.min(1.15, (0.74 + g[10] / 99 * 0.36) * (a('trisomie-a') ? 1.18 : a('nanisme') ? 0.84 : 1))); // trisomie Aptitudes : gigantisme ; nanisme : plus petit
     // Silhouette : plus trapue ou plus élancée selon l'unité du gène des pattes (héritée comme le reste)
     const sx = f1((0.9 + u(g[3]) * 0.025) * 100) / 100, sy = f1(100 / Math.sqrt(sx)) / 100;
     const id = 'h' + code + (options.id || '');
@@ -328,6 +328,10 @@
     const survolte = a('trisomie-e') ? `<ellipse cx="${b.cx}" cy="${b.cy}" rx="${b.rx + 26}" ry="${b.ry + 24}" fill="none" stroke="${AURA[f.element]}" stroke-width="3" opacity="0.55"/>` +
       `<ellipse cx="${b.cx}" cy="${b.cy}" rx="${b.rx + 36}" ry="${b.ry + 34}" fill="none" stroke="${AURA[f.element]}" stroke-width="2" stroke-dasharray="6 6" opacity="0.45"/>` : '';
     const eclairs = a('trisomie-e') ? [[b.cx - b.rx - 14, b.cy - b.ry], [b.cx + b.rx + 6, b.cy - b.ry + 30]].map(([x, y]) => `<path d="M${x} ${y} l6 -10 l-2 8 l7 -2 l-8 12 l2 -8 Z" fill="#ffe66b" stroke="${TRAIT}" stroke-width="1.5" stroke-linejoin="round"/>`).join('') : '';
+    // Allergie : boutons rouges ; os fragiles : pansement en croix ; insomnie : petite lune au-dessus de la tête
+    const boutons = a('allergie') ? `<g clip-path="url(#${id})">` + [[-0.4, -0.2], [0.15, -0.45], [0.45, 0.1], [-0.15, 0.35], [0.05, 0]].map(([x, y]) => `<circle cx="${f1(b.cx + b.rx * x)}" cy="${f1(b.cy + b.ry * y)}" r="4.5" fill="#e5484d" stroke="#fff" stroke-width="1" opacity="0.9"/>`).join('') + '</g>' : '';
+    const pansement = a('fragilite') ? `<g transform="translate(${f1(b.cx + b.rx * 0.35)} ${f1(b.cy + b.ry * 0.2)}) rotate(-30)"><rect x="-13" y="-4.5" width="26" height="9" rx="3" fill="#f2d3a8" stroke="${TRAIT}" stroke-width="1.2"/><rect x="-4.5" y="-13" width="9" height="26" rx="3" fill="#f2d3a8" stroke="${TRAIT}" stroke-width="1.2"/></g>` : '';
+    const lune = a('insomnie') ? `<g transform="translate(${f1(tx + 34)} ${f1(ty - 44)}) scale(1.6)"><path d="M0 -9 A9 9 0 1 0 8 5 A7 7 0 1 1 0 -9 Z" fill="#ffe08a" stroke="${TRAIT}" stroke-width="1.2"/><circle cx="13" cy="-8" r="1.6" fill="#ffe08a"/></g>` : '';
     const creature =
       survolte + fx.derriere +
       (typeAiles !== null && double('ailes') ? decale(ailes(typeAiles, b, sombre(c, 0.1)), -14, 12) : '') +
@@ -338,11 +342,11 @@
       (g[3] === 0 ? '' : pattes(d(g[3]), b, c)) +
       (double('tete') ? `<g transform="translate(${f1(tx - 30)} ${f1(ty + 4)}) scale(0.78) translate(${-tx} ${-ty})">${tete(d(g[1]), tx, ty, sombre(c, 0.08), g[9], f.traits, pupilles)}</g>` : '') +
       corpsSvg + ventre + (g[2] === 0 ? '' : motif(u(g[2]), b, c, id)) + texture(f.element, b, c, id) + facettes + reflet +
-      medaillon(f.element, f1(b.cx - b.rx * 0.42), f1(b.cy - b.ry * 0.05)) +
+      medaillon(f.element, f1(b.cx - b.rx * 0.42), f1(b.cy - b.ry * 0.05)) + boutons + pansement +
       (double('corps') ? forme('ellipse', c, `cx="${b.cx - b.rx * 0.25}" cy="${b.cy - b.ry * 0.85}" rx="${f1(b.rx * 0.38)}" ry="${f1(b.ry * 0.32)}"`) : '') +
       (typeAiles === 3 ? elytres(b, c) : '') +
       `<g transform="translate(${tx} ${ty}) scale(1.1) translate(${-tx} ${-ty})">` + tete(d(g[1]), tx, ty, c, g[9], f.traits, pupilles, { id, element: f.element, regime: f.regime, degrade: `url(#${id}g)`, fond: c, yeux: u(g[1]) % 5, bouche: u(g[1]) }) + '</g>' +
-      fx.devant + eclairs;
+      fx.devant + eclairs + lune;
 
     // Ombre douce au sol, cerclée de la couleur de l'élément
     const ombre = `<ellipse cx="100" cy="${SOL + 2}" rx="${volant ? 40 : 60}" ry="${volant ? 8 : 12}" fill="url(#${id}s)"/>` +

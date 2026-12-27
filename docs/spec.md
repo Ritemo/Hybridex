@@ -327,6 +327,10 @@ L’arbre se lit de gauche à droite, des fondatrices capturées vers les hybrid
 
 - Les bestioles du jeu s'appellent désormais les **génimaux** (un génimal, des génimaux). Tous les textes de l'appli sont accordés au masculin, rangs compris : Novice, Aguerri, Expert, Champion, Légende.
 
+## Version 3.6.2 : lettres sur les chromosomes
+
+- Le génome de la fiche est affiché par chromosome. T = trisomie (lue dans les gènes, donc aussi sur un code tapé au labo), M = mutation survenue à la naissance (mémorisée sur le génimal, ne se transmet pas comme lettre : ce sont les gènes modifiés qui se transmettent).
+
 ## Critères de validation
 
 - **Génome déterministe** : un même code de 28 chiffres donne le même dessin, le même nom et les mêmes stats sur deux téléphones.

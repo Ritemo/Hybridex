@@ -137,4 +137,20 @@ test('un code mal formé ne donne pas de fiche', () => {
   assert.strictEqual(G.lire(null), null);
 });
 
+test('lettres T et M posées sur le bon chromosome', () => {
+  const X = require('../croisement.js');
+  // gènes 2 et 3 identiques (Queue = Pattes = 23) : trisomie du chromosome Morphologie
+  const code = '1015232331' + '1213141516' + '20304050';
+  const m = G.marques(code, null);
+  assert.deepStrictEqual(m, [['T'], [], []]);
+  assert.deepStrictEqual(G.marques(code, { type: 'legere', position: 21 })[2], ['M']);
+  assert.deepStrictEqual(G.marques(code, { type: 'effacement', gene: 'Ailes' })[0], ['T', 'M']); // ancienne sauvegarde
+  for (let k = 0; k < 200; k++) {
+    let s = k + 1; const r = () => ((s = (s * 16807) % 2147483647) / 2147483647);
+    const res = X.muter('1015203141' + '1213141516' + '20304050', r);
+    const att = res.mutation.position !== undefined ? (Math.floor(res.mutation.position / 2) < 5 ? 0 : Math.floor(res.mutation.position / 2) < 10 ? 1 : 2) : res.mutation.type === 'effacement' ? 0 : 2;
+    assert.strictEqual(G.chromosomeMutation(res.mutation), att);
+  }
+});
+
 console.log(n + ' tests réussis');

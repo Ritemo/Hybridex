@@ -43,6 +43,7 @@ Téléphone ou ordinateur                Google Drive de Mathieu
   - *Découvertes* : les 31 succès, le premier œuf, les 44 synergies et les indices ;
   - *Réglages* : nom, sons, sujet ntfy pour être prévenu quand un œuf est prêt, revoir le tutoriel, sauvegarde commune, changer de joueur.
 - **ADN et boutique** : la pastille 🧬 en haut montre ton ADN. On en gagne en jouant et on le dépense dans la boutique du labo (outils, incubateurs). Le niveau de généticien débloque la boutique petit à petit.
+- **Génome par chromosome** : en bas de la fiche, les 28 chiffres sont rangés en trois chromosomes (Morphologie, Écologie, Aptitudes). Une lettre **T** marque le chromosome qui porte une trisomie, une lettre **M** celui où le génimal a muté à sa naissance.
 - **Gènes cachés** : chaque génimal peut porter une queue, des ailes ou une couleur cachées, qui peuvent ressortir chez ses bébés. La fiche montre ceux qu'on connaît ; le séquenceur les révèle tous.
 - **Commandes d'élevage** (labo), **légendaire de la semaine** et **projet familial** (Carnet > Saison).
 - **Suggestions de croisements** (labo) : le bouton 💡 propose les croisements les plus intéressants ; après le choix d'un parent, les meilleurs partenaires passent en premier.

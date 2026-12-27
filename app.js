@@ -3,7 +3,7 @@
   'use strict';
   const H = window.Hybridex, S = window.Sync, G = window.Genetique, C = window.Contenu;
   const X = window.Croisement, D = window.Dessin, P = window.Partie, K = window.Carte, B = window.Combat, O = window.Objectifs;
-  const VERSION_APPLI = '3.6.1';
+  const VERSION_APPLI = '3.6.2';
   const COULEURS = { mathieu: '#b6f23c', priam: '#39d0ff', marion: '#ff5fa2' };
   const $ = id => document.getElementById(id);
 
@@ -242,7 +242,7 @@
     toutAfficher();
     const suite = () => {
       feter('decouverte');
-      const t = el('div'); t.append(el('p', 'revelation', 'Voici ta première bestiole !'));
+      const t = el('div'); t.append(el('p', 'revelation', 'Voici ton premier génimal !'));
       montrerCreature(profil.creatures.find(c => c.origine === 'oeuf'), t);
     };
     if (tutoVu()) suite(); else montrerTuto(suite);
@@ -270,7 +270,7 @@
     return z;
   }
   const PAGES_TUTO = [
-    ['Attrape des bestioles', 'Sur la carte, des génimaux apparaissent autour de toi. Approche-toi, arrête-toi et touche-le. Pas envie de sortir ? Il y a le mode canapé.'],
+    ['Attrape des génimaux', 'Sur la carte, des génimaux apparaissent autour de toi. Approche-toi de l\'un d\'eux, arrête-toi et touche-le. Pas envie de sortir ? Il y a le mode canapé.'],
     ['Croise-les au labo', 'Choisis deux génimaux : leur bébé mélange leurs gènes. Le labo te montre ce qui peut naître avant de lancer l\'œuf.'],
     ['Fais pousser ton arbre', 'Chaque nouvelle espèce rejoint ton bestiaire et ton arbre de lignée. Il y en a 1 600 à découvrir !'],
     ['Relève les défis', 'Un combat par jour, des objectifs chaque lundi, et le classement de la famille dans le Carnet.']
@@ -351,7 +351,21 @@
   }
 
   // ---------- Fiche créature ----------
-  function fiche(f, sansTitre) {
+  // Génome découpé en chromosomes, avec une lettre sur celui qui porte une trisomie (T) ou une mutation (M)
+  function codeChromosomes(code, mutation) {
+    const bloc = el('div', 'genome'), m = G.marques(code, mutation);
+    G.CHROMOSOMES.forEach((ch, k) => {
+      const l = el('div', 'chromo');
+      l.append(el('span', 'chromo-nom', ch.court), el('span', 'code', espace(code.slice(ch.debut * 2, ch.fin * 2))));
+      m[k].forEach(x => { const b = el('span', 'lettre-adn lettre-' + x, x); b.title = (x === 'T' ? 'Trisomie' : 'Mutation') + ' du chromosome ' + ch.nom; l.append(b); });
+      bloc.append(l);
+    });
+    const vus = [].concat(...m);
+    if (vus.length) bloc.append(el('p', 'legende-adn', [vus.indexOf('T') >= 0 ? 'T : trisomie' : '', vus.indexOf('M') >= 0 ? 'M : mutation à la naissance' : ''].filter(Boolean).join(' · ')));
+    return bloc;
+  }
+
+  function fiche(f, sansTitre, mutation) {
     const z = document.createDocumentFragment();
     const tete = el('div', 'carte');
     if (!sansTitre) tete.append(titre(f.code));
@@ -384,7 +398,7 @@
       r.style.transform = 'scaleX(' + (f.aptitudes[c] / 99) + ')';
       piste.append(r); b.append(el('span', 'k', k), piste, el('span', 'n', String(f.aptitudes[c]).padStart(2, '0'))); apt.append(b);
     });
-    const code = el('div', 'code', espace(f.code)); code.style.marginTop = '10px'; apt.append(code);
+    apt.append(codeChromosomes(f.code, mutation));
     z.append(apt);
     return z;
   }
@@ -462,7 +476,7 @@
         if (c.origine === 'echange') carte.append(el('p', 'info', 'Reçu en échange de ' + nomJoueur(c.de) + '.'));
         if (carte.childElementCount > 1) f.append(carte);
       }
-      f.append(fiche(G.lire(c.code)));
+      f.append(fiche(G.lire(c.code), false, c.mutation));
       // Astuce : cette créature vaut la peine d'être séquencée
       if (c.id && profil.creatures.some(x => x.id === c.id) && P.debloque(profil, 'genesCaches')) {
         const it = P.interetSequencage(profil, c, Date.now());

@@ -106,6 +106,28 @@
     return out;
   }
 
+  // Chromosomes du génome : Morphologie (gènes 0 à 4), Écologie (5 à 9), Aptitudes (10 à 13)
+  const CHROMOSOMES = [{ nom: 'Morphologie', court: 'Morpho', debut: 0, fin: 5 }, { nom: 'Écologie', court: 'Écolo', debut: 5, fin: 10 }, { nom: 'Aptitudes', court: 'Aptitudes', debut: 10, fin: 14 }];
+  const chromosomeDuGene = i => (i < 5 ? 0 : i < 10 ? 1 : 2);
+  const LIBELLES_GENES = ['Corps', 'Tête', 'Queue', 'Pattes', 'Ailes', 'Locomotion', 'Régime', 'Élément', 'Rythme', 'Tempérament', 'Taille', 'Force', 'Vitalité', 'Vitesse'];
+  // Chromosome touché par une mutation (les anciennes sauvegardes n'ont que le nom du gène)
+  function chromosomeMutation(m) {
+    if (!m) return -1;
+    if (typeof m.chromosome === 'number') return m.chromosome;
+    if (typeof m.position === 'number') return chromosomeDuGene(Math.floor(m.position / 2));
+    const i = LIBELLES_GENES.indexOf(String(m.gene || '').split(' et ')[0]);
+    return i >= 0 ? chromosomeDuGene(i) : -1;
+  }
+  // Lettres posées sur chaque chromosome : T pour une trisomie, M pour une mutation
+  function marques(codeC, mutation) {
+    const g = [], c = String(codeC || '');
+    for (let i = 0; i < 14; i++) g.push(+c.substr(i * 2, 2) || 0);
+    const out = [[], [], []];
+    maladies(g).forEach(x => { const k = { 'trisomie-m': 0, 'trisomie-e': 1, 'trisomie-a': 2 }[x.id]; if (k !== undefined) out[k].push('T'); });
+    const k = chromosomeMutation(mutation); if (k >= 0) out[k].push('M');
+    return out;
+  }
+
   function synergiesActives(genes, liste) {
     return (liste || []).filter(s => s.si.every(c => condition(c, genes)));
   }
@@ -213,7 +235,7 @@
     }
   }
 
-  const api = { lire, element, decrire, maladies, nomCommun, nomBase, sousEspece, cleValide, synergiesActives, NOMS_GENES, TABLES: { CORPS, TEINTES, TETES, QUEUES, MOTIFS, PATTES, AILES, LOCOMOTIONS, REGIMES } };
+  const api = { CHROMOSOMES, marques, chromosomeMutation, lire, element, decrire, maladies, nomCommun, nomBase, sousEspece, cleValide, synergiesActives, NOMS_GENES, TABLES: { CORPS, TEINTES, TETES, QUEUES, MOTIFS, PATTES, AILES, LOCOMOTIONS, REGIMES } };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   else racine.Genetique = api;
 })(typeof self !== 'undefined' ? self : this);
